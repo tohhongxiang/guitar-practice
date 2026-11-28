@@ -70,6 +70,8 @@ export type SongNote = {
   trill?: number;
   accent: boolean;
   roll: boolean;
+  down: boolean;
+  up: boolean;
   tremolo: boolean;
   scrape?: boolean;
 };
@@ -118,7 +120,7 @@ const sixteenths = (s: string) => {
   return a / b;
 };
 
-const NOTE = /^([EADGBe])(?:\((\d+)\))?(\d+|x)(?:-(\d+))?([~hsS/>burqpvm.nNPlawtTz]*)$/;
+const NOTE = /^([EADGBe])(?:\((\d+)\))?(\d+|x)(?:-(\d+))?([~hsS/>burqpvm.nNPlawtTzdU]*)$/;
 const techniques = (m = "") => ({
   tie: m.includes("~"),
   hammer: m.includes("h"),
@@ -142,11 +144,17 @@ const techniques = (m = "") => ({
   fretTap: m.includes("T"),
   accent: m.includes("a"),
   roll: m.includes("w"),
+  down: m.includes("d"),
+  up: m.includes("U"),
   tremolo: m.includes("z"),
 });
 const ACCENT = 1.4;
 // How far each string of a rolled chord sounds after the one below it, in sixteenths.
 const ROLL = 1 / 4;
+// A downstroke sounds each string this many seconds after the one below it, an upstroke the one above it.
+const STRUM = 0.012;
+// An upstroke usually catches fewer strings, less firmly.
+const UPSTROKE = 0.85;
 const HARMONICS: Record<number, number> = { 3: 31, 4: 28, 5: 24, 7: 19, 9: 28, 12: 12, 16: 28, 19: 19, 24: 24 };
 // shortcut: a pinched harmonic sounds an octave and a fifth up here; the real overtone depends on where the thumb catches the string.
 const PINCH = 19;
@@ -267,13 +275,16 @@ export function songHits(bars: Bar[], from: number, sixteenth: number): Hit[] {
         hits.push(loud({ midi: TUNING[0], at, length, scrape: true }));
         continue;
       }
-      const rolled = event.notes.some((m) => m.roll);
-      const late = rolled ? event.notes.filter((m) => m.string < n.string).length * ROLL * sixteenth : 0;
+      const before = (m: SongNote) => (event.notes.some((o) => o.up) ? m.string > n.string : m.string < n.string);
+      const strummed = event.notes.some((m) => m.roll || m.down || m.up);
+      const spread = event.notes.some((m) => m.roll) ? ROLL * sixteenth : STRUM;
+      const late = strummed ? event.notes.filter(before).length * spread : 0;
       const played = n.staccato ? length / 2 : length;
       const hit: Hit = { midi: noteMidi(n, event.notes, capo), at: at + late, length: played - late };
       if (n.fret === null) hit.muted = true;
       if (legato) hit.gain = 0.6;
       if (n.accent) hit.gain = (hit.gain ?? 1) * ACCENT;
+      if (event.notes.length > 1 && event.notes.some((m) => m.up)) hit.gain = (hit.gain ?? 1) * UPSTROKE;
       if (n.slide && prev) hit.from = prev.midi;
       else if (n.slideIn || n.slide) hit.from = hit.midi - 4;
       if (n.preBend) hit.midi += bendAmount(n);

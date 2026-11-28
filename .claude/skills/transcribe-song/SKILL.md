@@ -104,6 +104,8 @@ is written an octave above where it sounds, so a written C4 is C3, fret 3 on the
 | `T`                   | fret-hand tap (a fret in a square): plays like a hammer-on                                  | `B9T:2 B5h:2`   |
 | `-n` (after the fret) | trill to fret n (printed `tr~~~` and `(5-7)`)                                               | `G5-7:16`       |
 | `z`                   | tremolo picking (three slashes on the stem): struck again every 32nd note                   | `B14z:2`        |
+| `d`                   | downstroke (printed `⊓`): strums the chord low string to high                               | `E3d+A5:2`      |
+| `U`                   | upstroke (printed `V`): strums the chord high string to low, a little lighter               | `E3U+A5:2`      |
 
 **Chords**: space-separated names, each `name@sixteenths`: where in the bar the chord changes, `0` if
 left out. Fractions are allowed inside triplets: `"F#m7 E@6 A@14"`, `"F#m7 E@8 A@44/3"`. Read the
@@ -128,7 +130,7 @@ position from the note under the chord name's left edge.
 - **Dynamics** (_pp p mp mf f ff_, usually under the notation): the bar's `dynamics`, placed like
   chords: `"mf@2"`. Each holds until the next and sets how loud the notes play. Hairpins and _sfz_ aren't modelled.
 - **Other marks:** a fret in angle brackets (`<7>`) or a diamond notehead is a harmonic, `n`; a wavy line is `v`; an up-arrow with "full" is `b`, with "½" it's `u`, and the arrow back down is `r`; "P.M. - - -" over notes is `m` on
-  every note under the line; a dot over or under a note is `.`; a `>` over or under a note is `a` (on every note of a chord); a wavy line with an arrow before a chord is `w`; "let ring - - -" is `l` on every note under the line; "P.S." over a circled X is `ps`.
+  every note under the line; a dot over or under a note is `.`; a `>` over or under a note is `a` (on every note of a chord); a wavy line with an arrow before a chord is `w`; "let ring - - -" is `l` on every note under the line; "P.S." over a circled X is `ps`; `⊓` over a note is `d`, `V` is `U` (one note of a chord is enough).
 - **Circled fret numbers** in Guitar Pro tabs just mean a half or whole note; nothing to mark. Check the
   book's notation legend first: if it defines a circled fret as a pick-hand tap, it is `t`.
 - **Solo / slash bars** ("improvise", rhythm slashes, empty bars with chord names): `r:16` with the

@@ -55,6 +55,8 @@ test("parseBar reads chords, rests, mutes, triplets and techniques", () => {
     fretTap: false,
     accent: true,
     roll: true,
+    down: false,
+    up: false,
     tremolo: false,
   });
   expect(scrape.notes).toMatchObject([{ string: 0, fret: null, scrape: true }]);
@@ -336,6 +338,22 @@ test("an accent plays louder, and a roll strikes a chord's strings from low to h
     [45, 0, 32, undefined],
     [64, 1, 31, undefined],
     [52, 0.5, 31.5, 1.4],
+  ]);
+});
+
+test("a downstroke strums a chord low to high, an upstroke high to low and lighter", () => {
+  const [down, up] = [parseBar("A0d+e0+D2:16"), parseBar("A0+e0U+D2:16")].map((events) =>
+    songHits([{ chords: [], events }], 0, 2).map((h) => [h.midi, h.at, h.gain]),
+  );
+  expect(down).toEqual([
+    [45, 0, undefined],
+    [64, 0.024, undefined],
+    [52, 0.012, undefined],
+  ]);
+  expect(up).toEqual([
+    [45, 0.024, 0.85],
+    [64, 0, 0.85],
+    [52, 0.012, 0.85],
   ]);
 });
 

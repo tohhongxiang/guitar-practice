@@ -34,6 +34,8 @@ const BAR_NUMBER_ROOM = 8;
 // How much further left a roll line sits than VexFlow puts it, to clear the tab numbers.
 const ROLL_ROOM = 6;
 
+let pen: CanvasRenderingContext2D | null | undefined;
+
 let vexflow: Promise<VF> | undefined;
 const loadVexFlow = () =>
   (vexflow ??= (async () => {
@@ -189,34 +191,86 @@ export function Score({
   );
 }
 
-function markLine(ctx: Context, y: number, label: string, style = "") {
-  let run: { x0: number; x1: number } | null = null;
+/** Something laid over the tab: it spans x0..x1 and reaches `height` above its baseline and `depth` below. */
+type Overlay = { x0: number; x1: number; height: number; depth: number; draw: (y: number) => void };
+
+/** Text as an overlay, measured in the font it's drawn in. */
+function textOverlay(
+  ctx: Context,
+  text: string,
+  x: number,
+  font: [string, number, string, string?],
+  depth = 2,
+): Overlay {
+  ctx.save().setFont(...font);
+  const width = ctx.measureText(text).width;
+  ctx.restore();
   return {
-    extend(x0: number, x1: number) {
-      run ??= { x0, x1 };
-      run.x1 = x1;
-    },
-    end() {
-      if (!run) return;
-      ctx.save();
-      ctx.setFont("sans-serif", 10, "bold", style);
-      ctx.fillText(label, run.x0, y);
-      for (let x = run.x0 + ctx.measureText(label).width + 4; x < run.x1 - 2; x += 6) ctx.fillRect(x, y - 3, 3, 1);
-      ctx.fillRect(run.x1, y - 3, 1, 5);
+    x0: x,
+    x1: x + width,
+    height: font[1] * 0.75,
+    depth,
+    draw: (y) => {
+      ctx
+        .save()
+        .setFont(...font)
+        .fillText(text, x, y);
       ctx.restore();
-      run = null;
     },
   };
 }
 
-function drawLabels(
-  { ctx, bar, stave, tab, tabNotes }: BarDrawing,
-  startX: number,
-  chordY: number,
-  capoY: number,
-  previousCapo: number,
-  tempo: number | undefined,
-) {
+/** A dashed "P.M. - - -|" line over runs of notes, laid over the tab once the row knows what's under it. */
+function markLine(ctx: Context, label: string, style = "") {
+  const runs: { x0: number; x1: number }[] = [];
+  let run: { x0: number; x1: number } | null = null;
+  const font: [string, number, string, string] = ["sans-serif", 10, "bold", style];
+  return {
+    extend(x0: number, x1: number) {
+      if (!run) runs.push((run = { x0, x1 }));
+      run.x1 = x1;
+    },
+    end() {
+      run = null;
+    },
+    overlays: (): Overlay[] =>
+      runs.map(({ x0, x1 }) => {
+        const text = textOverlay(ctx, label, x0, font);
+        return {
+          ...text,
+          x1: Math.max(x1, text.x1) + 1,
+          draw: (y) => {
+            text.draw(y);
+            for (let x = text.x1 + 4; x < x1 - 2; x += 6) ctx.fillRect(x, y - 3, 3, 1);
+            ctx.fillRect(Math.max(x1, text.x1), y - 3, 1, 5);
+          },
+        };
+      }),
+  };
+}
+
+/** Where each part of a group's drawing reaches: its x-range, top and bottom. */
+function ink(g: SVGGElement) {
+  pen ??= document.createElement("canvas").getContext("2d");
+  return [...g.querySelectorAll<SVGGraphicsElement>("path, rect, text")].flatMap((el) => {
+    if (el instanceof SVGTextElement && pen) {
+      // SVG boxes text by its font's full height, several times a music glyph's: measure the glyph itself.
+      const style = getComputedStyle(el);
+      pen.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const m = pen.measureText(el.textContent ?? "");
+      const [x, y] = [Number(el.getAttribute("x")), Number(el.getAttribute("y"))];
+      return [{ x0: x, x1: x + m.width, top: y - m.actualBoundingBoxAscent, bottom: y + m.actualBoundingBoxDescent }];
+    }
+    const box = el.getBBox();
+    // VexFlow leaves some empty paths, boxed at 0,0
+    return box.width || box.height
+      ? [{ x0: box.x, x1: box.x + box.width, top: box.y, bottom: box.y + box.height }]
+      : [];
+  });
+}
+
+/** Draws the bar's chord names; returns its dynamics and capo or tempo changes, to lay over the tab. */
+function drawLabels({ ctx, bar, tab, tabNotes }: BarDrawing, startX: number, chordY: number, changes: string[]) {
   const xAt = (t: number) => {
     const k = bar.events.findLastIndex((e) => e.at <= t + 1e-6);
     const x0 = tabNotes[k].getAbsoluteX();
@@ -226,18 +280,11 @@ function drawLabels(
   ctx.save();
   ctx.setFont("sans-serif", 12, "bold");
   for (const c of bar.chords) ctx.fillText(pretty(c.name), xAt(c.at) - 2, chordY);
-  ctx.setFont("serif", 15, "bold", "italic");
-  const dynamicsY = stave ? (stave.getYForLine(4) + tab.getYForLine(0)) / 2 + 8 : tab.getYForLine(5) + 24;
-  for (const d of bar.dynamics ?? []) ctx.fillText(d.name, xAt(d.at) - 4, dynamicsY);
-  const capo = bar.capo ?? 0;
-  const changes = [tempo && `♩ = ${tempo}`, capo !== previousCapo && (capo ? `Capo ${capo}` : "No capo")].filter(
-    Boolean,
-  );
-  if (changes.length) {
-    ctx.setFont("sans-serif", 11, "normal", "italic");
-    ctx.fillText(changes.join("  "), startX, capoY);
-  }
   ctx.restore();
+  return [
+    ...(bar.dynamics ?? []).map((d) => textOverlay(ctx, d.name, xAt(d.at) - 4, ["serif", 15, "bold", "italic"], 4)),
+    ...(changes.length ? [textOverlay(ctx, changes.join("  "), startX, ["sans-serif", 11, "normal", "italic"])] : []),
+  ];
 }
 
 function drawTabMarks(
@@ -249,20 +296,10 @@ function drawTabMarks(
     if (!e.notes.length) return;
     const x = tabNotes[k].getAbsoluteX();
     const w = tabNotes[k].getWidth();
-    if (e.notes.some((n) => n.staccato)) {
-      ctx.beginPath();
-      ctx.arc(x, tab.getYForLine(0) - 6, 1.8, 0, 2 * Math.PI, false);
-      ctx.fill();
-    }
-    if (e.notes.some((n) => n.accent)) {
-      // The notation's own accent glyph, at the notation's size, so both staves show the same mark.
-      ctx.save().setFont("Bravura", 30);
-      ctx.fillText("\uE4A0", x - ctx.measureText("\uE4A0").width / 2, tab.getYForLine(0) - 14);
-      ctx.restore();
-    }
-    // The tab has no stems, so its three tremolo slashes go above it (the only sign with notation off).
+    // The tab has no stems, so its three tremolo slashes go above it (the only sign with notation off),
+    // over whatever VexFlow already stacked there.
     if (e.notes.some((n) => n.tremolo)) {
-      const y = tab.getYForLine(0) - 14;
+      const y = tab.getYForTopText(tabNotes[k].getModifierContext()?.getState().topTextLine ?? 0) - 14;
       ctx.save().setLineWidth(2).beginPath();
       for (let i = 0; i < 3; i++) ctx.moveTo(x - 4, y + i * 4 + 2).lineTo(x + 4, y + i * 4 - 2);
       ctx.stroke();
@@ -359,7 +396,6 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
   const height = new VF.TabStave(0, tabY, 100).getYForLine(5) + 34;
   const drawn: Drawn[] = [];
   const held: Held[] = [];
-  const palmMuteY = new VF.TabStave(0, tabY, 100).getYForLine(0) - 7;
   // Tab numbers are centred on a note's x, noteheads start there: move the tab half a head right to line them up.
   const halfHead = notation ? new VF.StaveNote({ keys: ["b/4"], duration: "q" }).getGlyphWidth() / 2 : 0;
 
@@ -375,9 +411,13 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
     ctx.setFillStyle("currentColor");
     ctx.setStrokeStyle("currentColor");
     ctx.setBackgroundFillStyle("var(--background)");
-    // shortcut: both lines share one height, offset them if a song ever has both on the same notes
-    const palmMute = markLine(ctx, palmMuteY, "P.M.");
-    const letRing = markLine(ctx, palmMuteY, "let ring", "italic");
+    const palmMute = markLine(ctx, "P.M.");
+    const letRing = markLine(ctx, "let ring", "italic");
+    // The gap between the staves is laid out once the row is drawn: these record what went into it.
+    const notationParts: SVGGElement[] = [];
+    const labels: (() => Overlay[])[] = [];
+    // Each bar's tab: drawn at the row's end, once the chord names are placed, then moved under what stacks over it.
+    const tabs: { tab: VexFlow.TabStave; draw: () => SVGGElement[]; after: () => void }[] = [];
 
     bars.slice(r * perRow, (r + 1) * perRow).forEach((bar, i) => {
       const b = r * perRow + i;
@@ -404,7 +444,8 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
 
       const staveNotes: VexFlow.StaveNote[] = [];
       const tabNotes: (VexFlow.TabNote | VexFlow.GhostNote)[] = [];
-      const links: (() => void)[] = [];
+      const staveLinks: (() => void)[] = [];
+      const tabLinks: (() => void)[] = [];
       const rolls: [VexFlow.Stroke, number][] = [];
 
       for (const [k, e] of bar.events.entries()) {
@@ -432,6 +473,13 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
           const at = tn.getAbsoluteX.bind(tn);
           tn.getAbsoluteX = () => at() + centre;
         }
+        // Pick strokes go on the tab only, nearest it, as tab videos print them.
+        for (const [mark, code] of [
+          ["down", "am"],
+          ["up", "a|"],
+        ] as const)
+          if (tn instanceof VF.TabNote && e.notes.some((n) => n[mark]))
+            tn.addModifier(new VF.Articulation(code).setPosition(VF.ModifierPosition.ABOVE), 0);
         for (const [mark, code] of [
           ["staccato", "a."],
           ["accent", "a>"],
@@ -442,6 +490,9 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
             new VF.Articulation(code).setPosition(up ? VF.ModifierPosition.BELOW : VF.ModifierPosition.ABOVE),
             up ? 0 : notes.length - 1,
           );
+          // The tab shows it too (the only sign with notation off), stacked with the tab's other marks.
+          if (tn instanceof VF.TabNote)
+            tn.addModifier(new VF.Articulation(code).setPosition(VF.ModifierPosition.ABOVE), 0);
         }
         if (e.notes.some((n) => n.tremolo)) sn.addModifier(new VF.Tremolo(3), 0);
         if (e.notes.some((n) => n.roll)) {
@@ -467,7 +518,7 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
               Tie: typeof VF.StaveTie,
             ) => {
               parent.addModifier(new VF.GraceNoteGroup([note]), index);
-              links.push(() => {
+              (Tie === VF.StaveTie ? staveLinks : tabLinks).push(() => {
                 if (Tie === VF.StaveTie && !stave) return;
                 const tie = new Tie({ firstNote: parent, lastNote: note, firstIndexes: [index], lastIndexes: [0] });
                 Object.assign(tie.renderOptions, { cp2: 12, yShift: Tie === VF.StaveTie ? 7 : 5 });
@@ -498,16 +549,18 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
 
           const prev = held[n.string];
           if (prev && (n.tie || n.hammer || n.slide)) {
-            links.push(() => {
-              const span = <N extends VexFlow.Note>(from: Anchor<N>, lastNote: VexFlow.Note, lastIndex: number) => ({
-                firstNote: from.row === row ? from.note : null,
-                lastNote,
-                firstIndexes: [from.index],
-                lastIndexes: [lastIndex],
-              });
-              if (prev.stave) new VF.StaveTie(span(prev.stave, sn, si)).setContext(ctx).draw();
-              if (prev.tab && ti >= 0 && tn instanceof VF.TabNote) {
-                const t = span(prev.tab, tn, ti);
+            const span = <N extends VexFlow.Note>(from: Anchor<N>, lastNote: VexFlow.Note, lastIndex: number) => ({
+              firstNote: from.row === row ? from.note : null,
+              lastNote,
+              firstIndexes: [from.index],
+              lastIndexes: [lastIndex],
+            });
+            const onStave = prev.stave;
+            if (onStave) staveLinks.push(() => new VF.StaveTie(span(onStave, sn, si)).setContext(ctx).draw());
+            const onTab = prev.tab;
+            if (onTab && ti >= 0 && tn instanceof VF.TabNote) {
+              tabLinks.push(() => {
+                const t = span(onTab, tn, ti);
                 const up = (n.fret ?? 0) > (prev.fret ?? 0);
                 // Printed tabs show only the line on a slide, so drop the "sl." VexFlow hard-codes on it.
                 const tie = n.slide
@@ -516,8 +569,8 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
                     ? new VF.TabTie(t, up ? "H" : "P")
                     : undefined;
                 tie?.setContext(ctx).draw();
-              }
-            });
+              });
+            }
           }
           const stavePart = notation ? { note: sn, index: si, row } : undefined;
           held[n.string] =
@@ -551,32 +604,73 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
       // Formatting sets each roll line's offset, so move them left only after it.
       for (const [stroke, room] of rolls) stroke.setXShift(room - stroke.getXShift());
 
-      stave?.setContext(ctx).draw();
-      tab.setContext(ctx).draw();
       if (stave) {
+        notationParts.push(ctx.openGroup());
+        stave.setContext(ctx).draw();
         sv.draw(ctx, stave);
         for (const beam of beams) beam.setContext(ctx).draw();
         for (const t of triplets) t.setContext(ctx).draw();
+        for (const draw of staveLinks) draw();
+        ctx.closeGroup();
       }
-      tv.draw(ctx, tab);
       const drawing: BarDrawing = { ctx, bar, stave, tab, tabNotes };
-      drawLabels(drawing, startX, chordY, palmMuteY - 6, bars[b - 1]?.capo ?? 0, tempos.get(b));
-      for (const draw of links) draw();
-      drawTabMarks(drawing, palmMute, letRing);
-
-      bar.events.forEach((_, k) => {
-        const tn = tabNotes[k];
-        drawn.push({
-          els: [notation && staveNotes[k].getSVGElement(), tn instanceof VF.TabNote && tn.getSVGElement()].filter(
-            (el) => el instanceof SVGElement,
-          ),
-          x: tn.getAbsoluteX(),
-          row,
-        });
+      const tempo = tempos.get(b);
+      const capo = bar.capo ?? 0;
+      const changes = [
+        tempo && `♩ = ${tempo}`,
+        capo !== (bars[b - 1]?.capo ?? 0) && (capo ? `Capo ${capo}` : "No capo"),
+      ].filter((t): t is string => !!t);
+      tabs.push({
+        tab,
+        // The staff isn't measured: in tab-only rows it carries the endings.
+        draw: () => {
+          const staff = ctx.openGroup();
+          tab.setContext(ctx).draw();
+          ctx.closeGroup();
+          const marks = ctx.openGroup();
+          tv.draw(ctx, tab);
+          for (const draw of tabLinks) draw();
+          drawTabMarks(drawing, palmMute, letRing);
+          ctx.closeGroup();
+          return [staff, marks];
+        },
+        after: () =>
+          bar.events.forEach((_, k) => {
+            const tn = tabNotes[k];
+            drawn.push({
+              els: [notation && staveNotes[k].getSVGElement(), tn instanceof VF.TabNote && tn.getSVGElement()].filter(
+                (el) => el instanceof SVGElement,
+              ),
+              x: tn.getAbsoluteX(),
+              row,
+            });
+          }),
       });
+      labels.push(() => drawLabels(drawing, startX, chordY, changes));
     });
     palmMute.end();
     letRing.end();
+
+    // Over the tab, each line and label lands on whatever is already under it, from the first mark's height up.
+    // Then the tab moves down until the stack clears the notation.
+    const drafts = tabs.map((t) => t.draw());
+    palmMute.end();
+    letRing.end();
+    const overlays = [...palmMute.overlays(), ...letRing.overlays(), ...labels.flatMap((draw) => draw())];
+    const sky = drafts.flatMap(([, marks]) => ink(marks));
+    const floor = Math.min(...tabs.map(({ tab }) => tab.getYForLine(0))) - 4;
+    const placed = overlays.map((o) => {
+      const under = sky.filter((s) => s.x1 > o.x0 - 3 && s.x0 < o.x1 + 3);
+      const y = Math.min(floor, ...under.map((s) => s.top)) - 4 - o.depth;
+      sky.push({ x0: o.x0, x1: o.x1, top: y - o.height, bottom: y + o.depth });
+      return { o, y };
+    });
+    const clear = notation ? Math.max(...notationParts.flatMap(ink).map((p) => p.bottom)) + 4 : chordY + 6;
+    const shift = Math.max(0, clear + 2 - Math.min(floor, ...sky.map((s) => s.top)));
+    for (const g of drafts.flat()) g.setAttribute("transform", `translate(0 ${shift})`);
+    for (const { o, y } of placed) o.draw(y + shift);
+    for (const { after } of tabs) after();
+    renderer.resize(width, height + shift);
   }
   return drawn;
 }
