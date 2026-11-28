@@ -39,12 +39,33 @@ const loadVexFlow = () =>
     return VF;
   })());
 
-function inView(el: HTMLElement) {
+function scroller(el: HTMLElement) {
   let p = el.parentElement;
   while (p && !/auto|scroll/.test(getComputedStyle(p).overflowY)) p = p.parentElement;
-  const view = (p ?? document.documentElement).getBoundingClientRect();
+  return p ?? document.documentElement;
+}
+
+function inView(el: HTMLElement) {
+  const view = scroller(el).getBoundingClientRect();
   const r = el.getBoundingClientRect();
   return r.top >= view.top && r.bottom <= view.bottom;
+}
+
+const rows = (host: HTMLElement) => [...host.querySelectorAll<HTMLElement>("[data-row]")];
+
+/** The first bar of the topmost row in view, and how far that row sits from the view's top. */
+function topRow(host: HTMLElement) {
+  const top = scroller(host).getBoundingClientRect().top;
+  const row = rows(host).find((r) => r.getBoundingClientRect().bottom > top);
+  return row && { bar: Number(row.dataset.bar), offset: row.getBoundingClientRect().top - top };
+}
+
+/** Scrolls the row holding `bar` back to where it was, after a redraw (another part, notation, width). */
+function restoreTopRow(host: HTMLElement, kept: ReturnType<typeof topRow>) {
+  const row = kept && rows(host).findLast((r) => Number(r.dataset.bar) <= kept.bar);
+  if (!kept || !row) return;
+  const view = scroller(host);
+  view.scrollTop += row.getBoundingClientRect().top - view.getBoundingClientRect().top - kept.offset;
 }
 
 export function Score({
@@ -67,6 +88,7 @@ export function Score({
   const head = useRef<HTMLDivElement>(null);
   const drawn = useRef<Drawn[]>([]);
   const followed = useRef<HTMLElement>(null);
+  const shown = useRef({ active: -1, follow: false });
   const [width, setWidth] = useState(0);
   const [version, setVersion] = useState(0);
 
@@ -83,7 +105,9 @@ export function Score({
     let cancelled = false;
     loadVexFlow().then((VF) => {
       if (cancelled) return;
-      drawn.current = render(VF, target, song.key, bars, notation, width);
+      const kept = topRow(target);
+      drawn.current = render(VF, target, song, bars, notation, width);
+      restoreTopRow(target, kept);
       setVersion((v) => v + 1);
     });
     return () => {
@@ -94,6 +118,9 @@ export function Score({
   useEffect(() => {
     const playhead = head.current;
     if (!host.current || !playhead) return;
+    // A redraw alone (another part) keeps the page where it is; only a moving playhead scrolls it.
+    const moved = shown.current.active !== active || shown.current.follow !== follow;
+    shown.current = { active, follow };
     for (const el of host.current.querySelectorAll(".vf-active")) el.classList.remove("vf-active");
     const d = drawn.current[active];
     if (!d) {
@@ -107,7 +134,7 @@ export function Score({
       height: `${d.row.offsetHeight}px`,
     });
     playhead.hidden = false;
-    if (follow ? d.row !== followed.current : !inView(d.row))
+    if (moved && (follow ? d.row !== followed.current : !inView(d.row)))
       d.row.scrollIntoView({ block: "start", behavior: "smooth" });
     followed.current = follow ? d.row : null;
   }, [active, version, follow]);
@@ -166,6 +193,7 @@ function drawLabels(
   startX: number,
   capoY: number,
   previousCapo: number,
+  tempo: number | undefined,
 ) {
   const xAt = (t: number) => {
     const k = bar.events.findLastIndex((e) => e.at <= t + 1e-6);
@@ -180,9 +208,12 @@ function drawLabels(
   const dynamicsY = stave ? (stave.getYForLine(4) + tab.getYForLine(0)) / 2 + 8 : tab.getYForLine(5) + 24;
   for (const d of bar.dynamics ?? []) ctx.fillText(d.name, xAt(d.at) - 4, dynamicsY);
   const capo = bar.capo ?? 0;
-  if (capo !== previousCapo) {
+  const changes = [tempo && `♩ = ${tempo}`, capo !== previousCapo && (capo ? `Capo ${capo}` : "No capo")].filter(
+    Boolean,
+  );
+  if (changes.length) {
     ctx.setFont("sans-serif", 11, "normal", "italic");
-    ctx.fillText(capo ? `Capo ${capo}` : "No capo", startX, capoY);
+    ctx.fillText(changes.join("  "), startX, capoY);
   }
   ctx.restore();
 }
@@ -218,10 +249,11 @@ function drawTabMarks({ ctx, bar, tab, tabNotes }: BarDrawing, palmMute: ReturnT
   });
 }
 
-function render(VF: VF, host: HTMLElement, key: string, bars: Bar[], notation: boolean, width: number): Drawn[] {
+function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: boolean, width: number): Drawn[] {
   host.replaceChildren();
   const lead = notation ? LEAD.notation : LEAD.tab;
-  let currentKey = key;
+  let currentKey = song.key;
+  const tempos = new Map(song.tempos?.map((t) => [t.bar - 1, t.bpm]));
   const keys = bars.map((bar) => (currentKey = bar.key ?? currentKey));
   const perRow = Math.max(1, Math.floor((width - lead) / BAR_MIN));
   const barW = (width - BAR_NUMBER_ROOM - lead - 1) / perRow;
@@ -237,6 +269,7 @@ function render(VF: VF, host: HTMLElement, key: string, bars: Bar[], notation: b
   for (let r = 0; r * perRow < bars.length; r++) {
     const row = document.createElement("div");
     row.dataset.row = "";
+    row.dataset.bar = String(r * perRow);
     row.style.scrollMarginTop = "12px";
     host.append(row);
     const renderer = new VF.Renderer(row, VF.Renderer.Backends.SVG);
@@ -271,7 +304,7 @@ function render(VF: VF, host: HTMLElement, key: string, bars: Bar[], notation: b
       const tabNotes: (VexFlow.TabNote | VexFlow.GhostNote)[] = [];
       const links: (() => void)[] = [];
 
-      for (const e of bar.events) {
+      for (const [k, e] of bar.events.entries()) {
         const dur = NOTE_VALUES[e.length];
         const notes = e.notes.map((n) => ({ n, midi: noteMidi(n, e.notes, bar.capo) })).sort((p, q) => p.midi - q.midi);
         const sn = new VF.StaveNote({
@@ -282,7 +315,7 @@ function render(VF: VF, host: HTMLElement, key: string, bars: Bar[], notation: b
           autoStem: true,
         });
         if (dur.endsWith("d")) VF.Dot.buildAndAttach([sn], { all: true });
-        const played = notes.filter(({ n }) => !n.tie);
+        const played = notes.filter(({ n }) => !n.tie && !n.release);
         const tn = played.length
           ? new VF.TabNote({
               positions: played.map(({ n }) => ({
@@ -318,7 +351,15 @@ function render(VF: VF, host: HTMLElement, key: string, bars: Bar[], notation: b
               ti,
             );
           }
-          if (ti >= 0 && n.bend) tn.addModifier(new VF.Bend([{ type: VF.Bend.UP, text: "full" }]), ti);
+          if (ti >= 0 && (n.bend || n.halfBend)) {
+            const up = { type: VF.Bend.UP, text: n.bend ? "full" : "½" };
+            // Only the next thing this string does, past any held ties, can release this bend.
+            const released = bar.events
+              .slice(k + 1)
+              .flatMap((x) => x.notes)
+              .find((m) => m.string === n.string && !m.tie)?.release;
+            tn.addModifier(new VF.Bend(released ? [up, { type: VF.Bend.DOWN, text: "" }] : [up]), ti);
+          }
           if (ti >= 0 && n.vibrato) tn.addModifier(new VF.Vibrato(), ti);
           if (n.scrape) tn.addModifier(new VF.Annotation("P.S."), ti);
 
@@ -347,7 +388,7 @@ function render(VF: VF, host: HTMLElement, key: string, bars: Bar[], notation: b
           }
           const stavePart = notation ? { note: sn, index: si, row } : undefined;
           held[n.string] =
-            n.tie && prev
+            (n.tie || n.release) && prev
               ? { ...prev, stave: stavePart }
               : {
                   stave: stavePart,
@@ -383,7 +424,7 @@ function render(VF: VF, host: HTMLElement, key: string, bars: Bar[], notation: b
       }
       tv.draw(ctx, tab);
       const drawing: BarDrawing = { ctx, bar, stave, tab, tabNotes };
-      drawLabels(drawing, startX, palmMuteY - 6, bars[b - 1]?.capo ?? 0);
+      drawLabels(drawing, startX, palmMuteY - 6, bars[b - 1]?.capo ?? 0, tempos.get(b));
       for (const draw of links) draw();
       drawTabMarks(drawing, palmMute);
 

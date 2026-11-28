@@ -1,11 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 import { audioTime, playHits, stopAll } from "@/lib/audio";
-import { BAR, BEAT, countInFrom, type Song, schedule, secondsPerSixteenth } from "@/lib/songs";
+import {
+  BAR,
+  BEAT,
+  countInFrom,
+  type Song,
+  schedule,
+  secondsPerSixteenth,
+  tempoScale,
+  unwarp,
+  warp,
+} from "@/lib/songs";
 
 type Clock = { t0: number; from: number; sixteenth: number };
 export type TransportState = "paused" | "loading" | "playing";
 
-const positionAt = (c: Clock) => c.from + (audioTime() - c.t0) / c.sixteenth;
+const positionAt = (song: Song, c: Clock) => {
+  const passed = (audioTime() - c.t0) / c.sixteenth;
+  // The count-in, before `from`, keeps the tempo found there.
+  return passed < 0 ? c.from + passed / tempoScale(song, c.from) : unwarp(song, warp(song, c.from) + passed);
+};
 
 export function useTransport(song: Song) {
   const [speed, setSpeed] = useState(1);
@@ -16,7 +30,7 @@ export function useTransport(song: Song) {
   const total = song.parts[0].bars.length * BAR;
   const playing = state !== "paused";
 
-  const now = () => (clock.current ? Math.max(clock.current.from, positionAt(clock.current)) : pos);
+  const now = () => (clock.current ? Math.max(clock.current.from, positionAt(song, clock.current)) : pos);
 
   const pause = () => {
     const p = now();
@@ -59,7 +73,7 @@ export function useTransport(song: Song) {
     const tick = () => {
       const c = clock.current;
       if (!c) return;
-      const p = positionAt(c);
+      const p = positionAt(song, c);
       if (p >= total) {
         clock.current = null;
         setState("paused");
@@ -72,7 +86,7 @@ export function useTransport(song: Song) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [state, total]);
+  }, [state, total, song]);
 
   useEffect(() => () => stopAll(), []);
 

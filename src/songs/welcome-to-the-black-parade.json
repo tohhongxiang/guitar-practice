@@ -1,0 +1,393 @@
+{
+  "slug": "welcome-to-the-black-parade",
+  "title": "Welcome to the Black Parade",
+  "artist": "My Chemical Romance",
+  "source": "GuitarZero2Hero cover",
+  "url": "https://www.youtube.com/watch?v=RSPTME6iA9M",
+  "bpm": 151,
+  "key": "G",
+  "tempos": [
+    { "bar": 69, "bpm": 158 },
+    { "bar": 71, "bpm": 168 },
+    { "bar": 73, "bpm": 178 },
+    { "bar": 75, "bpm": 188 },
+    { "bar": 77, "bpm": 194 },
+    { "bar": 153, "bpm": 175 },
+    { "bar": 179, "bpm": 194 }
+  ],
+  "comment": "Bars: piano intro 1-40, march 41-68, intro break 69-76, verse 77, chorus 93, verse 109, chorus 125, bridge 141 / 153 / 169, final chorus 179, outro 195. Lead 2 only plays in the solo. Only the solo's 175 is printed; the other tempos were timed from the video.",
+  "phrases": {
+    "rest": "r:16",
+
+    "piano-a": ["e15:16", "e14:8 e19:8", "B17:16", "B15:8 e15:8", "B13:16", "B12:8 e12:8", "B10:16", "e10:16"],
+    "piano-b7": ["e3:16", "e5:16", "e7:4 e12s:8 e7:4", "e7~:16", "e5:4 e10:8 e7:4", "e7~:16", "e8:4 e7:8 e3:4"],
+    "piano-b": ["@piano-b7", "e5:16"],
+
+    "march": [
+      { "chords": "G5", "notes": "D5+A5+E3:16" },
+      { "chords": "D/F#", "notes": "D4+A5+E2:16" },
+      { "chords": "E5", "notes": "D2+A2+E0:16" },
+      { "chords": "D5", "notes": "G7+D7+A5:16" },
+      { "chords": "C5", "notes": "G5+D5+A3:16" },
+      { "chords": "G/B", "notes": "G4+D5+A2:16" },
+      { "chords": "A5", "notes": "G2+D2+A0:16" },
+      { "chords": "D5", "notes": "G7+D7+A5:16" }
+    ],
+    "march-end": [{ "chords": "G5", "notes": "D5+A5+E3:16" }, "D5~+A5~+E3~:16", "D5~+A5~+E3~:16", "D5~+A5~+E3~:16"],
+
+    "break": [
+      { "chords": "G5", "notes": "D5+A5+E3:2*8" },
+      { "chords": "D/F#", "notes": "D4+A5+E2:2*8" },
+      { "chords": "E5", "notes": "D2+A2+E0:2*8" },
+      { "chords": "D5", "notes": "G7+D7+A5:2*8" },
+      { "chords": "C5", "notes": "G5+D5+A3:2*8" },
+      "G5+D5+A3:2*8",
+      { "chords": "D5", "notes": "G7+D7+A5:2*8" },
+      "G7+D7+A5:2*8"
+    ],
+
+    "g-chug": "E3m:2*2 D5+A5+E3:2 E3m:2*2 D5+A5+E3:2 E3m:2 D5+A5+E3:2",
+    "fs-chug": "E2m:2*2 D4+A5+E2:2 E2m:2*2 D4+A5+E2:2 E2m:2 D4+A5+E2:2",
+    "f-chug": "E1m:2*2 D5+A5+E1:2 E1m:2*2 D5+A5+E1:2 E1m:2 D5+A5+E1:2",
+    "f-chug-lead": "E1m:2*2 D3+A3+E1:2 E1m:2*2 D3+A3+E1:2 E1m:2 D3+A3+E1:2",
+    "c-chug": "A3m:2*2 G5+D5+A3:2 A3m:2*2 G5+D5+A3:2 A3m:2 G5+D5+A3:2",
+    "gsus": "E3m:2*2 G5+D5+E3:2 E3m:2*3 G4+D5+E3:2*2",
+    "verse-open": [
+      { "chords": "G5", "notes": "D5+A5+E3:4 A5m+E3m:2*6" },
+      { "chords": "D/F#", "notes": "A5m+E2m:2*8" },
+      { "chords": "D/F", "notes": "A5m+E1m:2*8" },
+      { "chords": "C5", "notes": "@c-chug" }
+    ],
+    "verse": [
+      "@verse-open",
+      { "chords": "C5", "notes": "D5m+A3m:2*8" },
+      { "chords": "G5", "notes": "A5m+E3m:2*8" },
+      { "chords": "D5", "notes": "D7m+A5m:2*8" },
+      { "chords": "D5", "notes": "A5m:2 G7+D7+A5:2 A5m:2*2 G7+D7+A5:2 A5m:2 G7+D7+A5:4" },
+      { "chords": "G5", "notes": "@g-chug" },
+      { "chords": "D/F#", "notes": "@fs-chug" },
+      { "chords": "D/F", "notes": "@f-chug" },
+      { "chords": "C5", "notes": "@c-chug" },
+      { "chords": "C5", "notes": "@c-chug" },
+      { "chords": "Gsus4", "notes": "@gsus" },
+      { "chords": "D5", "notes": "G7+D7+A5:2*8" },
+      "G7+D7+A5:2*8"
+    ],
+
+    "chorus-7": [
+      { "chords": "G5 D/F#@14", "notes": "D5+A5+E3:4 D5+A5+E3:2*5 D4+A5+E2:2" },
+      "D4~+A5~+E2~:2 D4+A5+E2:2*7",
+      { "chords": "E5 D5@14", "notes": "D2+A2+E0:4 D2+A2+E0:2*5 G7+D7+A5:2" },
+      "G7~+D7~+A5~:2 G7+D7+A5:2*7",
+      { "chords": "C5", "notes": "G5+D5+A3:4 G5+D5+A3:2*6" },
+      "G5~+D5~+A3~:2 G5+D5+A3:2*7",
+      { "chords": "D5", "notes": "G7+D7+A5:4 G7+D7+A5:2*6" }
+    ],
+    "chorus": ["@chorus-7", "G7~+D7~+A5~:2 G7+D7+A5:2*7"],
+
+    "b5": "G4+D4+A2:4 G4+D4+A2:2*2 r:2 G4+D4+A2:2 G4+D4+A2:4",
+    "bridge-riff": [
+      { "chords": "B5", "notes": "@b5" },
+      "@b5",
+      { "chords": "E5", "notes": "D2+A2+E0:2*8" },
+      "D2+A2+E0:2*8"
+    ],
+    "bridge-1": [
+      "@bridge-riff*2",
+      { "chords": "C5", "notes": "G5+D5+A3:2*2 r:2 G5+D5+A3:2 r:2 G5+D5+A3:2 r:2 G5+D5+A3:2" },
+      "r:2 G5+D5+A3:2 r:2 G5+D5+A3:2 r:2 G5+D5+A3:2 G5+D5+A3:4",
+      "A6:8 A5:8",
+      "A3:8 E6:8"
+    ],
+    "bridge-2": [
+      "E3:16",
+      "E2:16",
+      "E0:16",
+      "A5:16",
+      "A3:16",
+      "E3:16",
+      "A3:16",
+      "A5:16",
+      "E3:16",
+      "A5:16",
+      "A7:16",
+      "A5:16",
+      "A3:16",
+      "E3:16",
+      "A3:16",
+      "A5:16"
+    ],
+    "gallop-1": "G9+Dx+A7+E0:4*2 E0m:2*4",
+    "bridge-3": [
+      { "chords": "A5", "notes": "D7+A7+E5:16", "key": "A" },
+      { "chords": "E/G#", "notes": "D6+A7+E4:16" },
+      { "chords": "F#5", "notes": "D4+A4+E2:16" },
+      { "chords": "E5", "notes": "D2+A2+E0:16" },
+      { "chords": "D5", "notes": "G7+D7+A5:16" },
+      { "chords": "A5", "notes": "D7+A7+E5:16" },
+      "@gallop-1",
+      "@gallop-1",
+      "G9+Dx+A7:2 E0m:1*4 G9+Dx+A7:2 E0m:1*4 G9+Dx+A7:2 E0m:1*2",
+      "G9+Dx+A7:4 r:4 r:8"
+    ],
+
+    "final-a": [
+      { "chords": "A5 E/G#@14", "notes": "D7+A7+E5:4*2 D7+A7+E5:2*3 D6+A7+E4:2" },
+      "D6~+A7~+E4~:2 D6+A7+E4:2 D6+A7+E4:4 D6+A7+E4:2*2 D6+A7+E4:4",
+      { "chords": "F#5 E5@14", "notes": "D4+A4+E2:4*2 D4+A4+E2:2*3 D2+A2+E0:2" },
+      "D2~+A2~+E0~:2 D2+A2+E0:2 D2+A2+E0:4 D2+A2+E0:2*2 D2+A2+E0:4"
+    ],
+    "final-d": [
+      { "chords": "D5", "notes": "G7+D7+A5:4*2 G7+D7+A5:2*4" },
+      "G7~+D7~+A5~:2 G7+D7+A5:2 G7+D7+A5:4 G7+D7+A5:2*2 G7+D7+A5:4"
+    ],
+    "final-chorus": [
+      "@final-a",
+      "@final-d",
+      { "chords": "E5", "notes": "G9+D9+A7:4*2 G9+D9+A7:2*4" },
+      "G9~+D9~+A7~:2 G9+D9+A7:2 G9+D9+A7:4 G9+D9+A7:2*2 G9+D9+A7:4",
+      "@final-a",
+      "@final-d",
+      { "chords": "E5", "notes": "G9+D9+A7+E0:8*2" },
+      "E0:4 E2:4 E5:4 E2:4"
+    ],
+
+    "outro-6": [
+      { "chords": "A5", "notes": "D7+A7+E5:12 D7+A7+E5:4" },
+      { "chords": "E/G#", "notes": "D6+A7+E4:12 D6+A7+E4:4" },
+      { "chords": "F#5", "notes": "D4+A4+E2:12 D4+A4+E2:4" },
+      { "chords": "E5", "notes": "D2+A2+E0:12 D2+A2+E0:4" },
+      { "chords": "D5", "notes": "G7+D7+A5:12 G7+D7+A5:4" },
+      "G7+D7+A5:12 G7+D7+A5:4"
+    ],
+    "outro": [
+      "@outro-6",
+      { "chords": "E5", "notes": "D2+A2+E0:4*4" },
+      "D2+A2+E0:4*4",
+      "@outro-6",
+      { "chords": "E5", "notes": "D2+A2+E0:8*2" },
+      "D2+A2+E0:8*2",
+      "G2+D2+A0:16"
+    ],
+
+    "lead-march": [
+      "G12:12 D12:2 G12:2",
+      "G14:12 G12:2 G14:2",
+      "B12:4 B15b:4 B15~:4 B12h:4",
+      "B12~:16",
+      "B15b:4 B15~:8 B12h:4",
+      "B12~:16",
+      "B12u:4 B12r:8 G12:4",
+      "G14:12 D12:2 G12:2"
+    ],
+    "lead-intro": [
+      "@lead-march",
+      "@lead-march",
+      "G12:12 D12:2 G12:2",
+      "G14:12 G12:2 G14:2",
+      "B12:4 B15b:4 B15~:4 B12h:4",
+      "B12~:16",
+      "B15b:4 B15~:8 B12h:4",
+      "B12~:16",
+      "B12u:4 B12r:8 G12:4",
+      "G14:8 G12v:8",
+      "G12:16",
+      "G12~:16",
+      "G12~:16",
+      "G12~:16"
+    ],
+
+    "lead-break": [
+      "G12+Dx+A10:2*7 G14h+Dx+A12h:2",
+      "G14+Dx+A12:2*7 G19+Dx+A17:2",
+      "G19+Dx+A17:2*5 G21s+Dx+A19s:2 r:2 G16+Dx+A14:2",
+      "G16+Dx+A14:2*5 G17s+Dx+A15s:2 r:2 G12+Dx+A10:2",
+      "G12+Dx+A10:2*8",
+      "G12+Dx+A10:2*8",
+      "G16+Dx+A14:4 G16+Dx+A14:2*3 G17+Dx+A15:2 G16+Dx+A14:2 G14+Dx+A12:2",
+      "G14~+Dx+A12~:2 G14+Dx+A12:2*5 G14+Dx+A12:4"
+    ],
+
+    "lead-verse": [
+      "@verse-open",
+      { "chords": "C5", "notes": "D5m+A3m:2*8" },
+      { "chords": "G5", "notes": "A5m+E3m:2*8" },
+      "G7+Dx+A5:2*2 Gx+Dx+Ax:2 G7+Dx+A5:2 G9+Dx+A7:2*2 r:4",
+      "G5n:2 D5n:2 B5n:4 G5n:4 D5n:4",
+      { "chords": "G5", "notes": "@g-chug" },
+      { "chords": "D/F#", "notes": "@fs-chug" },
+      { "chords": "D/F", "notes": "@f-chug-lead" },
+      { "chords": "C5", "notes": "@c-chug" },
+      { "chords": "C5", "notes": "@c-chug" },
+      { "chords": "Gsus4", "notes": "@gsus" },
+      "G7+Dx+A5:2*8",
+      "G16+Dx+A14:8 G11+Dx+A9:4 G12+Dx+A10:4"
+    ],
+
+    "lc-a": [
+      "G12+Dx+A10:4*2 G12+Dx+A10:2*3 G16s+Dx+A14s:2",
+      "G16+Dx+A14:8 G11+Dx+A9:4 G11+Dx+A9:2 G12s+Dx+A10s:2",
+      "G9+Dx+A7:4*2 G9+Dx+A7:2*3 G12+Dx+A10:2",
+      "G12~+A10~:2 G12+Dx+A10:2 G12+Dx+A10:4 G12+Dx+A10:2 G14s+Dx+A12s:2 G14+A12:4"
+    ],
+    "lc-b": ["G12+Dx+A10:4*2 G12+Dx+A10:2*4", "G12~+A10~:2 G12+Dx+A10:2*5 G12+Dx+A10:4", "@lc-turn", "@lc-hold"],
+    "lc-turn": "G16+Dx+A14:4 G16+Dx+A14:2*3 G17+Dx+A15:2 G16+Dx+A14:2 G14+Dx+A12:2",
+    "lc-hold": "G14~+Dx+A12~:2 G14+Dx+A12:2*5 G14+Dx+A12:4",
+    "lc-c": [
+      "G12+Dx+A10:4*2 G12+Dx+A10:2*2 Gx+Dx+Ax:2 G11+Dx+A9:2",
+      "G11~+A9~:2 G11+Dx+A9:2 Gx+Dx+Ax:2 G9+Dx+A7:4 G9+Dx+A7:2 G9+Dx+A7:4"
+    ],
+    "lead-chorus-1": ["@lc-a", "@lc-b", "@lc-a", "@lc-c", "@lc-turn", "@lc-hold"],
+    "lead-chorus-2": [
+      "@lc-a",
+      "@lc-b",
+      "@lc-a",
+      "@lc-c",
+      "G16+Dx+A14:4 G16+Dx+A14:2*3 G17+Dx+A15:2 G16+Dx+A14:4",
+      "G14+A12:8 G12+A10:8"
+    ],
+
+    "l-b5": "G11+Dx+A9:4 G11+Dx+A9:2*2 r:2 G11+Dx+A9:1*2 G11+Dx+A9:4",
+    "l-riff": ["@l-b5", "@l-b5", "G9+Dx+A7:2*4 G14+Dx+A12:2*4", "G12+Dx+A10:2*4 G16+Dx+A14:2*4"],
+    "lead-bridge-1": [
+      "@l-riff*2",
+      "G17+Dx+A15:2*2 Gx+Dx+Ax:2 G16+Dx+A14:2 Gx+Dx+Ax:2 G14+Dx+A12:2 Gx+Dx+Ax:2 G14+Dx+A12:2",
+      "Gx+Dx+Ax:2 G12+Dx+A10:2 Gx+Dx+Ax:2 G12+Dx+A10:4 G12+Dx+A10:2 G12+Dx+A10:4",
+      "A6:8 A8:8",
+      "D5:8 D7:8"
+    ],
+    "lead-bridge-2": [
+      "D9:16",
+      "A5:16",
+      "A3:6 A2:6 A0:4",
+      "A2:8 A3:8",
+      "E3:16",
+      "E3:16",
+      "A3:6 E3:6 A3:4",
+      "A5:8 E2:8",
+      "A2:16",
+      "A5:12 A3:2 A5:2",
+      "A10:16",
+      "E7:16",
+      "A7:16",
+      "A5:16"
+    ],
+
+    "solo-1": [
+      "A10:4/3 A12:4/3 A14:4/3 D10:4/3 D12:4/3 D14:4/3 G11:4/3 G12:4/3 G14:4/3 B12:4/3 B13:4/3 B15:4/3",
+      "B15~:16",
+      { "notes": "e16u:8 e16u:4 e16~:4/3 e16r:4/3 e14h:4/3", "key": "A" },
+      "e16:4 e14:4 e16u:2 r:1 e16u:4 e14h:1",
+      "e16:2 e14h:2 B14:8 B14:4",
+      "G14:2 G14:2 B17:4 G14:4 e14:4/3 B17:4/3 B14h:4/3",
+      "G16b:4 G16~:1 e14:1 B17:1 B14h:1 B17b:4 e14:1 B17:1 B14:2",
+      "G16b:2 B17:1 G16b:1 G16~:1 e14:1 G16:1 G14h:1 G16b:4 G16~:2 G16r:1 G14h:1",
+      "G16:4 D14:2 D14:2 D14~:8",
+      "D14~:16",
+      "D14~:16",
+      "D14~:16"
+    ],
+    "solo-2": [
+      "r:16",
+      "D16:4/3 D17:4/3 D19:4/3 G16:4/3 G17:4/3 G19:4/3 B17:4/3 B19:4/3 B20:4/3 e17:4",
+      { "notes": "e19b:8 e19b:4 e19~:4/3 e19r:4/3 e17h:4/3", "key": "A" },
+      "e19:4 e17:4 e19b:2 r:1 e19b:4 e17h:1",
+      "e19:2 e17h:2 B19:8 e17:4",
+      "e17:2 e16:2 r:2 e16:2 e17:8",
+      "e17~:16",
+      "e17~:16",
+      "r:16",
+      "r:8 e19b:2 e19b:2 e19~:2 e19r:1 e17h:1",
+      "e19:4 B17:2 B17:2 B17~:8",
+      "B17~>:4 r:12"
+    ],
+
+    "lf-1": "G14+Dx+A12:4 G14+Dx+A12:2*6",
+    "lf-high": "G18+Dx+A16:4 G18+Dx+A16:2*4 r:2 G16+A14:2",
+    "lf-fall": "G16+A14:2 G16~+A14~:2 G16+A14:2*3 G18+Dx+A16:2 r:2 G14+Dx+A12:2",
+    "lead-final": [
+      "G14+Dx+A12:4 G14+Dx+A12:2*5 G13+Dx+A11:2",
+      "G13~+A11~:2 G13+Dx+A11:2*6 G18+Dx+A16:2",
+      "@lf-high",
+      "@lf-fall",
+      "@lf-1",
+      "G14+Dx+A12:2*7 G16+Dx+A14:2",
+      "Gx+Dx+Ax:2 G13+Dx+A11:2*6 G14+Dx+A12:2",
+      "G14+Dx+A12:2*4 G16+Dx+A14:2*2 Gx+Dx+Ax:2*2",
+      "G14+Dx+A12:4 G14+Dx+A12:2*5 G16+Dx+A14:2",
+      "G16~+A14~:2 G16+Dx+A14:2*6 G18+Dx+A16:2",
+      "@lf-high",
+      "@lf-fall",
+      "@lf-1",
+      "G14+Dx+A12:2*8",
+      "G16+Dx+A14:2*4 G18+Dx+A16:2*4",
+      "G19+Dx+A17:2*4 G18+Dx+A16:4 G19+Dx+A17:4"
+    ],
+
+    "lo-6": [
+      "G21+Dx+A19:8 G21+Dx+A19:4 G19+Dx+A17:4",
+      "G19+Dx+A17:6 G18+Dx+A16:6 G18+Dx+A16:4",
+      "@lo-walk",
+      "G14+Dx+A12:8*2",
+      "@lo-walk",
+      "G14+Dx+A12:8 G14+Dx+A12:4 G16+Dx+A14:4"
+    ],
+    "lo-walk": "G19+Dx+A17:6 G18+Dx+A16:6 G16+Dx+A14:4",
+    "lead-outro": [
+      "@lo-6",
+      "G16~+A14~:4 G13+Dx+A11:8 G13+Dx+A11:4",
+      "G14+Dx+A12:8 G16+Dx+A14:8",
+      "@lo-6",
+      "G16~+A14~:8 G18+Dx+A16:8",
+      "G13+Dx+A11:8*2",
+      "G14+Dx+A12:16"
+    ]
+  },
+  "parts": [
+    {
+      "name": "Rhythm",
+      "bars": [
+        "@piano-a*2",
+        "@piano-b*3",
+        "@march*3",
+        "@march-end",
+        "@break",
+        "@verse",
+        "@chorus*2",
+        "@verse",
+        "@chorus",
+        "@chorus-7",
+        "A5:8 A3:8",
+        "@bridge-1",
+        "@bridge-2",
+        "@bridge-3",
+        "@final-chorus",
+        "@outro"
+      ]
+    },
+    {
+      "name": "Lead",
+      "bars": [
+        "@piano-a*2",
+        "@piano-b*2",
+        "@piano-b7",
+        "G7b:6 G7~:2 G5h:8",
+        "@lead-intro",
+        "@lead-break",
+        "@lead-verse",
+        "@lead-chorus-1",
+        "@lead-verse",
+        "@lead-chorus-2",
+        "@lead-bridge-1",
+        "@lead-bridge-2",
+        "@solo-1",
+        "@lead-final",
+        "@lead-outro"
+      ]
+    },
+    {
+      "name": "Lead 2",
+      "bars": ["@rest*166", "@solo-2", "@rest*33"]
+    }
+  ]
+}

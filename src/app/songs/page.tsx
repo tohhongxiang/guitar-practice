@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { SearchInput } from "@/components/search-input";
-import { findSongs } from "@/lib/songs";
+import { findSongs, tempoRange } from "@/lib/songs";
 
 export default function SongsPage() {
   const [query, setQuery] = useState("");
@@ -27,7 +27,7 @@ export default function SongsPage() {
                 </span>
               </span>
               <span className="text-sm text-muted-foreground tabular-nums">
-                {s.bpm} bpm · {s.parts[0].bars.length} bars{s.parts.length > 1 && ` · ${s.parts.length} parts`}
+                {tempoRange(s)} · {s.parts[0].bars.length} bars{s.parts.length > 1 && ` · ${s.parts.length} parts`}
               </span>
             </Link>
           </li>

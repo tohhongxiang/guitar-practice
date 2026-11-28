@@ -49,7 +49,8 @@ is written an octave above where it sounds, so a written C4 is C3, fret 3 on the
 ## 2. Read the song's header facts
 
 - **Tempo**: the ♩ = N marking → `bpm`; a style word printed with it ("Soul", "Swing") → `style`. It's shown
-  in the tempo marking only; swing still plays straight.
+  in the tempo marking only; swing still plays straight. A later change goes in the song's top-level `tempos`:
+  `[{ "bar": 77, "bpm": 194 }]`, bar numbers counted after phrases are expanded.
 - **Key signature** at the start: count the sharps or flats → `key`, as VexFlow and tonal spell it: `"A"`, `"Bb"`, `"F#m"`.
   A major key and its relative minor draw the same; use the minor name only when the song is clearly minor.
 - **Time signature**: must be 4/4 today (see Limits).
@@ -79,6 +80,8 @@ is written an octave above where it sounds, so a written C4 is C3, fret 3 on the
 | `/`           | slides in from a few frets below (printed `/22`)                            | `B22/:2`      |
 | `>`           | slides down off the note at its end                                         | `G11>:4`      |
 | `b`           | bend up a whole step                                                        | `e19b:4`      |
+| `u`           | bend up a half step (printed `½`)                                           | `B12u:4`      |
+| `r`           | lets a bend on this string back down; not struck or printed again           | `B12r:8`      |
 | `v`           | vibrato                                                                     | `G9v:8`       |
 | `x` (as fret) | muted / dead note                                                           | `Gx:2`        |
 | `m`           | palm mute (the score joins a run into one P.M. line)                        | `D3m+A1m:2`   |
@@ -107,7 +110,7 @@ position from the note under the chord name's left edge.
   one (printed like "810"), are grace notes: `(8)10`.
 - **Dynamics** (_pp p mp mf f ff_, usually under the notation): the bar's `dynamics`, placed like
   chords: `"mf@2"`. Each holds until the next and sets how loud the notes play. Hairpins and _sfz_ aren't modelled.
-- **Other marks:** a fret in angle brackets (`<7>`) or a diamond notehead is a harmonic, `n`; a wavy line is `v`; an up-arrow with "full" is `b`; "P.M. - - -" over notes is `m` on
+- **Other marks:** a fret in angle brackets (`<7>`) or a diamond notehead is a harmonic, `n`; a wavy line is `v`; an up-arrow with "full" is `b`, with "½" it's `u`, and the arrow back down is `r`; "P.M. - - -" over notes is `m` on
   every note under the line; a dot over or under a note is `.`; "P.S." over a circled X is `ps`.
 - **Circled fret numbers** in Guitar Pro tabs just mean a half or whole note; nothing to mark.
 - **Solo / slash bars** ("improvise", rhythm slashes, empty bars with chord names): `r:16` with the
@@ -195,9 +198,9 @@ schema in `src/lib/songs.ts`; `src/songs/still-into-you.json` is a full example 
 | A time signature other than 4/4                                                      | Bars are `BAR` (16) sixteenths and beats `BEAT` (4) in `songs.ts`, and the score's `addTimeSignature("4/4")` and 4/4 voices in `score.tsx`. Add a `time` field to `SongFile`. |
 | Double-dotted notes                                                                  | `NOTE_VALUES` in `songs.ts`, which both validation and the score read.                                                                                                        |
 | Other tunings, 7 strings                                                             | `TUNING` in `src/lib/music.ts` is fixed to standard EADGBE. Add a `tuning` field to `SongFile` and use it in `noteMidi`, `songHits` and the score's grace notes.              |
-| Half bends, pre-bends, releases                                                      | Only `b` (a full bend up) exists. Add a mark in `parseBar`, a `Bend` phrase in `score.tsx` and the pitch movement in `songHits`/`audio.ts`.                                   |
+| Pre-bends, bends of 1½ steps or more                                                 | Only `b`, `u` and `r` exist. Add a mark in `parseBar`, a `Bend` phrase in `score.tsx` and the pitch movement in `songHits`/`audio.ts`.                                        |
 | Artificial or pinch harmonics, tapping, let ring, accents, hairpins, section letters | Not modelled. Leave them out and tell the user which bars had them (a section letter can go in the bar's `comment`).                                                          |
-| Tempo changes                                                                        | Not modelled: one tempo per song.                                                                                                                                             |
+| Gradual tempo changes                                                                | Write an accelerando or ritardando as steps in `tempos`.                                                                                                                      |
 | Tuplets other than triplet eighths                                                   | Only `4/3` is drawable.                                                                                                                                                       |
 
 Finally, tell the user:

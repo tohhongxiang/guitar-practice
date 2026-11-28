@@ -2,6 +2,7 @@ import { z } from "zod";
 import loneliness from "@/songs/guitar-loneliness-blue-planet.json";
 import onBroadway from "@/songs/on-broadway.json";
 import stillIntoYou from "@/songs/still-into-you.json";
+import blackParade from "@/songs/welcome-to-the-black-parade.json";
 import whatYouKnow from "@/songs/what-you-know.json";
 import type { Click, Hit } from "./audio";
 import { STRING_NAMES, TUNING } from "./music";
@@ -32,6 +33,8 @@ export type SongNote = {
   slideIn: boolean;
   slideOut: boolean;
   bend: boolean;
+  halfBend: boolean;
+  release: boolean;
   vibrato: boolean;
   palmMute: boolean;
   staccato: boolean;
@@ -44,6 +47,7 @@ export const DYNAMICS = { pp: 0.4, p: 0.55, mp: 0.75, mf: 1, f: 1.25, ff: 1.5 };
 export type Dynamic = { name: keyof typeof DYNAMICS; at: number };
 export type Bar = { chords: Mark[]; events: SongEvent[]; key?: string; dynamics?: Dynamic[]; capo?: number };
 export type Part = { name: string; bars: Bar[] };
+export type Tempo = { bar: number; bpm: number };
 export type Song = {
   slug: string;
   title: string;
@@ -54,6 +58,7 @@ export type Song = {
   style?: string;
   key: string;
   capo?: number;
+  tempos?: Tempo[];
   parts: Part[];
 };
 
@@ -64,7 +69,7 @@ const sixteenths = (s: string) => {
   return a / b;
 };
 
-const NOTE = /^([EADGBe])(?:\((\d+)\))?(\d+|x)([~hs/>bvm.n]*)$/;
+const NOTE = /^([EADGBe])(?:\((\d+)\))?(\d+|x)([~hs/>burvm.n]*)$/;
 const techniques = (m = "") => ({
   tie: m.includes("~"),
   hammer: m.includes("h"),
@@ -72,6 +77,8 @@ const techniques = (m = "") => ({
   slideIn: m.includes("/"),
   slideOut: m.includes(">"),
   bend: m.includes("b"),
+  halfBend: m.includes("u"),
+  release: m.includes("r"),
   vibrato: m.includes("v"),
   palmMute: m.includes("m"),
   staccato: m.includes("."),
@@ -144,7 +151,7 @@ export function songHits(bars: Bar[], from: number, sixteenth: number): Hit[] {
     for (const n of event.notes) {
       const prev = last[n.string];
       const glide = n.slide && !prev?.muted && n.grace === undefined;
-      if (prev && (n.tie || glide)) {
+      if (prev && (n.tie || n.release || glide)) {
         prev.length = at + length - prev.at;
         if (!n.tie) (prev.glides ??= []).push({ at: at - prev.at, midi: noteMidi(n, event.notes, capo) });
         if (n.slideOut) prev.slideOut = true;
@@ -159,7 +166,7 @@ export function songHits(bars: Bar[], from: number, sixteenth: number): Hit[] {
       if (n.hammer) hit.gain = 0.6;
       if (n.slide && prev) hit.from = prev.midi;
       else if (n.slideIn || n.slide) hit.from = hit.midi - 4;
-      if (n.bend) hit.bend = 2;
+      if (n.bend || n.halfBend) hit.bend = n.bend ? 2 : 1;
       if (n.slideOut) hit.slideOut = true;
       if (n.harmonic) hit.harmonic = true;
       if (n.vibrato) hit.vibrato = true;
@@ -177,20 +184,62 @@ export function songHits(bars: Bar[], from: number, sixteenth: number): Hit[] {
   return hits.filter((h) => h.at >= 0);
 }
 
+export function tempoRange({ bpm, tempos = [] }: Song) {
+  const all = [bpm, ...tempos.map((t) => t.bpm)];
+  const [low, high] = [Math.min(...all), Math.max(...all)];
+  return low === high ? `${low} bpm` : `${low}–${high} bpm`;
+}
+
 export const secondsPerSixteenth = (bpm: number, speed: number) => 60 / bpm / 4 / speed;
 
 export const countInFrom = (from: number) => Math.ceil(from / BEAT) * BEAT - COUNT_IN;
 
+// Song time is counted in sixteenths of the opening tempo, so one seconds-per-sixteenth covers every tempo change.
+const stretches = ({ bpm, tempos = [] }: Song) => tempos.map((t) => ({ at: (t.bar - 1) * BAR, scale: bpm / t.bpm }));
+
+export const tempoScale = (song: Song, pos: number) => stretches(song).findLast((s) => s.at <= pos)?.scale ?? 1;
+
+export function warp(song: Song, pos: number) {
+  let [at, time, scale] = [0, 0, 1];
+  for (const next of stretches(song)) {
+    if (next.at >= pos) break;
+    time += (next.at - at) * scale;
+    ({ at, scale } = next);
+  }
+  return time + (pos - at) * scale;
+}
+
+export function unwarp(song: Song, time: number) {
+  let [at, passed, scale] = [0, 0, 1];
+  for (const next of stretches(song)) {
+    const reached = passed + (next.at - at) * scale;
+    if (reached >= time) break;
+    passed = reached;
+    ({ at, scale } = next);
+  }
+  return at + (time - passed) / scale;
+}
+
 export function schedule(song: Song, from: number, sixteenth: number, countIn: boolean) {
   const end = song.parts[0].bars.length * BAR;
   const firstBeat = Math.ceil(from / BEAT) * BEAT;
-  const lead = countIn ? (from - countInFrom(from)) * sixteenth : 0;
-  const hits = song.parts.flatMap((p, part) =>
-    songHits(p.bars, from, sixteenth).map((h) => ({ ...h, part, at: h.at + lead })),
-  );
-  const clicks: Click[] = countIn ? [0, 1, 2, 3].map((i) => ({ at: i * BEAT * sixteenth, accent: i === 0 })) : [];
+  const countSixteenth = tempoScale(song, from) * sixteenth;
+  const lead = countIn ? (from - countInFrom(from)) * countSixteenth : 0;
+  const after = (pos: number) => (warp(song, pos) - warp(song, from)) * sixteenth;
+  const timed = ({ at, length = 0, glides, ...hit }: Hit): Hit => {
+    const start = after(from + at);
+    const since = (offset: number) => after(from + at + offset) - start;
+    return {
+      ...hit,
+      at: lead + start,
+      length: since(length),
+      ...(glides && { glides: glides.map((g) => ({ ...g, at: since(g.at) })) }),
+    };
+  };
+  const hits = song.parts.flatMap((p, part) => songHits(p.bars, from, 1).map((h) => ({ ...timed(h), part })));
+  const clicks: Click[] = countIn ? [0, 1, 2, 3].map((i) => ({ at: i * BEAT * countSixteenth, accent: i === 0 })) : [];
   for (let b = firstBeat; b < end; b += BEAT)
-    clicks.push({ at: lead + (b - from) * sixteenth, accent: b % BAR === 0, bus: "metronome" });
+    clicks.push({ at: lead + after(b), accent: b % BAR === 0, bus: "metronome" });
   return { hits, clicks, lead };
 }
 
@@ -220,6 +269,7 @@ export const SongFile = z.strictObject({
   key: KEY,
   capo: CAPO.optional(),
   comment: z.string().optional(),
+  tempos: z.array(z.strictObject({ bar: z.number().int().min(2), bpm: z.number().positive() })).optional(),
   phrases: z.record(z.string().regex(/^[\w-]+$/), z.union([z.string(), z.array(BarEntry)])).default({}),
   parts: z.array(z.strictObject({ name: z.string().min(1), bars: z.array(BarEntry).min(1) })).min(1),
 });
@@ -312,11 +362,15 @@ export const loadSong = (json: unknown): Song =>
         `parts play side by side, so need the same number of bars: ${parts.map((p) => `${p.name} ${p.bars.length}`).join(", ")}`,
       );
     }
-    const { slug, title, artist, source, url, bpm, style, key, capo } = file;
-    return { slug, title, artist, source, url, bpm, style, key, capo, parts };
+    file.tempos?.forEach(({ bar }, i, all) => {
+      if (bar > (parts[0]?.bars.length ?? 0) || bar <= (all[i - 1]?.bar ?? 1))
+        fail(["tempos", i, "bar"], `tempo changes need rising bar numbers inside the song, not ${bar}`);
+    });
+    const { slug, title, artist, source, url, bpm, style, key, capo, tempos } = file;
+    return { slug, title, artist, source, url, bpm, style, key, capo, tempos, parts };
   }).parse(json);
 
-export const SONGS: Song[] = [loneliness, onBroadway, stillIntoYou, whatYouKnow].map(loadSong);
+export const SONGS: Song[] = [loneliness, onBroadway, stillIntoYou, blackParade, whatYouKnow].map(loadSong);
 
 export function findSongs(query: string) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);

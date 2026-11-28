@@ -6,7 +6,7 @@ import { Score } from "@/components/score";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { setVolume } from "@/lib/audio";
-import { BAR, SONGS, timeline } from "@/lib/songs";
+import { BAR, SONGS, tempoRange, timeline, warp } from "@/lib/songs";
 import { ICON_BUTTON, PartsMenu, SpeedMenu, Tip, VolumeControl } from "./controls";
 import { useTransport } from "./use-transport";
 
@@ -56,7 +56,7 @@ export function Player({ slug }: { slug: string }) {
               )}
             </>
           )}
-          {` · ${song.bpm} bpm${song.capo ? ` · Capo ${song.capo}` : ""} · ${bars.length} bars`}
+          {` · ${tempoRange(song)}${song.capo ? ` · Capo ${song.capo}` : ""} · ${bars.length} bars`}
         </p>
         <Score
           song={song}
@@ -78,7 +78,7 @@ export function Player({ slug }: { slug: string }) {
           )}
           <div className="flex w-full flex-col gap-3 @5xl:col-start-2">
             <div className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums">
-              <span className="w-9 text-right">{clock(pos * sixteenth)}</span>
+              <span className="w-9 text-right">{clock(warp(song, pos) * sixteenth)}</span>
               <Slider
                 className="flex-1 text-foreground"
                 min={0}
@@ -99,7 +99,7 @@ export function Player({ slug }: { slug: string }) {
                   wasPlaying.current = false;
                 }}
               />
-              <span className="w-9">-{clock((total - pos) * sixteenth)}</span>
+              <span className="w-9">-{clock((warp(song, total) - warp(song, pos)) * sixteenth)}</span>
             </div>
 
             <div className="grid grid-cols-[1fr_auto_1fr] items-center">

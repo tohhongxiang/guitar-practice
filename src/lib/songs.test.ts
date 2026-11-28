@@ -2,7 +2,20 @@ import { expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { ZodError } from "zod";
-import { countInFrom, findSongs, loadSong, noteMidi, parseBar, parseMarks, SONGS, schedule, songHits } from "./songs";
+import {
+  countInFrom,
+  findSongs,
+  loadSong,
+  noteMidi,
+  parseBar,
+  parseMarks,
+  SONGS,
+  schedule,
+  songHits,
+  tempoRange,
+  unwarp,
+  warp,
+} from "./songs";
 
 test("parseBar reads chords, rests, mutes, triplets and techniques", () => {
   const [chord, rest, mute, legato, scrape] = parseBar("B10+G9:2 r:2 Gx:4/3 D(9)11h~/>bvm.n:1 ps:4");
@@ -22,6 +35,8 @@ test("parseBar reads chords, rests, mutes, triplets and techniques", () => {
     slideIn: true,
     slideOut: true,
     bend: true,
+    halfBend: false,
+    release: false,
     vibrato: true,
     palmMute: true,
     staccato: true,
@@ -230,4 +245,24 @@ test("starting inside a held note leaves it silent until the next one", () => {
 
 test("findSongs also searches the source", () => {
   expect(findSongs("rockschool").map((s) => s.slug)).toEqual(["on-broadway"]);
+});
+
+test("a half bend rises one fret and a release lets the same note back down", () => {
+  const hits = songHits([{ chords: [], events: parseBar("B12u:4 B12r:8 G12:4") }], 0, 1);
+  expect(hits[0]).toMatchObject({ midi: 71, bend: 1, length: 12, glides: [{ at: 4, midi: 71 }] });
+  expect(hits).toHaveLength(2);
+});
+
+test("a tempo change stretches the notes, clicks and clock from its bar on", () => {
+  const song = loadSong(file(["e0:16", "e0:16"], { bpm: 120, tempos: [{ bar: 2, bpm: 60 }] }));
+  expect([warp(song, 16), warp(song, 32), unwarp(song, 48), unwarp(song, 8)]).toEqual([16, 48, 32, 8]);
+  const { hits, clicks } = schedule(song, 0, 1, false);
+  expect(hits.map((h) => [h.at, h.length])).toEqual([
+    [0, 16],
+    [16, 32],
+  ]);
+  expect(clicks.map((c) => c.at)).toEqual([0, 4, 8, 12, 16, 24, 32, 40]);
+  expect(schedule(song, 16, 1, true).lead).toBe(32);
+  expect(() => loadSong(file(["e0:16"], { tempos: [{ bar: 2, bpm: 60 }] }))).toThrow("rising bar numbers");
+  expect([tempoRange(song), tempoRange(loadSong(file(["e0:16"])))]).toEqual(["60–120 bpm", "90 bpm"]);
 });
