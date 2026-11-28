@@ -88,80 +88,87 @@ export function SongList() {
 
   return (
     <>
-      <SearchInput label="Search by title or artist" value={q} onChange={(v) => set("q", v, "")} className="mt-6" />
-      <div className="mt-3 mb-1 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground tabular-nums">
-          {songs.length === SONGS.length ? SONGS.length : `${songs.length} of ${SONGS.length}`} songs
-        </p>
-        <div className="flex items-center gap-2">
-          <Popover>
-            <PopoverTrigger
-              render={
-                <Button
-                  variant="outline"
-                  size="sm"
-                  aria-label={`Tempo: ${tempoLabel}`}
-                  data-active={filtered || undefined}
-                  className="gap-1.5 text-sm font-normal tabular-nums data-active:border-primary/60 data-active:text-primary"
-                >
-                  <GaugeIcon className="size-4 text-muted-foreground in-data-active:text-primary" />
-                  {tempoLabel}
-                </Button>
-              }
-            />
-            <PopoverContent align="end" className="w-72 gap-3 p-4">
-              <div className="flex items-baseline justify-between">
-                <p className="font-medium">Tempo</p>
-                <p className="text-muted-foreground tabular-nums">
-                  {bpm[0]}–{bpm[1]} bpm
-                </p>
-              </div>
-              <Slider
-                label={["Slowest tempo", "Fastest tempo"]}
-                valueText={(v) => `${v} bpm`}
-                min={MIN_BPM}
-                max={MAX_BPM}
-                value={bpm}
-                onValueChange={(v) => set("bpm", v.join("-"), `${MIN_BPM}-${MAX_BPM}`)}
-              />
-              <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
-                {MIN_BPM}
-                {filtered && (
-                  <Button variant="ghost" size="xs" onClick={clearTempo}>
-                    Any tempo
-                  </Button>
-                )}
-                <span>{MAX_BPM}</span>
-              </div>
-            </PopoverContent>
-          </Popover>
-          <Select items={SORTS} value={sort.value} onValueChange={(v) => v !== null && set("sort", v, "title")}>
-            <SelectTrigger size="sm" aria-label="Sort by">
-              <ArrowDownUpIcon className="text-muted-foreground" />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="end" alignItemWithTrigger={false}>
-              {SORTS.map((o) => (
-                <SelectItem key={o.value} value={o.value}>
-                  {o.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+      {/* Search, count and filters stay at the top while the list scrolls below them.
+          The bar spans the page, so it also covers the hover background of the rows. */}
+      <div className="sticky top-0 z-10 bg-background pt-5 pb-3">
+        <div className="mx-auto w-full max-w-3xl px-6 md:px-10">
+          <SearchInput label="Search by title or artist" value={q} onChange={(v) => set("q", v, "")} />
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground tabular-nums">
+              {songs.length === SONGS.length ? SONGS.length : `${songs.length} of ${SONGS.length}`} songs
+            </p>
+            <div className="flex items-center gap-2">
+              <Popover>
+                <PopoverTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={`Tempo: ${tempoLabel}`}
+                      data-active={filtered || undefined}
+                      className="gap-1.5 text-sm font-normal tabular-nums data-active:border-primary/60 data-active:text-primary"
+                    >
+                      <GaugeIcon className="size-4 text-muted-foreground in-data-active:text-primary" />
+                      {tempoLabel}
+                    </Button>
+                  }
+                />
+                <PopoverContent align="end" className="w-72 gap-3 p-4">
+                  <div className="flex items-baseline justify-between">
+                    <p className="font-medium">Tempo</p>
+                    <p className="text-muted-foreground tabular-nums">
+                      {bpm[0]}–{bpm[1]} bpm
+                    </p>
+                  </div>
+                  <Slider
+                    label={["Slowest tempo", "Fastest tempo"]}
+                    valueText={(v) => `${v} bpm`}
+                    min={MIN_BPM}
+                    max={MAX_BPM}
+                    value={bpm}
+                    onValueChange={(v) => set("bpm", v.join("-"), `${MIN_BPM}-${MAX_BPM}`)}
+                  />
+                  <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
+                    {MIN_BPM}
+                    {filtered && (
+                      <Button variant="ghost" size="xs" onClick={clearTempo}>
+                        Any tempo
+                      </Button>
+                    )}
+                    <span>{MAX_BPM}</span>
+                  </div>
+                </PopoverContent>
+              </Popover>
+              <Select items={SORTS} value={sort.value} onValueChange={(v) => v !== null && set("sort", v, "title")}>
+                <SelectTrigger size="sm" aria-label="Sort by">
+                  <ArrowDownUpIcon className="text-muted-foreground" />
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent align="end" alignItemWithTrigger={false}>
+                  {SORTS.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         </div>
       </div>
-      <ul className="divide-y">
-        {songs.map((s) => (
-          <li key={s.slug}>
-            <Link
-              href={`/songs/${s.slug}`}
-              className="-mx-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-md px-3 py-3 transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-            >
-              <span>
-                <span className="block font-semibold">
+      <div className="mx-auto w-full max-w-3xl px-6 pb-16 md:px-10">
+        <ul>
+          {songs.map((s) => (
+            <li key={s.slug}>
+              <Link
+                href={`/songs/${s.slug}`}
+                className="-mx-4 grid items-baseline gap-x-4 gap-y-0.5 rounded-lg px-4 py-2.5 whitespace-nowrap transition-colors duration-150 hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:grid-cols-[minmax(0,1fr)_3.5rem_6.5rem_4.5rem]"
+              >
+                <span className="min-w-0 font-medium whitespace-normal">
                   <Highlight text={s.title} words={words} />
                 </span>
-                <span className="text-sm text-muted-foreground">
+                {/* The artist has the full width of the row, under the title and its numbers. */}
+                <span className="text-sm whitespace-normal text-muted-foreground sm:col-span-full sm:row-start-2">
                   <Highlight text={s.artist} words={words} />
                   {s.source && (
                     <>
@@ -170,24 +177,29 @@ export function SongList() {
                     </>
                   )}
                 </span>
-              </span>
-              <span className="text-sm text-muted-foreground tabular-nums">
-                {tempoRange(s)} · {s.parts[0].bars.length} bars{s.parts.length > 1 && ` · ${s.parts.length} parts`}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {!songs.length && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3 text-muted-foreground">
-          <p>{["No songs match", q && `“${q}”`, filtered && `at ${tempoLabel}`].filter(Boolean).join(" ")}.</p>
-          {filtered && (
-            <Button variant="outline" size="sm" onClick={clearTempo}>
-              Show any tempo
-            </Button>
-          )}
-        </div>
-      )}
+                {/* One line under the artist on a phone. From sm up, each value is a column on the line of the title. */}
+                <span className="flex gap-x-3 text-sm text-muted-foreground tabular-nums sm:contents">
+                  <span className="order-last sm:order-none sm:text-right">
+                    {s.parts.length > 1 && `${s.parts.length} parts`}
+                  </span>
+                  <span className="sm:text-right">{tempoRange(s)}</span>
+                  <span className="sm:text-right">{s.parts[0].bars.length} bars</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {!songs.length && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-4 text-muted-foreground">
+            <p>{["No songs match", q && `“${q}”`, filtered && `at ${tempoLabel}`].filter(Boolean).join(" ")}.</p>
+            {filtered && (
+              <Button variant="outline" size="sm" onClick={clearTempo}>
+                Show any tempo
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
     </>
   );
 }

@@ -4,7 +4,7 @@ import { SONGS } from "@/lib/songs";
 import { route } from "../../../test/navigation";
 import SongsPage from "./page";
 
-const titles = () => screen.queryAllByRole("link").map((a) => a.querySelector("span span")?.textContent);
+const titles = () => screen.queryAllByRole("link").map((a) => a.querySelector("span")?.textContent);
 const byTitle = SONGS.map((s) => s.title).sort((a, b) => a.localeCompare(b));
 
 test("lists every song by title, linking to its page with its tempo and length", () => {
