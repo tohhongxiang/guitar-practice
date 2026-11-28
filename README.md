@@ -1,6 +1,6 @@
-# Guitar Practice
+# THX Guitar Practice
 
-Guitar Practice is a web app for guitar practice. It runs fully in the browser. It has no database, no accounts and no API of its own.
+THX Guitar Practice is a web app for guitar practice. It runs fully in the browser. It has no database, no accounts and no API of its own.
 
 | Page                         | What you can do                                                                                            |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
