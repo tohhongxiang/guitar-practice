@@ -4,8 +4,9 @@ THX Guitar Practice is a web app for guitar practice. It runs fully in the brows
 
 | Page                         | What you can do                                                                                            |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Home** (`/`)               | Go to each of the four pages.                                                                              |
 | **Chords** (`/chords`)       | Look at chord shapes with finger numbers. Filter by root, quality and extension. Click a shape to hear it. |
-| **Scales** (`/scales`)       | Select a key and a scale. See the notes and a two-octave tab. Play the scale.                              |
+| **Scales** (`/scales`)       | Select a key, a scale and a tempo. See the notes in notation and tab. Play or loop the scale.              |
 | **Chord finder** (`/finder`) | Put notes on a fretboard. The app names the chord and plays it.                                            |
 | **Songs** (`/songs`)         | Search the song list. Play a song with notation and tab.                                                   |
 
@@ -38,7 +39,7 @@ You need these tools:
    bun run dev
    ```
 
-3. Open <http://localhost:3000>. The app redirects to `/chords`.
+3. Open <http://localhost:3000>. The home page has a link to each page.
 
 To run a production build:
 
@@ -73,7 +74,7 @@ src/
     songs/             Song list
       [slug]/          Song player, sidebar, controls, transport hook
         [[...version]]/  The page: /songs/<slug> or /songs/<slug>/<version>
-  components/          Shared components (score, tab staff, chord diagram)
+  components/          Shared components (score, chord diagram)
     ui/                Basic controls (button, select, slider)
   lib/
     music.ts           Chords, scales, tuning, chord detection
