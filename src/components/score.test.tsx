@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { fireEvent, render, waitFor } from "@testing-library/react";
-import { SONGS, timeline } from "@/lib/songs";
+import { loadSong, SONGS, timeline } from "@/lib/songs";
 import { Score } from "./score";
 
 const textWidth = (text: string | null) => (text ?? "").length * 6;
@@ -76,4 +76,25 @@ test("draws the part in rows, marks the playing note and seeks to the note click
   if (!row) throw new Error("no rows drawn");
   fireEvent.click(row, { clientX: 0 });
   expect(onSeek).toHaveBeenCalledWith(0);
+}, 30_000);
+
+test("a grace note's slur joins the chord note on its own string", async () => {
+  const graced = loadSong({
+    slug: "grace",
+    title: "Grace",
+    artist: "Test",
+    bpm: 100,
+    key: "C",
+    parts: [{ name: "Guitar", bars: ["e(3)5+A2:16"] }],
+  });
+  const { container } = render(
+    <Score song={graced} bars={graced.parts[0].bars} notation active={-1} follow={false} onSeek={() => {}} />,
+  );
+  const slurs = () => [...container.querySelectorAll(".vf-stavetie path")];
+  await waitFor(() => expect(slurs().length).toBe(2), { timeout: 10_000 });
+  for (const slur of slurs()) {
+    // "M x y Q cx cy x y ...": the slur's two ends.
+    const [, from, , , , to] = (slur.getAttribute("d") ?? "").match(/-?[\d.]+/g)!.map(Number);
+    expect(Math.abs(from - to)).toBeLessThan(15);
+  }
 }, 30_000);

@@ -450,17 +450,24 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
           const ti = played.findIndex((p) => p.n === n);
           if (n.grace !== undefined) {
             const grace = written(TUNING[n.string] + (bar.capo ?? 0) + n.grace, scale);
-            sn.addModifier(
-              new VF.GraceNoteGroup([new VF.GraceNote({ keys: [grace.key], duration: "8", slash: true })], true),
-              si,
-            );
-            tn.addModifier(
-              new VF.GraceNoteGroup(
-                [new VF.GraceTabNote({ positions: [{ str: 6 - n.string, fret: n.grace }], duration: "8" })],
-                true,
-              ),
-              ti,
-            );
+            // VexFlow's own grace slur always lands on the chord's lowest note, so it is drawn here instead.
+            const addGrace = (
+              parent: VexFlow.Note,
+              index: number,
+              note: VexFlow.StemmableNote,
+              Tie: typeof VF.StaveTie,
+            ) => {
+              parent.addModifier(new VF.GraceNoteGroup([note]), index);
+              links.push(() => {
+                if (Tie === VF.StaveTie && !stave) return;
+                const tie = new Tie({ firstNote: parent, lastNote: note, firstIndexes: [index], lastIndexes: [0] });
+                Object.assign(tie.renderOptions, { cp2: 12, yShift: Tie === VF.StaveTie ? 7 : 5 });
+                tie.setContext(ctx).draw();
+              });
+            };
+            addGrace(sn, si, new VF.GraceNote({ keys: [grace.key], duration: "8", slash: true }), VF.StaveTie);
+            const onTab = { positions: [{ str: 6 - n.string, fret: n.grace }], duration: "8" };
+            if (ti >= 0) addGrace(tn, ti, new VF.GraceTabNote(onTab), VF.TabTie);
           }
           if (ti >= 0 && bendAmount(n)) {
             // A pre-bend's arrow goes straight up: the string is bent before it is struck.
