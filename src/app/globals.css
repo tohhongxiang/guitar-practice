@@ -15,6 +15,8 @@
   --color-finger-4: var(--finger-4);
   --color-string: var(--string);
   --font-heading: var(--font-sans);
+  --ease-out: var(--ease);
+  --animate-rise: rise 400ms var(--ease) both;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -78,6 +80,8 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
+  /* One curve for everything that moves: fast start, soft landing. */
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
   --string: #cfcfcf;
   --finger-1: #2563eb;
   --finger-2: #b45309;
@@ -145,5 +149,61 @@
   html {
     @apply font-sans;
     font-feature-settings: "tnum", "cv11";
+    scrollbar-color: color-mix(in oklch, var(--foreground) 25%, transparent) transparent;
+    caret-color: var(--primary);
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 35%, transparent);
+  }
+  h1 {
+    text-wrap: balance;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+/* Page changes. The old page fades out fast, then the new page fades in and rises 6px. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.page) {
+  animation: 120ms var(--ease) both page-out;
+}
+::view-transition-new(.page) {
+  animation: 240ms var(--ease) 80ms both page-in;
+}
+/* All that is not a page shows its new state at once.
+   The nav bar stays live, so its pill slides and a click works during a page change. */
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-new(root) {
+  animation: none;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+/* Reduced motion keeps the fades and drops the movement. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(.page) {
+    animation-name: page-in-still;
+  }
+}
+@keyframes page-in-still {
+  from {
+    opacity: 0;
   }
 }
