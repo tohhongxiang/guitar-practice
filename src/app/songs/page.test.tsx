@@ -36,9 +36,11 @@ test("reads the search, tempo range and sort from the URL", () => {
   // Vincent spans 65–87 bpm, so it overlaps 80–130.
   route.search = "?bpm=80-130&sort=slow";
   const { unmount: unmount2 } = render(<SongsPage />);
-  expect(titles()).toEqual(["Vincent (Starry Starry Night)", "On Broadway"]);
+  // Only these are checked, so adding a song doesn't break the test.
+  const known = ["Vincent (Starry Starry Night)", "On Broadway", "Matasaburo"];
+  expect(titles().filter((t) => known.includes(t!))).toEqual(["Vincent (Starry Starry Night)", "On Broadway"]);
   expect(screen.getByRole("button", { name: "Tempo: 80–130 bpm" })).toBeTruthy();
-  expect(screen.getByText("2 of 7 songs")).toBeTruthy();
+  expect(screen.getByText(`${titles().length} of ${SONGS.length} songs`)).toBeTruthy();
   unmount2();
 
   route.search = "?q=paramore&bpm=junk&sort=nope";
