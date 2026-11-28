@@ -5,10 +5,11 @@ import { Nav } from "./nav";
 
 const current = () => screen.getAllByRole("link").map((a) => [a.textContent, a.getAttribute("aria-current")] as const);
 
-test("marks the page you are on, and Songs while on a song", () => {
+test("marks the page you are on, Songs while on a song, and the home link on the landing page", () => {
   route.pathname = "/scales";
   const { unmount } = render(<Nav />);
   expect(current()).toEqual([
+    ["THX Guitar Practice", null],
     ["Chords", null],
     ["Scales", "page"],
     ["Chord finder", null],
@@ -17,8 +18,13 @@ test("marks the page you are on, and Songs while on a song", () => {
   unmount();
 
   route.pathname = "/songs/on-broadway";
+  const { unmount: unmount2 } = render(<Nav />);
+  expect(current()[4]).toEqual(["Songs", "true"]);
+  unmount2();
+
+  route.pathname = "/";
   render(<Nav />);
-  expect(current()[3]).toEqual(["Songs", "true"]);
+  expect(current()[0]).toEqual(["THX Guitar Practice", "page"]);
 });
 
 test("the theme button toggles dark mode and remembers it", () => {

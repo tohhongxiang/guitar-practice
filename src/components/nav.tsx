@@ -1,16 +1,14 @@
 "use client";
 
-import { MoonIcon, SunIcon } from "lucide-react";
+import { GuitarIcon, MoonIcon, SunIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { SlidingPill } from "@/components/sliding-pill";
+import { PAGES } from "@/lib/pages";
 import { cn } from "@/lib/utils";
 
-const LINKS = [
-  { href: "/chords", label: "Chords" },
-  { href: "/scales", label: "Scales" },
-  { href: "/finder", label: "Chord finder" },
-  { href: "/songs", label: "Songs" },
-];
+const FOCUS = "focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
 
 function toggleTheme() {
   const dark = document.documentElement.classList.toggle("dark");
@@ -21,29 +19,51 @@ function toggleTheme() {
 
 export function Nav() {
   const pathname = usePathname();
+  // A click moves the pill at once, before the page arrives. It counts only until the path changes.
+  const [click, setClick] = useState<{ from: string; to: string }>();
+  const on = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const target = click?.from === pathname ? click.to : pathname;
+  const active = PAGES.find((p) => target === p.href || target.startsWith(`${p.href}/`))?.href;
+
   return (
     <header className="shrink-0 border-b">
-      <nav className="flex h-14 w-full items-center gap-1 px-4">
-        {LINKS.map((l) => {
-          const here = pathname === l.href || pathname.startsWith(`${l.href}/`);
-          return (
+      <nav className="flex h-14 w-full items-center gap-0.5 overflow-x-auto px-2 sm:gap-1 sm:px-4">
+        <Link
+          href="/"
+          aria-current={pathname === "/" ? "page" : undefined}
+          onClick={() => setClick({ from: pathname, to: "/" })}
+          className={cn("shrink-0 rounded-md p-2 sm:mr-2", FOCUS)}
+        >
+          <GuitarIcon className="size-4" />
+          <span className="sr-only">THX Guitar Practice</span>
+        </Link>
+        <div className="relative flex items-center gap-0.5 sm:gap-1">
+          <SlidingPill active={active} className="rounded-md bg-foreground/8" />
+          {PAGES.map((p) => (
             <Link
-              key={l.href}
-              href={l.href}
-              aria-current={pathname === l.href ? "page" : here ? "true" : undefined}
+              key={p.href}
+              href={p.href}
+              aria-current={pathname === p.href ? "page" : on(p.href) ? "true" : undefined}
+              data-active={active === p.href || undefined}
+              onClick={() => setClick({ from: pathname, to: p.href })}
               className={cn(
-                "rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-                here && "bg-muted font-medium text-foreground",
+                "relative flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground sm:px-3",
+                FOCUS,
+                active === p.href && "text-foreground",
               )}
             >
-              {l.label}
+              <p.icon className="size-4 max-sm:hidden" />
+              {p.label}
             </Link>
-          );
-        })}
+          ))}
+        </div>
         <button
           onClick={toggleTheme}
           aria-label="Switch light or dark mode"
-          className="ml-auto rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className={cn(
+            "ml-auto shrink-0 rounded-md p-2 text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground",
+            FOCUS,
+          )}
         >
           <MoonIcon className="size-4 dark:hidden" />
           <SunIcon className="hidden size-4 dark:block" />
