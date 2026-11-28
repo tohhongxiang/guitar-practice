@@ -251,6 +251,14 @@ function drawTabMarks(
       ctx.fillText("\uE4A0", x - ctx.measureText("\uE4A0").width / 2, tab.getYForLine(0) - 14);
       ctx.restore();
     }
+    // The tab has no stems, so its three tremolo slashes go above it (the only sign with notation off).
+    if (e.notes.some((n) => n.tremolo)) {
+      const y = tab.getYForLine(0) - 14;
+      ctx.save().setLineWidth(2).beginPath();
+      for (let i = 0; i < 3; i++) ctx.moveTo(x - 4, y + i * 4 + 2).lineTo(x + 4, y + i * 4 - 2);
+      ctx.stroke();
+      ctx.restore();
+    }
     if (e.notes.some((n) => n.scrape)) {
       const y = tab.getYForLine(5);
       const end = (k + 1 < tabNotes.length ? tabNotes[k + 1].getAbsoluteX() : tab.getNoteEndX()) - 6;
@@ -426,6 +434,7 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
             up ? 0 : notes.length - 1,
           );
         }
+        if (e.notes.some((n) => n.tremolo)) sn.addModifier(new VF.Tremolo(3), 0);
         if (e.notes.some((n) => n.roll)) {
           const onStave = new VF.Stroke(VF.Stroke.Type.ROLL_DOWN);
           const onTab = new VF.Stroke(VF.Stroke.Type.ROLL_DOWN);

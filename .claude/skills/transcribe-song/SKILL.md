@@ -100,6 +100,7 @@ is written an octave above where it sounds, so a written C4 is C3, fret 3 on the
 | `t`                   | pick-hand tap (a circled fret)                                                              | `B7t:2 B2h:2`   |
 | `T`                   | fret-hand tap (a fret in a square): plays like a hammer-on                                  | `B9T:2 B5h:2`   |
 | `-n` (after the fret) | trill to fret n (printed `tr~~~` and `(5-7)`)                                               | `G5-7:16`       |
+| `z`                   | tremolo picking (three slashes on the stem): struck again every 32nd note                   | `B14z:2`        |
 
 **Chords**: space-separated names, each `name@sixteenths`: where in the bar the chord changes, `0` if
 left out. Fractions are allowed inside triplets: `"F#m7 E@6 A@14"`, `"F#m7 E@8 A@44/3"`. Read the

@@ -60,6 +60,7 @@ export type SongNote = {
   trill?: number;
   accent: boolean;
   roll: boolean;
+  tremolo: boolean;
   scrape?: boolean;
 };
 export type SongEvent = { at: number; length: number; notes: SongNote[] };
@@ -107,7 +108,7 @@ const sixteenths = (s: string) => {
   return a / b;
 };
 
-const NOTE = /^([EADGBe])(?:\((\d+)\))?(\d+|x)(?:-(\d+))?([~hsS/>burqpvm.nNPlawtT]*)$/;
+const NOTE = /^([EADGBe])(?:\((\d+)\))?(\d+|x)(?:-(\d+))?([~hsS/>burqpvm.nNPlawtTz]*)$/;
 const techniques = (m = "") => ({
   tie: m.includes("~"),
   hammer: m.includes("h"),
@@ -131,6 +132,7 @@ const techniques = (m = "") => ({
   fretTap: m.includes("T"),
   accent: m.includes("a"),
   roll: m.includes("w"),
+  tremolo: m.includes("z"),
 });
 const ACCENT = 1.4;
 // How far each string of a rolled chord sounds after the one below it, in sixteenths.
@@ -140,6 +142,8 @@ const HARMONICS: Record<number, number> = { 3: 31, 4: 28, 5: 24, 7: 19, 9: 28, 1
 const PINCH = 19;
 // A trill alternates its two frets every 32nd note.
 const TRILL = 1 / 2;
+// Tremolo picking strikes the string again every 32nd note.
+const TREMOLO = 1 / 2;
 
 /** How far a bend goes, in semitones: a whole step unless marked half or quarter. */
 export const bendAmount = (n: SongNote) => (n.halfBend ? 1 : n.quarterBend ? 0.5 : n.bend || n.preBend ? 2 : 0);
@@ -281,9 +285,20 @@ export function songHits(bars: Bar[], from: number, sixteenth: number): Hit[] {
       }
       const h = loud(hit);
       hits.push(h);
-      last[n.string] = h;
+      // A tie, slide or let ring that follows holds the last stroke.
+      let end = h;
+      if (n.tremolo) {
+        const stroke = TREMOLO * sixteenth;
+        const start = h.at;
+        const stop = start + (h.length ?? 0);
+        // shortcut: a bend on a tremolo note bends again on every stroke, hold it across them if a song needs both.
+        for (let t = start + stroke; t < stop - 1e-6; t += stroke)
+          hits.push((end = { ...h, at: t, length: Math.min(stroke, stop - t), from: undefined }));
+        h.length = Math.min(stroke, stop - start);
+      }
+      last[n.string] = end;
       delete ringing[n.string];
-      if (n.letRing) ringing[n.string] = h;
+      if (n.letRing) ringing[n.string] = end;
     }
     ringing.forEach((h) => (h.length = at + length - h.at));
   }

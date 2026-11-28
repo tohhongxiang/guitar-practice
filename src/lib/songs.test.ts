@@ -55,6 +55,7 @@ test("parseBar reads chords, rests, mutes, triplets and techniques", () => {
     fretTap: false,
     accent: true,
     roll: true,
+    tremolo: false,
   });
   expect(scrape.notes).toMatchObject([{ string: 0, fret: null, scrape: true }]);
   expect(() => parseBar("Q5:2")).toThrow();
@@ -399,6 +400,16 @@ test("quarter and pre-bends, repicked slides, taps, trills and artificial and pi
     [79, true],
   ]);
   expect(() => parseBar("G5-:4")).toThrow();
+});
+
+test("tremolo picking strikes every 32nd note, and a tie holds the last stroke", () => {
+  const hits = (notes: string) => songHits([{ chords: [], events: parseBar(notes) }], 0, 1);
+  expect(hits("G5z:2 G5~:2").map((h) => [h.midi, h.at, h.length])).toEqual([
+    [60, 0, 0.5],
+    [60, 0.5, 0.5],
+    [60, 1, 0.5],
+    [60, 1.5, 2.5],
+  ]);
 });
 
 const bar = (extra = {}) => ({ chords: [], events: [], ...extra });
