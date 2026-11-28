@@ -2,6 +2,7 @@ import { beforeEach, expect, test } from "bun:test";
 import { act, fireEvent, screen } from "@testing-library/react";
 import { SONGS } from "@/lib/songs";
 import { type AudioStub, stubAudio } from "../../../../test/audio";
+import { route } from "../../../../test/navigation";
 import { Player } from "./player";
 import { renderSettled } from "../../../../test/render";
 
@@ -76,4 +77,21 @@ test("muting the shown part sets its level to zero", async () => {
     [0, 0],
     [1, 1],
   ]);
+});
+
+test("the URL picks the shown part, and picking a part writes it to the URL", async () => {
+  route.search = "part=guitar-2";
+  await renderSettled(<Player slug={song.slug} />);
+  fireEvent.click(screen.getByRole("button", { name: song.parts[1].name }));
+  fireEvent.click(await screen.findByRole("button", { name: song.parts[0].name, pressed: false }));
+  expect(window.location.search).toBe("");
+  fireEvent.click(screen.getAllByRole("button", { name: song.parts[1].name }).at(-1) as HTMLElement);
+  expect(window.location.search).toBe("?part=guitar-2");
+  window.history.replaceState(null, "", "/");
+});
+
+test("a part the song lacks shows the first one", async () => {
+  route.search = "part=banjo";
+  await renderSettled(<Player slug={song.slug} />);
+  expect(screen.getByRole("button", { name: `Mute ${song.parts[0].name}` })).toBeTruthy();
 });

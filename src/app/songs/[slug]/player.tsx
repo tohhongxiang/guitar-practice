@@ -1,6 +1,7 @@
 "use client";
 
 import { LoaderIcon, MetronomeIcon, MusicIcon, PauseIcon, PlayIcon, RotateCcwIcon } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Score } from "@/components/score";
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,11 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
   if (!song) throw new Error(`No song "${slug}"`);
   const transport = useTransport(song);
   const { pos, total, count, state, playing, speed, sixteenth, start, pause } = transport;
-  const [part, setPart] = useState(0);
+  // The shown part lives in the URL (?part=lead-2) so a reload keeps it.
+  const slugs = song.parts.map((p) => p.name.toLowerCase().replaceAll(" ", "-"));
+  const part = Math.max(0, slugs.indexOf(useSearchParams().get("part") ?? ""));
+  const setPart = (i: number) =>
+    window.history.replaceState(null, "", i ? `?${new URLSearchParams({ part: slugs[i] })}` : window.location.pathname);
   const [volumes, setVolumes] = useState(() => song.parts.map(() => 1));
   const [metronome, setMetronome] = useState(0);
   const [notation, setNotation] = useState(true);
