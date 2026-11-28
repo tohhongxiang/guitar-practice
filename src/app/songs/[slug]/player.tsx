@@ -1,17 +1,14 @@
 "use client";
 
-import { LoaderIcon, MetronomeIcon, MusicIcon, PauseIcon, PlayIcon, RotateCcwIcon } from "lucide-react";
+import { MetronomeIcon, MusicIcon, RotateCcwIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Score } from "@/components/score";
 import { Button } from "@/components/ui/button";
-import { Slider } from "@/components/ui/slider";
 import { setVolume } from "@/lib/audio";
 import { barStarts, tempoRange, timeline, versionsOf, warp } from "@/lib/songs";
-import { ICON_BUTTON, PartsMenu, SpeedMenu, Tip, VersionSwitch, VolumeControl } from "./controls";
+import { ICON_BUTTON, PartsMenu, PlayButton, SeekBar, SpeedMenu, Tip, VersionSwitch, VolumeControl } from "./controls";
 import { useTransport } from "./use-transport";
-
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 export function Player({ slug, version }: { slug: string; version?: string }) {
   const versions = versionsOf(slug);
@@ -27,7 +24,6 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
   const [volumes, setVolumes] = useState(() => song.parts.map(() => 1));
   const [metronome, setMetronome] = useState(0);
   const [notation, setNotation] = useState(true);
-  const wasPlaying = useRef(false);
 
   const { bars, played } = song.parts[part];
   const events = useMemo(() => timeline(played), [played]);
@@ -54,7 +50,7 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <main className="min-h-0 flex-1 overflow-y-auto px-6 pt-8 pb-10 md:px-10">
-        <h1 className="text-4xl font-bold tracking-tight">{song.title}</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">{song.title}</h1>
         <p className="mt-2 text-muted-foreground">
           {song.artist}
           {song.source && (
@@ -99,30 +95,18 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
             <PartsMenu parts={song.parts} part={part} onPart={setPart} volumes={volumes} onVolume={changeVolume} />
           )}
           <div className="flex w-full flex-col gap-3 @5xl:col-start-2">
-            <div className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums">
-              <span className="w-9 text-right">{clock(warp(song, pos) * sixteenth)}</span>
-              <Slider
-                className="flex-1 text-foreground"
-                min={0}
-                max={total}
-                step={1}
-                value={pos}
-                label="Song position"
-                valueText={(v) => `Bar ${barAt(v)} of ${bars.length}`}
-                onValueChange={(v) => {
-                  if (playing) {
-                    wasPlaying.current = true;
-                    pause();
-                  }
-                  transport.setPos(v);
-                }}
-                onValueCommitted={(v) => {
-                  if (wasPlaying.current) start(v);
-                  wasPlaying.current = false;
-                }}
-              />
-              <span className="w-9">-{clock((warp(song, total) - warp(song, pos)) * sixteenth)}</span>
-            </div>
+            <SeekBar
+              pos={pos}
+              total={total}
+              label="Song position"
+              valueText={(v) => `Bar ${barAt(v)} of ${bars.length}`}
+              elapsed={warp(song, pos) * sixteenth}
+              remaining={(warp(song, total) - warp(song, pos)) * sixteenth}
+              playing={playing}
+              pause={pause}
+              setPos={transport.setPos}
+              resume={(v) => start(v)}
+            />
 
             <div className="grid grid-cols-[1fr_auto_1fr] items-center">
               <div className="flex items-center gap-3">
@@ -146,23 +130,13 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
                 <VolumeControl label="metronome" icon={MetronomeIcon} value={metronome} onChange={setMetronome} />
               </div>
 
-              <Tip label={playing ? "Pause" : "Play (after a four-beat count-in)"}>
-                <Button
-                  aria-label={playing ? "Pause" : "Play"}
-                  onClick={playing ? pause : () => start(pos >= total ? 0 : pos)}
-                  className="size-12 rounded-full bg-primary text-primary-foreground hover:scale-105 hover:bg-primary active:scale-95 [&_svg:not([class*='size-'])]:size-5"
-                >
-                  {count ? (
-                    <span className="text-lg font-bold tabular-nums">{count}</span>
-                  ) : state === "loading" ? (
-                    <LoaderIcon className="animate-spin" />
-                  ) : playing ? (
-                    <PauseIcon className="fill-current" />
-                  ) : (
-                    <PlayIcon className="translate-x-px fill-current" />
-                  )}
-                </Button>
-              </Tip>
+              <PlayButton
+                playing={playing}
+                loading={state === "loading"}
+                count={count}
+                tip="Play (after a four-beat count-in)"
+                onClick={playing ? pause : () => start(pos >= total ? 0 : pos)}
+              />
 
               <div className="flex items-center justify-end gap-3">
                 <span className="hidden text-xs text-muted-foreground tabular-nums sm:inline">

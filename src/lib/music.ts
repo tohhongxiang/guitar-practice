@@ -131,6 +131,14 @@ export const SCALE_GROUPS = [
 
 export const noteNames = (root: string, { tonal }: ScaleShape) => Scale.get(`${root} ${tonal}`).notes.map(pretty);
 
+/** The key signature for a scale: the major or minor key on its root, in the spelling with fewer sharps or flats. */
+export function scaleKey(root: string, { steps }: ScaleShape) {
+  const minor = steps.includes(3) && !steps.includes(4);
+  const marks = (tonic: string) => Math.abs((minor ? Key.minorKey(tonic) : Key.majorKey(tonic)).alteration);
+  const tonic = marks(Note.enharmonic(root)) < marks(root) ? Note.enharmonic(root) : root;
+  return tonic + (minor ? "m" : "");
+}
+
 export type TabNote = { string: number; fret: number; root: boolean };
 
 export function scaleTab(root: string, { steps }: ScaleShape): TabNote[] {

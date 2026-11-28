@@ -98,6 +98,8 @@ export function Score({
   active,
   follow,
   onSeek,
+  barMin = BAR_MIN,
+  tempo = true,
 }: {
   song: Song;
   bars: Bar[];
@@ -105,6 +107,10 @@ export function Score({
   active: number;
   follow: boolean;
   onSeek: (index: number) => void;
+  /** The least width of a bar. A row holds as many bars as fit at this width. */
+  barMin?: number;
+  /** Shows the tempo and style above the first row. */
+  tempo?: boolean;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
@@ -129,14 +135,14 @@ export function Score({
     loadVexFlow().then((VF) => {
       if (cancelled) return;
       const kept = topRow(target);
-      drawn.current = render(VF, target, song, bars, notation, width);
+      drawn.current = render(VF, target, song, bars, notation, width, barMin);
       restoreTopRow(target, kept);
       setVersion((v) => v + 1);
     });
     return () => {
       cancelled = true;
     };
-  }, [song, bars, notation, width]);
+  }, [song, bars, notation, width, barMin]);
 
   useEffect(() => {
     const playhead = head.current;
@@ -176,10 +182,12 @@ export function Score({
 
   return (
     <div ref={wrap} className="relative">
-      <p className="mb-1 ml-10 font-serif">
-        ♩ = {song.bpm}
-        {song.style && <i className="ml-2">{song.style}</i>}
-      </p>
+      {tempo && (
+        <p className="mb-1 ml-10 font-serif">
+          ♩ = {song.bpm}
+          {song.style && <i className="ml-2">{song.style}</i>}
+        </p>
+      )}
       <div ref={head} hidden className="pointer-events-none absolute w-[22px] rounded-md bg-primary/15" />
       {/* VexFlow owns these children; it hard-codes black stems, so recolour them for dark mode. */}
       <div
@@ -381,13 +389,22 @@ function drawNavigation(
     if (typeof sign === "number") top.setRepetitionType(sign, sign === R.SEGNO_LEFT ? lift : lift - 14);
 }
 
-function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: boolean, width: number): Drawn[] {
+function render(
+  VF: VF,
+  host: HTMLElement,
+  song: Song,
+  bars: Bar[],
+  notation: boolean,
+  width: number,
+  barMin: number,
+): Drawn[] {
   host.replaceChildren();
   const lead = notation ? LEAD.notation : LEAD.tab;
   let currentKey = song.key;
   const tempos = new Map(song.tempos?.map((t) => [t.bar - 1, t.bpm]));
   const keys = bars.map((bar) => (currentKey = bar.key ?? currentKey));
-  const perRow = Math.max(1, Math.floor((width - lead) / BAR_MIN));
+  // Never more bars in a row than the piece has, so a short piece fills the width.
+  const perRow = Math.max(1, Math.min(bars.length, Math.floor((width - lead) / barMin)));
   const barW = (width - BAR_NUMBER_ROOM - lead - 1) / perRow;
   const navigation = bars.some((b) => b.ending || b.segno || b.coda || b.toCoda || b.fine || b.jump);
   const chordY = navigation ? 32 : 14;

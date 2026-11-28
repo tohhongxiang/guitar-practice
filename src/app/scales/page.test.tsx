@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from "bun:test";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { type AudioStub, stubAudio } from "../../../test/audio";
+import { renderSettled } from "../../../test/render";
 import ScalesPage from "./page";
 
 let audio: AudioStub;
@@ -9,9 +10,10 @@ beforeEach(() => {
 });
 
 const notes = () => screen.getAllByRole("listitem").map((li) => li.textContent);
+const press = (name: string) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
 
-test("shows the chosen key and scale with its notes", () => {
-  render(<ScalesPage />);
+test("shows the chosen key and scale with its notes", async () => {
+  await renderSettled(<ScalesPage />);
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("A Major (Ionian)");
   expect(notes()).toEqual(["A", "B", "C♯", "D", "E", "F♯", "G♯"]);
 
@@ -22,31 +24,101 @@ test("shows the chosen key and scale with its notes", () => {
   expect(screen.getByRole("button", { name: "Minor pentatonic" }).getAttribute("aria-current")).toBe("true");
 });
 
-test("flat keys are spelled with flats, one of each letter", () => {
-  render(<ScalesPage />);
+test("a key is spelled the way that needs fewer sharps or flats", async () => {
+  await renderSettled(<ScalesPage />);
   fireEvent.click(screen.getByRole("button", { name: "A♯/B♭" }));
   expect(notes()).toEqual(["B♭", "C", "D", "E♭", "F", "G", "A"]);
+  // C sharp major has seven sharps, D flat major five flats.
+  fireEvent.click(screen.getByRole("button", { name: "C♯/D♭" }));
+  expect(notes()).toEqual(["D♭", "E♭", "F", "G♭", "A♭", "B♭", "C"]);
+  // C sharp minor has four sharps, D flat minor eight flats.
+  fireEvent.click(screen.getByRole("button", { name: "Natural minor (Aeolian)" }));
+  expect(notes()).toEqual(["C♯", "D♯", "E", "F♯", "G♯", "A", "B"]);
 });
 
-test("Play sends the box up and back down as quarter notes at 120 bpm, Stop silences it", async () => {
-  render(<ScalesPage />);
+test("Play sends the box up and back down as quarter notes at 120 bpm, with no count-in; Pause silences it", async () => {
+  await renderSettled(<ScalesPage />);
   fireEvent.click(screen.getByRole("button", { name: "Minor pentatonic" }));
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Play scale" })));
+  await press("Play");
 
-  const [midis, gap, length] = audio.play.mock.calls[0];
+  const [hits, clicks = []] = audio.playHits.mock.calls[0];
+  const midis = hits.map((h) => h.midi);
   expect(midis.slice(0, 3)).toEqual([45, 48, 50]);
   expect(midis).toEqual([...midis].reverse());
-  expect([gap, length]).toEqual([0.5, 0.55]);
+  expect(hits.slice(0, 3).map((h) => [h.at, h.length])).toEqual([
+    [0, 0.5],
+    [0.5, 0.5],
+    [1, 0.5],
+  ]);
+  expect(clicks.every((c) => c.bus === "metronome")).toBe(true);
+  expect(audio.setVolume.mock.calls).toContainEqual([0, "metronome"]);
 
-  const stopsBefore = audio.stopAll.mock.calls.length;
-  fireEvent.click(screen.getByRole("button", { name: "Stop" }));
-  expect(audio.stopAll.mock.calls.length).toBe(stopsBefore + 1);
-  expect(screen.getByRole("button", { name: "Play scale" })).toBeTruthy();
+  const stops = audio.stopAll.mock.calls.length;
+  await press("Pause");
+  expect(audio.stopAll.mock.calls.length).toBe(stops + 1);
+  expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+});
+
+test("Restart plays from the first note, and a new key stops the sound", async () => {
+  await renderSettled(<ScalesPage />);
+  await press("Restart");
+  expect(audio.playHits.mock.calls[0][0][0].at).toBe(0);
+  expect(await screen.findByRole("button", { name: "Pause" })).toBeTruthy();
+
+  const stops = audio.stopAll.mock.calls.length;
+  await press("C");
+  expect(audio.stopAll.mock.calls.length).toBe(stops + 1);
+  expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+});
+
+test("the scale stops at its end, or starts again with Loop on", async () => {
+  await renderSettled(<ScalesPage />);
+  await press("Play");
+  // Long after the last note.
+  audio.audioTime.mockReturnValue(1000);
+  expect(await screen.findByRole("button", { name: "Play" })).toBeTruthy();
+  expect(audio.playHits.mock.calls).toHaveLength(1);
+
+  audio.audioTime.mockReturnValue(0);
+  await press("Loop");
+  expect(screen.getByRole("button", { name: "Loop" }).getAttribute("aria-pressed")).toBe("true");
+  await press("Play");
+  audio.audioTime.mockReturnValue(1000);
+  await waitFor(() => expect(audio.playHits.mock.calls.length).toBeGreaterThan(2));
+  expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
+});
+
+test("the tempo slider and the speed menu set how fast the scale plays", async () => {
+  await renderSettled(<ScalesPage />);
+  fireEvent.change(screen.getByLabelText("Tempo"), { target: { value: "60" } });
+  expect(screen.getByText("60")).toBeTruthy();
+  await press("Play");
+  // Half the written tempo: a quarter note lasts one second.
+  expect(audio.playHits.mock.calls[0][0].slice(0, 2).map((h) => h.at)).toEqual([0, 1]);
+
+  // Twice the speed while it plays: it starts again from where it is, at half a second a note.
+  await press("Playback speed");
+  await act(async () => fireEvent.click(await screen.findByRole("button", { name: "2" })));
+  const [hits] = audio.playHits.mock.calls.at(-1)!;
+  expect(hits[1].at - hits[0].at).toBe(0.5);
+});
+
+test("the playbar mutes the guitar, turns the metronome on and hides the notation", async () => {
+  await renderSettled(<ScalesPage />);
+  audio.setVolume.mockClear();
+  await press("Mute Guitar");
+  await press("Unmute metronome");
+  expect(audio.setVolume.mock.calls).toEqual([
+    [0, 0],
+    [1, "metronome"],
+  ]);
+  await press("Show notation");
+  expect(screen.getByRole("button", { name: "Show notation" }).getAttribute("aria-pressed")).toBe("false");
 });
 
 test("a failed sample download puts the button back", async () => {
-  audio.play.mockImplementationOnce(() => Promise.reject(new Error("offline")));
-  render(<ScalesPage />);
-  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Play scale" })));
-  expect(screen.getByRole("button", { name: "Play scale" })).toBeTruthy();
+  audio.playHits.mockImplementationOnce(() => Promise.reject(new Error("offline")));
+  await renderSettled(<ScalesPage />);
+  await press("Play");
+  expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
 });

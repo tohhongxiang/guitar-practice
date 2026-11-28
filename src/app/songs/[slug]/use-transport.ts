@@ -21,7 +21,7 @@ const positionAt = (song: Song, c: Clock) => {
   return passed < 0 ? c.from + passed / tempoScale(song, c.from) : unwarp(song, warp(song, c.from) + passed);
 };
 
-export function useTransport(song: Song) {
+export function useTransport(song: Song, loop = false) {
   const [speed, setSpeed] = useState(1);
   const [pos, setPos] = useState(0);
   const [count, setCount] = useState<number | null>(null);
@@ -42,7 +42,8 @@ export function useTransport(song: Song) {
   };
 
   const start = async (from: number, { atSpeed = speed, countIn = true } = {}) => {
-    if (countIn) {
+    // A change of speed or a loop keeps playing, so only a start from a pause shows as loading.
+    if (countIn || !playing) {
       clock.current = null;
       stopAll();
       setState("loading");
@@ -67,28 +68,47 @@ export function useTransport(song: Song) {
     if (playing) start(now(), { atSpeed: next, countIn: false });
   };
 
+  // The frame loop below lives longer than one render, so it reads the newest loop setting and start from here.
+  const latest = useRef({ loop, start });
+  useEffect(() => {
+    latest.current = { loop, start };
+  });
+
   useEffect(() => {
     if (state !== "playing") return;
     let raf = 0;
     const tick = () => {
       const c = clock.current;
-      if (!c) return;
-      const p = positionAt(song, c);
-      if (p >= total) {
+      const p = c ? positionAt(song, c) : 0;
+      if (c && p >= total) {
         clock.current = null;
-        setState("paused");
-        setPos(total);
-        return;
+        if (!latest.current.loop) {
+          setState("paused");
+          setPos(total);
+          return;
+        }
+        // No clock until the audio is scheduled again. The frame loop keeps running and waits for it.
+        latest.current.start(0, { countIn: false });
+      } else if (c) {
+        setCount(p < c.from ? Math.floor((p - countInFrom(c.from)) / BEAT) + 1 : null);
+        setPos(Math.max(c.from, p));
       }
-      setCount(p < c.from ? Math.floor((p - countInFrom(c.from)) / BEAT) + 1 : null);
-      setPos(Math.max(c.from, p));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [state, total, song]);
 
-  useEffect(() => () => stopAll(), []);
+  // Leaving the page stops the sound. A hidden page can stay mounted, so its state must also show the stop.
+  useEffect(
+    () => () => {
+      clock.current = null;
+      stopAll();
+      setState("paused");
+      setCount(null);
+    },
+    [],
+  );
 
   return {
     pos,

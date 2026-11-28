@@ -5,8 +5,11 @@ import {
   ChevronUpIcon,
   GaugeIcon,
   ListMusicIcon,
+  LoaderIcon,
   type LucideIcon,
   MinusIcon,
+  PauseIcon,
+  PlayIcon,
   PlusIcon,
   Volume1Icon,
   Volume2Icon,
@@ -56,6 +59,99 @@ export function Tip({ label, children }: { label: string; children: React.ReactE
       <TooltipTrigger render={children} />
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
+  );
+}
+
+/** Seconds as m:ss. */
+export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+/** The position slider, with the time played on its left and the time left on its right. */
+export function SeekBar({
+  pos,
+  total,
+  label,
+  valueText,
+  elapsed,
+  remaining,
+  playing,
+  pause,
+  setPos,
+  resume,
+}: {
+  pos: number;
+  total: number;
+  label: string;
+  valueText: (pos: number) => string;
+  /** Seconds played, and seconds left. */
+  elapsed: number;
+  remaining: number;
+  playing: boolean;
+  pause: () => void;
+  setPos: (pos: number) => void;
+  /** Starts again from where a drag ended, when the drag began during playback. */
+  resume: (pos: number) => void;
+}) {
+  const wasPlaying = useRef(false);
+  return (
+    <div className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums">
+      <span className="w-9 text-right">{clock(elapsed)}</span>
+      <Slider
+        className="flex-1 text-foreground"
+        min={0}
+        max={total}
+        step={1}
+        value={pos}
+        label={label}
+        valueText={valueText}
+        onValueChange={(v) => {
+          if (playing) {
+            wasPlaying.current = true;
+            pause();
+          }
+          setPos(v);
+        }}
+        onValueCommitted={(v) => {
+          if (wasPlaying.current) resume(v);
+          wasPlaying.current = false;
+        }}
+      />
+      <span className="w-9">-{clock(remaining)}</span>
+    </div>
+  );
+}
+
+/** The round play and pause button. It shows the count-in number or a spinner in place of the icon. */
+export function PlayButton({
+  playing,
+  loading = false,
+  count = null,
+  tip = "Play",
+  onClick,
+}: {
+  playing: boolean;
+  loading?: boolean;
+  count?: number | null;
+  tip?: string;
+  onClick: () => void;
+}) {
+  return (
+    <Tip label={playing ? "Pause" : tip}>
+      <Button
+        aria-label={playing ? "Pause" : "Play"}
+        onClick={onClick}
+        className="size-12 rounded-full bg-primary text-primary-foreground hover:scale-105 hover:bg-primary active:scale-95 [&_svg:not([class*='size-'])]:size-5"
+      >
+        {count ? (
+          <span className="text-lg font-bold tabular-nums">{count}</span>
+        ) : loading ? (
+          <LoaderIcon className="animate-spin" />
+        ) : playing ? (
+          <PauseIcon className="fill-current" />
+        ) : (
+          <PlayIcon className="translate-x-px fill-current" />
+        )}
+      </Button>
+    </Tip>
   );
 }
 
