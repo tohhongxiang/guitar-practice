@@ -43,6 +43,9 @@ uv run .claude/skills/transcribe-song/video_pages.py <scratchpad>/video/v.mp4 <s
 - Read the `S_<strip>_<NN>.png` stacks in order; pages overlap by a bar or two, so place bars by the
   printed bar numbers. Two strips are two guitar parts.
 - Strips cut off at the frame's edge lose some of the rhythm stems; zoom into the single pages.
+- White tab on a dark band: add `--dark`. The pages come out as black ink on white.
+- The script prints how long each page stays on screen. A page held two or three times as long as
+  its bars take plays two or three times. Without bar numbers, this is the only sign of a repeat.
 
 To tell which tab line is which string on a scan, check a note or two against the notation: guitar
 is written an octave above where it sounds, so a written C4 is C3, fret 3 on the A string.

@@ -12,7 +12,10 @@ show the tab as a strip that jumps a page at a time; a video with two guitars sh
 Grab one frame first (with --frame <seconds>) to find each strip's pixel rows. Writes per strip:
   <name>_<NNN>.png   one image per page, in order; consecutive pages overlap by a bar or two
   S_<name>_<NN>.png  three consecutive pages stacked, for reading in fewer images
+It prints how long each page stays on screen. A page held for twice its bars' length is a passage
+that plays twice with nothing on the page changing (videos without bar numbers).
 Each page is the lightest pixel over all its frames, which drops the moving playhead highlight.
+For white tab on a dark band, add `--dark`: each strip is first redrawn as black ink on white.
 `--selftest` (no video needed) checks the page-turn detection.
 """
 import argparse
@@ -35,6 +38,15 @@ def turned(before, after):
     w, h, area = cv2.connectedComponentsWithStats(changed.astype(np.uint8))[2][1:, 2:].T
     return area[(w >= 3) & (h >= 5) & (area >= 10)].sum() > 30
 
+def paper(strip):
+    """White ink on a dark band (BGR) -> black ink on white, so the rest reads it like any page."""
+    # shortcut: assumes the band stays below 110 and the ink above 237; tune these if a video's band is lighter.
+    page = 255 - np.clip((strip[..., 1].astype(int) - 110) * 2, 0, 255).astype(np.uint8)
+    # A red playhead covers the digits under it. Paint its columns black top to bottom, as a playhead
+    # on a light page looks: turned() then ignores it, and the lightest-pixel page drops it.
+    page[:, ((strip[..., 2].astype(int) - strip[..., 1]) > 60).sum(axis=0) > 20] = 0
+    return cv2.cvtColor(page, cv2.COLOR_GRAY2BGR)
+
 def selftest():
     def page(number, playhead=None, highlight=False):
         img = np.full((258, 600, 3), 245, np.uint8)
@@ -49,6 +61,14 @@ def selftest():
     specks = page("37")
     specks[200:250:5, 50:550:25] = 100  # 200 changed pixels, none shaped like a digit
     assert not turned(page("37"), specks)
+    def dark(number, playhead):
+        img = np.full((258, 600, 3), (100, 90, 78), np.uint8)
+        cv2.putText(img, number, (80, 38), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (250, 250, 250), 1, cv2.LINE_AA)
+        img[100:200, playhead:playhead + 4] = (74, 75, 173)  # red playhead over the tab only
+        return paper(img)
+    assert not turned(dark("37", 100), dark("37", 400)), "the playhead isn't a turn"
+    assert not turned(dark("37", 80), dark("37", 400)), "nor is the playhead over a digit"
+    assert turned(dark("37", 100), dark("41", 100))
     print("selftest ok")
 
 if "--selftest" in sys.argv:
@@ -57,6 +77,7 @@ if "--selftest" in sys.argv:
 ap = argparse.ArgumentParser()
 ap.add_argument("video"); ap.add_argument("out")
 ap.add_argument("--strip", action="append", default=[], help="name=y0:y1, pixel rows of one tab strip")
+ap.add_argument("--dark", action="store_true", help="the tab is white on a dark band")
 ap.add_argument("--frame", type=float, help="just save the frame at this many seconds, to find the strips")
 a = ap.parse_args()
 cap = cv2.VideoCapture(a.video)
@@ -65,11 +86,12 @@ if a.frame is not None:
     cv2.imwrite(f"{a.out}/frame.png", cap.read()[1]); raise SystemExit
 strips = {k: tuple(map(int, v.split(":"))) for k, v in (s.split("=") for s in a.strip)}
 assert strips, "give at least one --strip"
-last, stack, pages = {k: None for k in strips}, {k: [] for k in strips}, {k: [] for k in strips}
+last, stack, pages, secs = ({k: None for k in strips}, *({k: [] for k in strips} for _ in range(3)))
+fps = cap.get(cv2.CAP_PROP_FPS)
 
 def flush(k):
     if stack[k]:
-        pages[k].append(np.max(np.stack(stack[k]), axis=0)); stack[k] = []
+        pages[k].append(np.max(np.stack(stack[k]), axis=0)); secs[k].append(len(stack[k]) * 6 / fps); stack[k] = []
 
 n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
 for i in range(n):  # read straight through: seeking re-decodes from the last keyframe, very slow on AV1
@@ -78,7 +100,7 @@ for i in range(n):  # read straight through: seeking re-decodes from the last ke
     ok, f = cap.retrieve()
     if not ok: break
     for k, (y0, y1) in strips.items():
-        s = f[y0:y1]
+        s = paper(f[y0:y1]) if a.dark else f[y0:y1]
         if last[k] is None or turned(last[k], s):
             flush(k)
         last[k] = s  # compare neighbouring samples: against the page's first one, compression drift adds up
@@ -90,4 +112,4 @@ for k in strips:
     for j in range(0, len(pages[k]), 3):
         group = sum(([p, sep] for p in pages[k][j:j + 3]), [])[:-1]
         cv2.imwrite(f"{a.out}/S_{k}_{j // 3:02d}.png", np.vstack(group))
-    print(k, len(pages[k]), "pages")
+    print(k, len(pages[k]), "pages; seconds on screen:", " ".join(f"{j}:{t:.1f}" for j, t in enumerate(secs[k])))
