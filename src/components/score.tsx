@@ -39,6 +39,15 @@ const loadVexFlow = () =>
   (vexflow ??= (async () => {
     const VF = await import("vexflow/bravura");
     Object.assign(VF.MetricsDefaults.TabNote.text, { fontSize: 10.5, fontWeight: "bold" });
+    // Plain text in Academico alone: with VexFlow's "Bravura,Academico", Firefox sizes it by Bravura and cuts
+    // the bottom off some of it. The dead-note X is a Bravura glyph and keeps the default.
+    for (const text of [
+      VF.MetricsDefaults.TabNote.text,
+      VF.MetricsDefaults.Annotation,
+      VF.MetricsDefaults.Bend,
+      VF.MetricsDefaults.TabTie,
+    ])
+      Object.assign(text, { fontFamily: "Academico" });
     VF.Metrics.clear();
     // VexFlow draws a dead note's "X" fret as a double sharp; use the X notehead the notation shows instead.
     const toElement = VF.TabNote.tabToElement;
