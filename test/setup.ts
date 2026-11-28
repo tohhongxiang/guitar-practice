@@ -1,6 +1,6 @@
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 
-GlobalRegistrator.register();
+GlobalRegistrator.register({ url: "http://localhost/" });
 
 const { afterEach, mock } = await import("bun:test");
 const { cleanup } = await import("@testing-library/react");
@@ -11,5 +11,5 @@ mock.module("next/navigation", () => navigation);
 afterEach(() => {
   cleanup();
   mock.restore();
-  Object.assign(route, { pathname: "/", params: {} });
+  Object.assign(route, { pathname: "/", params: {}, search: "" });
 });

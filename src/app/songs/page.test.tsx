@@ -1,25 +1,55 @@
 import { expect, test } from "bun:test";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { SONGS } from "@/lib/songs";
+import { route } from "../../../test/navigation";
 import SongsPage from "./page";
 
 const titles = () => screen.queryAllByRole("link").map((a) => a.querySelector("span span")?.textContent);
+const byTitle = SONGS.map((s) => s.title).sort((a, b) => a.localeCompare(b));
 
-test("lists every song, linking to its page with its tempo and length", () => {
+test("lists every song by title, linking to its page with its tempo and length", () => {
   render(<SongsPage />);
-  expect(titles()).toEqual(SONGS.map((s) => s.title));
+  expect(titles()).toEqual(byTitle);
   const link = screen.getByRole("link", { name: /Still Into You/ });
   expect(link.getAttribute("href")).toBe("/songs/still-into-you");
   expect(link.textContent).toContain("bpm");
   expect(link.textContent).toContain("2 parts");
 });
 
-test("search narrows the list, and says when nothing matches", () => {
+test("search narrows the list, highlights the match, and says when nothing matches", () => {
   render(<SongsPage />);
   const search = screen.getByRole("searchbox", { name: "Search by title or artist" });
-  fireEvent.change(search, { target: { value: "paramore" } });
+  fireEvent.change(search, { target: { value: "paramore st" } });
   expect(titles()).toEqual(["Still Into You"]);
+  expect([...document.querySelectorAll("mark")].map((m) => m.textContent)).toEqual(["St", "Paramore"]);
   fireEvent.change(search, { target: { value: "zzz" } });
   expect(titles()).toEqual([]);
   expect(screen.getByText("No songs match “zzz”.")).toBeTruthy();
+});
+
+test("reads the search, tempo range and sort from the URL", () => {
+  route.search = "?sort=fast";
+  const { unmount } = render(<SongsPage />);
+  expect(titles()[0]).toBe("Matasaburo"); // 200 bpm
+  unmount();
+
+  // Vincent spans 65–87 bpm, so it overlaps 80–130.
+  route.search = "?bpm=80-130&sort=slow";
+  const { unmount: unmount2 } = render(<SongsPage />);
+  expect(titles()).toEqual(["Vincent (Starry Starry Night)", "On Broadway"]);
+  expect(screen.getByRole("button", { name: "Tempo: 80–130 bpm" })).toBeTruthy();
+  expect(screen.getByText("2 of 7 songs")).toBeTruthy();
+  unmount2();
+
+  route.search = "?q=paramore&bpm=junk&sort=nope";
+  render(<SongsPage />);
+  expect(titles()).toEqual(["Still Into You"]);
+});
+
+test("writes the filters to the URL, so a refresh keeps them", async () => {
+  render(<SongsPage />);
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "into" } });
+  await waitFor(() => expect(window.location.search).toBe("?q=into"));
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+  await waitFor(() => expect(window.location.search).toBe(""));
 });

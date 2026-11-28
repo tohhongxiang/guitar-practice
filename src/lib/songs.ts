@@ -290,9 +290,14 @@ export function songHits(bars: Bar[], from: number, sixteenth: number): Hit[] {
   return hits.filter((h) => h.at >= 0);
 }
 
-export function tempoRange({ bpm, tempos = [] }: Song) {
+/** The slowest and fastest tempo the song reaches. */
+export function bpmRange({ bpm, tempos = [] }: Song) {
   const all = [bpm, ...tempos.map((t) => t.bpm)];
-  const [low, high] = [Math.min(...all), Math.max(...all)];
+  return [Math.min(...all), Math.max(...all)] as const;
+}
+
+export function tempoRange(song: Song) {
+  const [low, high] = bpmRange(song);
   return low === high ? `${low} bpm` : `${low}–${high} bpm`;
 }
 

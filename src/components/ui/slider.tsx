@@ -1,14 +1,19 @@
 import { Slider as SliderPrimitive } from "@base-ui/react/slider";
 import { cn } from "@/lib/utils";
 
-function Slider({
+function Slider<Value extends number | readonly number[]>({
   className,
   min = 0,
   max = 100,
   label,
   valueText,
   ...props
-}: SliderPrimitive.Root.Props<number> & { label: string; valueText: (value: number) => string }) {
+}: SliderPrimitive.Root.Props<Value> & {
+  /** One label, or one per thumb for a range. */
+  label: string | readonly string[];
+  valueText: (value: number) => string;
+}) {
+  const thumbs = typeof label === "string" ? [label] : label;
   return (
     <SliderPrimitive.Root
       className={cn("group/slider w-full", className)}
@@ -28,12 +33,16 @@ function Slider({
             className="h-full bg-current select-none group-hover/slider:bg-primary group-has-focus-visible/slider:bg-primary"
           />
         </SliderPrimitive.Track>
-        <SliderPrimitive.Thumb
-          data-slot="slider-thumb"
-          getAriaLabel={() => label}
-          getAriaValueText={(_, v) => valueText(v)}
-          className="relative block size-3 shrink-0 rounded-full bg-current shadow-md ring-ring/50 select-none after:absolute after:-inset-2 focus-visible:ring-3 focus-visible:outline-hidden disabled:pointer-events-none"
-        />
+        {thumbs.map((l, i) => (
+          <SliderPrimitive.Thumb
+            key={l}
+            index={i}
+            data-slot="slider-thumb"
+            getAriaLabel={() => l}
+            getAriaValueText={(_, v) => valueText(v)}
+            className="relative block size-3 shrink-0 rounded-full bg-current shadow-md ring-ring/50 select-none after:absolute after:-inset-2 focus-visible:ring-3 focus-visible:outline-hidden disabled:pointer-events-none"
+          />
+        ))}
       </SliderPrimitive.Control>
     </SliderPrimitive.Root>
   );
