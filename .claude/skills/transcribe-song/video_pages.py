@@ -6,7 +6,7 @@
 Save every page of the tab shown in a "tabs on screen" video, for reading like a sheet. Such videos
 show the tab as a strip that jumps a page at a time; a video with two guitars shows two strips.
 
-    uvx yt-dlp --js-runtimes node -f 137 -o <scratchpad>/video/v.mp4 <youtube url>   # 1080p, video only
+    uvx "yt-dlp[default]" --js-runtimes node -f 137/299 -o <scratchpad>/video/v.mp4 <youtube url>   # 1080p H.264, video only
     uv run .claude/skills/transcribe-song/video_pages.py <v.mp4> <out_dir> --strip top=358:541 --strip bot=899:1080
 
 Grab one frame first (with --frame <seconds>) to find each strip's pixel rows. Writes per strip:
@@ -37,9 +37,10 @@ def flush(k):
         pages[k].append(np.max(np.stack(stack[k]), axis=0)); stack[k] = []
 
 n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-for i in range(0, n, 6):  # every ~0.2 s at 30 fps
-    cap.set(cv2.CAP_PROP_POS_FRAMES, i)
-    ok, f = cap.read()
+for i in range(n):  # read straight through: seeking re-decodes from the last keyframe, very slow on AV1
+    if not cap.grab(): break
+    if i % 6: continue  # every ~0.2 s at 30 fps
+    ok, f = cap.retrieve()
     if not ok: break
     for k, (y0, y1) in strips.items():
         s = f[y0:y1]; m = ink(s)

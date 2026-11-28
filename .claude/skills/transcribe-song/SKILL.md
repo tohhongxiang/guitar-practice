@@ -35,7 +35,7 @@ uv run .claude/skills/transcribe-song/pdf_strips.py <sheet.pdf|png|jpg> <scratch
 docstring for finding the strips' pixel rows with `--frame`):
 
 ```sh
-uvx yt-dlp --js-runtimes node -f 137 -o <scratchpad>/video/v.mp4 <url>   # 1080p, video only
+uvx "yt-dlp[default]" --js-runtimes node --no-playlist -f 137/299 -o <scratchpad>/video/v.mp4 <url>   # 1080p H.264 (30 or 60 fps), video only
 uv run .claude/skills/transcribe-song/video_pages.py <scratchpad>/video/v.mp4 <scratchpad>/pages --strip top=358:541 --strip bot=899:1080
 ```
 
@@ -71,22 +71,23 @@ is written an octave above where it sounds, so a written C4 is C3, fret 3 on the
 - A note is: string letter (`E A D G B e`, low to high; case matters for E/e), an optional grace fret in
   brackets, the fret or `x` for a muted string, then technique marks:
 
-| Mark          | Meaning                                                                     | Example       |
-| ------------- | --------------------------------------------------------------------------- | ------------- |
-| `(n)`         | grace note at fret n just before                                            | `B(8)10`      |
-| `~`           | tied from the previous note on this string, not struck again                | `D6:2 D6~:2`  |
-| `h`           | hammer-on or pull-off from the previous note on this string                 | `B10:2 B9h:2` |
-| `s`           | slid into from the previous note on this string (plays as one note gliding) | `G9:2 G11s:2` |
-| `/`           | slides in from a few frets below (printed `/22`)                            | `B22/:2`      |
-| `>`           | slides down off the note at its end                                         | `G11>:4`      |
-| `b`           | bend up a whole step                                                        | `e19b:4`      |
-| `u`           | bend up a half step (printed `½`)                                           | `B12u:4`      |
-| `r`           | lets a bend on this string back down; not struck or printed again           | `B12r:8`      |
-| `v`           | vibrato                                                                     | `G9v:8`       |
-| `x` (as fret) | muted / dead note                                                           | `Gx:2`        |
-| `m`           | palm mute (the score joins a run into one P.M. line)                        | `D3m+A1m:2`   |
-| `.`           | staccato (plays half length)                                                | `E1.:4`       |
-| `n`           | natural harmonic (printed `<7>` or a diamond); frets 3 4 5 7 9 12 16 19 24  | `D7n:4`       |
+| Mark          | Meaning                                                                     | Example         |
+| ------------- | --------------------------------------------------------------------------- | --------------- |
+| `(n)`         | grace note at fret n just before                                            | `B(8)10`        |
+| `~`           | tied from the previous note on this string, not struck again                | `D6:2 D6~:2`    |
+| `h`           | hammer-on or pull-off from the previous note on this string                 | `B10:2 B9h:2`   |
+| `s`           | slid into from the previous note on this string (plays as one note gliding) | `G9:2 G11s:2`   |
+| `/`           | slides in from a few frets below (printed `/22`)                            | `B22/:2`        |
+| `>`           | slides down off the note at its end                                         | `G11>:4`        |
+| `b`           | bend up a whole step                                                        | `e19b:4`        |
+| `u`           | bend up a half step (printed `½`)                                           | `B12u:4`        |
+| `r`           | lets a bend on this string back down; not struck or printed again           | `B12r:8`        |
+| `v`           | vibrato                                                                     | `G9v:8`         |
+| `x` (as fret) | muted / dead note                                                           | `Gx:2`          |
+| `m`           | palm mute (the score joins a run into one P.M. line)                        | `D3m+A1m:2`     |
+| `l`           | let ring: sounds until its string is struck again or the marked run ends    | `D12l:2 G12l:2` |
+| `.`           | staccato (plays half length)                                                | `E1.:4`         |
+| `n`           | natural harmonic (printed `<7>` or a diamond); frets 3 4 5 7 9 12 16 19 24  | `D7n:4`         |
 
 **Chords**: space-separated names, each `name@sixteenths`: where in the bar the chord changes, `0` if
 left out. Fractions are allowed inside triplets: `"F#m7 E@6 A@14"`, `"F#m7 E@8 A@44/3"`. Read the
@@ -111,7 +112,7 @@ position from the note under the chord name's left edge.
 - **Dynamics** (_pp p mp mf f ff_, usually under the notation): the bar's `dynamics`, placed like
   chords: `"mf@2"`. Each holds until the next and sets how loud the notes play. Hairpins and _sfz_ aren't modelled.
 - **Other marks:** a fret in angle brackets (`<7>`) or a diamond notehead is a harmonic, `n`; a wavy line is `v`; an up-arrow with "full" is `b`, with "½" it's `u`, and the arrow back down is `r`; "P.M. - - -" over notes is `m` on
-  every note under the line; a dot over or under a note is `.`; "P.S." over a circled X is `ps`.
+  every note under the line; a dot over or under a note is `.`; "let ring - - -" is `l` on every note under the line; "P.S." over a circled X is `ps`.
 - **Circled fret numbers** in Guitar Pro tabs just mean a half or whole note; nothing to mark.
 - **Solo / slash bars** ("improvise", rhythm slashes, empty bars with chord names): `r:16` with the
   chord names, so the chart still shows them. Say in your report that they play as silence.
@@ -193,15 +194,15 @@ schema in `src/lib/songs.ts`; `src/songs/still-into-you.json` is a full example 
 
 ## Limits (extend the app first if a song needs these)
 
-| Needs                                                                                | Where to change                                                                                                                                                               |
-| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A time signature other than 4/4                                                      | Bars are `BAR` (16) sixteenths and beats `BEAT` (4) in `songs.ts`, and the score's `addTimeSignature("4/4")` and 4/4 voices in `score.tsx`. Add a `time` field to `SongFile`. |
-| Double-dotted notes                                                                  | `NOTE_VALUES` in `songs.ts`, which both validation and the score read.                                                                                                        |
-| Other tunings, 7 strings                                                             | `TUNING` in `src/lib/music.ts` is fixed to standard EADGBE. Add a `tuning` field to `SongFile` and use it in `noteMidi`, `songHits` and the score's grace notes.              |
-| Pre-bends, bends of 1½ steps or more                                                 | Only `b`, `u` and `r` exist. Add a mark in `parseBar`, a `Bend` phrase in `score.tsx` and the pitch movement in `songHits`/`audio.ts`.                                        |
-| Artificial or pinch harmonics, tapping, let ring, accents, hairpins, section letters | Not modelled. Leave them out and tell the user which bars had them (a section letter can go in the bar's `comment`).                                                          |
-| Gradual tempo changes                                                                | Write an accelerando or ritardando as steps in `tempos`.                                                                                                                      |
-| Tuplets other than triplet eighths                                                   | Only `4/3` is drawable.                                                                                                                                                       |
+| Needs                                                                      | Where to change                                                                                                                                                               |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A time signature other than 4/4                                            | Bars are `BAR` (16) sixteenths and beats `BEAT` (4) in `songs.ts`, and the score's `addTimeSignature("4/4")` and 4/4 voices in `score.tsx`. Add a `time` field to `SongFile`. |
+| Double-dotted notes                                                        | `NOTE_VALUES` in `songs.ts`, which both validation and the score read.                                                                                                        |
+| Other tunings, 7 strings                                                   | `TUNING` in `src/lib/music.ts` is fixed to standard EADGBE. Add a `tuning` field to `SongFile` and use it in `noteMidi`, `songHits` and the score's grace notes.              |
+| Pre-bends, bends of 1½ steps or more                                       | Only `b`, `u` and `r` exist. Add a mark in `parseBar`, a `Bend` phrase in `score.tsx` and the pitch movement in `songHits`/`audio.ts`.                                        |
+| Artificial or pinch harmonics, tapping, accents, hairpins, section letters | Not modelled. Leave them out and tell the user which bars had them (a section letter can go in the bar's `comment`).                                                          |
+| Gradual tempo changes                                                      | Write an accelerando or ritardando as steps in `tempos`.                                                                                                                      |
+| Tuplets other than triplet eighths                                         | Only `4/3` is drawable.                                                                                                                                                       |
 
 Finally, tell the user:
 

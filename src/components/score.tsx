@@ -168,7 +168,7 @@ export function Score({
   );
 }
 
-function palmMuteLine(ctx: Context, y: number) {
+function markLine(ctx: Context, y: number, label: string, style = "") {
   let run: { x0: number; x1: number } | null = null;
   return {
     extend(x0: number, x1: number) {
@@ -178,9 +178,9 @@ function palmMuteLine(ctx: Context, y: number) {
     end() {
       if (!run) return;
       ctx.save();
-      ctx.setFont("sans-serif", 10, "bold");
-      ctx.fillText("P.M.", run.x0, y);
-      for (let x = run.x0 + ctx.measureText("P.M.").width + 4; x < run.x1 - 2; x += 6) ctx.fillRect(x, y - 3, 3, 1);
+      ctx.setFont("sans-serif", 10, "bold", style);
+      ctx.fillText(label, run.x0, y);
+      for (let x = run.x0 + ctx.measureText(label).width + 4; x < run.x1 - 2; x += 6) ctx.fillRect(x, y - 3, 3, 1);
       ctx.fillRect(run.x1, y - 3, 1, 5);
       ctx.restore();
       run = null;
@@ -218,7 +218,11 @@ function drawLabels(
   ctx.restore();
 }
 
-function drawTabMarks({ ctx, bar, tab, tabNotes }: BarDrawing, palmMute: ReturnType<typeof palmMuteLine>) {
+function drawTabMarks(
+  { ctx, bar, tab, tabNotes }: BarDrawing,
+  palmMute: ReturnType<typeof markLine>,
+  letRing: ReturnType<typeof markLine>,
+) {
   bar.events.forEach((e, k) => {
     if (!e.notes.length) return;
     const x = tabNotes[k].getAbsoluteX();
@@ -246,6 +250,8 @@ function drawTabMarks({ ctx, bar, tab, tabNotes }: BarDrawing, palmMute: ReturnT
     }
     if (e.notes.some((n) => n.palmMute)) palmMute.extend(x - w / 2, x + w / 2);
     else palmMute.end();
+    if (e.notes.some((n) => n.letRing)) letRing.extend(x - w / 2, x + w / 2);
+    else letRing.end();
   });
 }
 
@@ -278,7 +284,9 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
     ctx.setFillStyle("currentColor");
     ctx.setStrokeStyle("currentColor");
     ctx.setBackgroundFillStyle("var(--background)");
-    const palmMute = palmMuteLine(ctx, palmMuteY);
+    // shortcut: both lines share one height, offset them if a song ever has both on the same notes
+    const palmMute = markLine(ctx, palmMuteY, "P.M.");
+    const letRing = markLine(ctx, palmMuteY, "let ring", "italic");
 
     bars.slice(r * perRow, (r + 1) * perRow).forEach((bar, i) => {
       const b = r * perRow + i;
@@ -426,7 +434,7 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
       const drawing: BarDrawing = { ctx, bar, stave, tab, tabNotes };
       drawLabels(drawing, startX, palmMuteY - 6, bars[b - 1]?.capo ?? 0, tempos.get(b));
       for (const draw of links) draw();
-      drawTabMarks(drawing, palmMute);
+      drawTabMarks(drawing, palmMute, letRing);
 
       bar.events.forEach((_, k) => {
         const tn = tabNotes[k];
@@ -440,6 +448,7 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
       });
     });
     palmMute.end();
+    letRing.end();
   }
   return drawn;
 }

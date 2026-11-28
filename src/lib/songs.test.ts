@@ -39,6 +39,7 @@ test("parseBar reads chords, rests, mutes, triplets and techniques", () => {
     release: false,
     vibrato: true,
     palmMute: true,
+    letRing: false,
     staccato: true,
     harmonic: true,
   });
@@ -90,6 +91,16 @@ test("songHits slides one ringing note, slides in from below, and sounds harmoni
     [57, true],
     [79, true],
     [63, undefined],
+  ]);
+});
+
+test("songHits holds let-ring notes until their string is struck again or the run ends", () => {
+  const bars = [{ chords: [], events: parseBar("D7l:4 G5l:4 D9l:4 e3:4") }];
+  expect(songHits(bars, 0, 1).map((h) => [h.midi, h.at, h.length])).toEqual([
+    [57, 0, 8],
+    [60, 4, 8],
+    [59, 8, 4],
+    [67, 12, 4],
   ]);
 });
 

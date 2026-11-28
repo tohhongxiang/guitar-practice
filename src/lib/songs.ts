@@ -1,5 +1,6 @@
 import { z } from "zod";
 import loneliness from "@/songs/guitar-loneliness-blue-planet.json";
+import matasaburo from "@/songs/matasaburo.json";
 import onBroadway from "@/songs/on-broadway.json";
 import stillIntoYou from "@/songs/still-into-you.json";
 import blackParade from "@/songs/welcome-to-the-black-parade.json";
@@ -37,6 +38,7 @@ export type SongNote = {
   release: boolean;
   vibrato: boolean;
   palmMute: boolean;
+  letRing: boolean;
   staccato: boolean;
   harmonic: boolean;
   scrape?: boolean;
@@ -69,7 +71,7 @@ const sixteenths = (s: string) => {
   return a / b;
 };
 
-const NOTE = /^([EADGBe])(?:\((\d+)\))?(\d+|x)([~hs/>burvm.n]*)$/;
+const NOTE = /^([EADGBe])(?:\((\d+)\))?(\d+|x)([~hs/>burvm.nl]*)$/;
 const techniques = (m = "") => ({
   tie: m.includes("~"),
   hammer: m.includes("h"),
@@ -81,6 +83,7 @@ const techniques = (m = "") => ({
   release: m.includes("r"),
   vibrato: m.includes("v"),
   palmMute: m.includes("m"),
+  letRing: m.includes("l"),
   staccato: m.includes("."),
   harmonic: m.includes("n"),
 });
@@ -142,12 +145,14 @@ export function songHits(bars: Bar[], from: number, sixteenth: number): Hit[] {
     (bar.dynamics ?? []).map((d) => ({ start: b * BAR + d.at, level: DYNAMICS[d.name] })),
   );
   const last: Hit[] = [];
+  const ringing: Hit[] = []; // by string
   for (const { event, start, bar } of timeline(bars)) {
     const capo = bars[bar].capo ?? 0;
     const at = (start - from) * sixteenth;
     const length = event.length * sixteenth;
     const level = dynamics.findLast((d) => d.start <= start + 1e-6)?.level;
     const loud = (hit: Hit) => (level === undefined ? hit : { ...hit, gain: (hit.gain ?? 1) * level });
+    if (!event.notes.some((n) => n.letRing)) ringing.length = 0;
     for (const n of event.notes) {
       const prev = last[n.string];
       const glide = n.slide && !prev?.muted && n.grace === undefined;
@@ -179,7 +184,10 @@ export function songHits(bars: Bar[], from: number, sixteenth: number): Hit[] {
       const h = loud(hit);
       hits.push(h);
       last[n.string] = h;
+      delete ringing[n.string];
+      if (n.letRing) ringing[n.string] = h;
     }
+    ringing.forEach((h) => (h.length = at + length - h.at));
   }
   return hits.filter((h) => h.at >= 0);
 }
@@ -370,7 +378,7 @@ export const loadSong = (json: unknown): Song =>
     return { slug, title, artist, source, url, bpm, style, key, capo, tempos, parts };
   }).parse(json);
 
-export const SONGS: Song[] = [loneliness, onBroadway, stillIntoYou, blackParade, whatYouKnow].map(loadSong);
+export const SONGS: Song[] = [loneliness, matasaburo, onBroadway, stillIntoYou, blackParade, whatYouKnow].map(loadSong);
 
 export function findSongs(query: string) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
