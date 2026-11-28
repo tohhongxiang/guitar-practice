@@ -100,7 +100,11 @@ export default function FinderPage() {
               const note = midiName(TUNING[s] + f);
               const isRoot = note === root;
               return (
-                <g key={s}>
+                // Keyed by fret too, so a moved note pops in again.
+                <g
+                  key={`${s}-${f}`}
+                  className="origin-center duration-150 ease-out [transform-box:fill-box] motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-90"
+                >
                   <circle
                     cx={cx(f)}
                     cy={y(s)}
@@ -159,7 +163,7 @@ export default function FinderPage() {
                     {names.slice(1).map((n, i) => (
                       <span key={n}>
                         {i > 0 && ", "}
-                        <span className="font-semibold text-foreground">{pretty(n)}</span>
+                        <span className="font-medium text-foreground">{pretty(n)}</span>
                       </span>
                     ))}
                   </p>
@@ -210,9 +214,9 @@ export default function FinderPage() {
 function ChordSymbol({ name }: { name: string }) {
   const [, root, rest] = name.match(/^([A-G][#b]?)(.*)$/)!;
   return (
-    <h2 className="text-6xl leading-none font-bold tracking-tight">
+    <h2 className="text-6xl leading-none font-semibold tracking-tight">
       {pretty(root)}
-      <span className="relative -top-6 ml-1 text-3xl font-semibold">{pretty(rest)}</span>
+      <span className="relative -top-6 ml-1 text-3xl font-medium">{pretty(rest)}</span>
     </h2>
   );
 }
