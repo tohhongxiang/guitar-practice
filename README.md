@@ -1,36 +1,183 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Guitar Practice
 
-## Getting Started
+Guitar Practice is a web app for guitar practice. It runs fully in the browser. It has no database, no accounts and no API of its own.
 
-First, run the development server:
+| Page                         | What you can do                                                                                            |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Chords** (`/chords`)       | Look at chord shapes with finger numbers. Filter by root, quality and extension. Click a shape to hear it. |
+| **Scales** (`/scales`)       | Select a key and a scale. See the notes and a two-octave tab. Play the scale.                              |
+| **Chord finder** (`/finder`) | Put notes on a fretboard. The app names the chord and plays it.                                            |
+| **Songs** (`/songs`)         | Search the song list. Play a song with notation and tab.                                                   |
+
+The song player has these controls:
+
+- A one-bar count-in, a metronome and a speed setting.
+- A volume setting for each guitar part.
+- A switch between the versions of a song, for example Studio and Easy. Only one version plays at a time.
+- A switch to show or hide the notation.
+- Seek: click a note in the score, or use the position slider.
+
+All pages have a light mode and a dark mode.
+
+## Run the app locally
+
+You need these tools:
+
+- [Bun](https://bun.sh) 1.3.14
+- [Node.js](https://nodejs.org) 20.9 or later
+
+1. Install the dependencies:
+
+   ```bash
+   bun install
+   ```
+
+2. Start the development server:
+
+   ```bash
+   bun run dev
+   ```
+
+3. Open <http://localhost:3000>. The app redirects to `/chords`.
+
+To run a production build:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+bun run build
+bun run start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The build downloads the Inter font from Google Fonts, so it needs a network connection.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Checks
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command             | Purpose                                     |
+| ------------------- | ------------------------------------------- |
+| `bun test`          | Run the tests.                              |
+| `bun run lint`      | Run ESLint.                                 |
+| `bun run typecheck` | Run the TypeScript compiler without output. |
+| `bun run format`    | Format the files with Biome.                |
 
-## Learn More
+A pre-commit hook formats the staged files. Then it runs the lint, type check and tests.
 
-To learn more about Next.js, take a look at the following resources:
+## Structure
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The app uses Next.js (App Router), React, TypeScript and Tailwind CSS.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```text
+src/
+  app/                 Routes: one folder for each page
+    chords/            Chord library
+    scales/            Scale practice
+    finder/            Chord finder
+    songs/             Song list
+      [slug]/          Song player, sidebar, controls, transport hook
+        [[...version]]/  The page: /songs/<slug> or /songs/<slug>/<version>
+  components/          Shared components (score, tab staff, chord diagram)
+    ui/                Basic controls (button, select, slider)
+  lib/
+    music.ts           Chords, scales, tuning, chord detection
+    songs.ts           Song format, validation, timing
+    audio.ts           Web Audio engine
+  songs/               One folder for each song
+public/samples/guitar/ Guitar note samples (MP3)
+test/                  Test setup and stubs
+.claude/skills/        The transcribe-song skill
+docs/screenshots/      Images for this README
+```
 
-## Deploy on Vercel
+Most tests are adjacent to the code that they test (`*.test.ts` and `*.test.tsx`).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Architecture
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```mermaid
+flowchart TD
+    subgraph Browser
+        pages["Chords, Scales,<br/>Chord finder pages"]
+        list["Song list and sidebar"]
+        player["Song player"]
+        transport["use-transport.ts<br/>play, pause, speed, position"]
+        score["score.tsx<br/>notation and tab"]
+
+        music["lib/music.ts"]
+        songs["lib/songs.ts"]
+        audio["lib/audio.ts"]
+    end
+
+    pages --> music
+    pages --> audio
+    list --> songs
+    player --> transport
+    player --> score
+    player --> songs
+    player -- volume --> audio
+    transport --> songs
+    transport --> audio
+    score --> songs
+    score --> music
+    songs --> music
+
+    music --> libs["chords-db, tonal"]
+    songs --> json[("src/songs/*/*.json")]
+    score --> vexflow["VexFlow"]
+    audio --> samples[("public/samples/guitar")]
+    audio --> webaudio["Web Audio API"]
+```
+
+- **Pages.** Next.js prerenders the pages at build time. All interaction runs in the browser.
+- **Music data.** Chord shapes come from `@tombatossals/chords-db`. The `tonal` library supplies the theory.
+- **Songs.** `loadVersions` merges each version file with the song's `metadata.json`. Zod checks the result, then the app expands it into parts and bars. A file with an error stops the load.
+- **Playback.** `lib/songs.ts` changes bars into timed notes. `lib/audio.ts` plays these notes with the guitar samples.
+
+### Add a song
+
+Each song is a folder. The folder name is the song's URL.
+
+```text
+src/songs/starry-night/
+  metadata.json        Title, artist and the settings that the versions share
+  studio.json          The music of one version
+  easy.json            The music of another version
+```
+
+1. Create `src/songs/<slug>/metadata.json` with `title` and `artist`. You can also put `source`, `url`, `bpm`, `style`, `key` and `capo` here.
+2. Add one JSON file for each version, for example `studio.json`. It holds `parts`, and optionally `phrases`, `tempos` and `comment`. It can also set a shared setting again to override it, but not `title` or `artist`.
+3. Import the files in `src/lib/songs.ts` and add the song to `LIBRARY`: `loadVersions("<slug>", metadata, { studio, easy })`. The first version is the default.
+4. Run `bun test`.
+
+The `SongFile` schema in [`src/lib/songs.ts`](src/lib/songs.ts) defines the format. A song needs `bpm`, `key` and `parts` after the merge.
+
+Parts and versions are different:
+
+- **Parts** are guitars that play together. All parts have the same bars.
+- **Versions** are different arrangements. Each version can have its own tempo, capo and number of bars.
+
+A song is in 4/4 unless it sets `time`, for example `"time": "6/8"`. A bar can also set `time`. The new time signature holds from that bar until another bar changes it.
+
+To transcribe a tab, sheet or video with Claude Code, use the [`transcribe-song`](.claude/skills/transcribe-song/SKILL.md) skill.
+
+## Screenshots
+
+### Chords
+
+![Chord library with root, quality and extension filters](docs/screenshots/chords.png)
+
+### Scales
+
+![A major scale with its notes and tab](docs/screenshots/scales.png)
+
+### Chord finder
+
+![Fretboard with five notes, named as D minor 7](docs/screenshots/finder.png)
+
+### Songs
+
+![Song list with a search box](docs/screenshots/songs.png)
+
+### Song player
+
+![Score and tab for Still Into You with playback controls](docs/screenshots/song-player.png)
+
+## Credits
+
+The guitar samples come from the FluidR3_GM soundfont (MIT licence). See [`public/samples/guitar/README.md`](public/samples/guitar/README.md).

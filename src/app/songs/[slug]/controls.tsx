@@ -12,12 +12,13 @@ import {
   Volume2Icon,
   VolumeXIcon,
 } from "lucide-react";
+import Link from "next/link";
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import type { Part } from "@/lib/songs";
+import type { Part, Song } from "@/lib/songs";
 import { cn } from "@/lib/utils";
 
 export const ICON_BUTTON =
@@ -29,6 +30,25 @@ const SPEED_MAX = SPEEDS[SPEEDS.length - 1];
 const SPEED_STEP = 0.05;
 
 const clampSpeed = (s: number) => Math.round(Math.min(SPEED_MAX, Math.max(SPEED_MIN, s)) * 100) / 100;
+
+/** Links between a song's versions, the first being the default; nothing for a song with only one. */
+export function VersionSwitch({ versions, current }: { versions: Song[]; current: Song }) {
+  if (versions.length < 2) return null;
+  return (
+    <nav aria-label="Versions" className="mt-3 flex flex-wrap gap-1">
+      {versions.map(({ slug, version }, i) => (
+        <Link
+          key={version}
+          href={i ? `/songs/${slug}/${version}` : `/songs/${slug}`}
+          aria-current={version === current.version ? "page" : undefined}
+          className="rounded-md px-3 py-1 text-sm capitalize transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-[current=page]:bg-muted aria-[current=page]:font-semibold"
+        >
+          {version.replaceAll("-", " ")}
+        </Link>
+      ))}
+    </nav>
+  );
+}
 
 export function Tip({ label, children }: { label: string; children: React.ReactElement }) {
   return (

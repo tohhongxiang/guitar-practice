@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type * as VexFlow from "vexflow/bravura";
 import { keyScale, pretty, TUNING, written } from "@/lib/music";
-import { type Bar, NOTE_VALUES, noteMidi, type Song, TRIPLET } from "@/lib/songs";
+import { type Bar, bendAmount, NOTE_VALUES, noteMidi, type Song, type SongNote, TRIPLET } from "@/lib/songs";
 
 type VF = typeof VexFlow;
 type Context = VexFlow.RenderContext;
@@ -19,8 +19,20 @@ type BarDrawing = {
 };
 
 const LEAD = { notation: 100, tab: 40 };
+const BEND_TEXT: Record<number, string> = { 2: "full", 1: "½", 0.5: "¼" };
+const HOLLOW: Record<string, number> = { w: 0, h: 1 };
+
+/** The notehead: a diamond for a natural or artificial harmonic, a triangle for a pinched one. */
+const head = (n: SongNote, dur: string) =>
+  n.harmonic || n.artificial ? "/h" : n.pinch ? `/t${HOLLOW[dur.replace("d", "")] ?? 2}` : "";
+
+/** The fret as the tab prints it: a natural harmonic in angle brackets, a trill's other fret after it. */
+const tabFret = (n: SongNote) =>
+  n.fret === null ? "X" : n.harmonic ? `<${n.fret}>` : n.trill !== undefined ? `${n.fret}(${n.trill})` : n.fret;
 const BAR_MIN = 240;
 const BAR_NUMBER_ROOM = 8;
+// How much further left a roll line sits than VexFlow puts it, to clear the tab numbers.
+const ROLL_ROOM = 6;
 
 let vexflow: Promise<VF> | undefined;
 const loadVexFlow = () =>
@@ -191,6 +203,7 @@ function markLine(ctx: Context, y: number, label: string, style = "") {
 function drawLabels(
   { ctx, bar, stave, tab, tabNotes }: BarDrawing,
   startX: number,
+  chordY: number,
   capoY: number,
   previousCapo: number,
   tempo: number | undefined,
@@ -203,7 +216,7 @@ function drawLabels(
   };
   ctx.save();
   ctx.setFont("sans-serif", 12, "bold");
-  for (const c of bar.chords) ctx.fillText(pretty(c.name), xAt(c.at) - 2, 14);
+  for (const c of bar.chords) ctx.fillText(pretty(c.name), xAt(c.at) - 2, chordY);
   ctx.setFont("serif", 15, "bold", "italic");
   const dynamicsY = stave ? (stave.getYForLine(4) + tab.getYForLine(0)) / 2 + 8 : tab.getYForLine(5) + 24;
   for (const d of bar.dynamics ?? []) ctx.fillText(d.name, xAt(d.at) - 4, dynamicsY);
@@ -232,12 +245,32 @@ function drawTabMarks(
       ctx.arc(x, tab.getYForLine(0) - 6, 1.8, 0, 2 * Math.PI, false);
       ctx.fill();
     }
+    if (e.notes.some((n) => n.accent)) {
+      // The notation's own accent glyph, at the notation's size, so both staves show the same mark.
+      ctx.save().setFont("Bravura", 30);
+      ctx.fillText("\uE4A0", x - ctx.measureText("\uE4A0").width / 2, tab.getYForLine(0) - 14);
+      ctx.restore();
+    }
     if (e.notes.some((n) => n.scrape)) {
       const y = tab.getYForLine(5);
       const end = (k + 1 < tabNotes.length ? tabNotes[k + 1].getAbsoluteX() : tab.getNoteEndX()) - 6;
       ctx.beginPath();
       ctx.moveTo(x + w / 2 + 3, y);
       for (let wx = x + w / 2 + 3, up = true; wx < end; wx += 3, up = !up) ctx.lineTo(wx + 3, y + (up ? -2.5 : 2.5));
+      ctx.stroke();
+    }
+    // A pick-hand tap is circled, a fret-hand tap boxed, a pinched harmonic in a triangle.
+    for (const n of e.notes.filter((n) => n.tap || n.fretTap || n.pinch)) {
+      const y = tab.getYForLine(5 - n.string);
+      ctx.beginPath();
+      if (n.tap) ctx.arc(x, y, 7, 0, 2 * Math.PI, false);
+      else if (n.fretTap) ctx.rect(x - 7, y - 7, 14, 14);
+      else
+        ctx
+          .moveTo(x, y - 10)
+          .lineTo(x + 10, y + 7)
+          .lineTo(x - 10, y + 7)
+          .closePath();
       ctx.stroke();
     }
     for (const n of e.notes.filter((n) => n.slideIn || n.slideOut)) {
@@ -255,6 +288,45 @@ function drawTabMarks(
   });
 }
 
+/** Repeat barlines on both staves; endings, signs and jumps over the top one. */
+function drawNavigation(
+  VF: VF,
+  bar: Bar,
+  before: Bar | undefined,
+  after: Bar | undefined,
+  stave: VexFlow.Stave | undefined,
+  tab: VexFlow.TabStave,
+) {
+  for (const s of [stave, tab]) {
+    if (bar.repeat === "start" || bar.repeat === "both") s?.setBegBarType(VF.BarlineType.REPEAT_BEGIN);
+    if (bar.repeat === "end" || bar.repeat === "both") s?.setEndBarType(VF.BarlineType.REPEAT_END);
+  }
+  const top = stave ?? tab;
+  // Lift them into the band render leaves above the chord names.
+  const lift = 2 - top.getYForTopText(top.getNumLines());
+  if (bar.ending) {
+    const [first, last] = [before?.ending !== bar.ending, after?.ending !== bar.ending];
+    const { BEGIN, MID, END, BEGIN_END } = VF.VoltaType;
+    top.setVoltaType(first ? (last ? BEGIN_END : BEGIN) : last ? END : MID, first ? `${bar.ending}.` : "", lift);
+  }
+  const R = VF.Repetition.type;
+  const signs = [
+    bar.segno && R.SEGNO_LEFT,
+    bar.coda && R.CODA_LEFT,
+    bar.toCoda && R.TO_CODA,
+    bar.fine && R.FINE,
+    bar.jump &&
+      {
+        "D.S. al Coda": R.DS_AL_CODA,
+        "D.S. al Fine": R.DS_AL_FINE,
+        "D.C. al Coda": R.DC_AL_CODA,
+        "D.C. al Fine": R.DC_AL_FINE,
+      }[bar.jump],
+  ];
+  for (const sign of signs)
+    if (typeof sign === "number") top.setRepetitionType(sign, sign === R.SEGNO_LEFT ? lift : lift - 14);
+}
+
 function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: boolean, width: number): Drawn[] {
   host.replaceChildren();
   const lead = notation ? LEAD.notation : LEAD.tab;
@@ -263,8 +335,10 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
   const keys = bars.map((bar) => (currentKey = bar.key ?? currentKey));
   const perRow = Math.max(1, Math.floor((width - lead) / BAR_MIN));
   const barW = (width - BAR_NUMBER_ROOM - lead - 1) / perRow;
-  const staveY = 30;
-  const tabY = notation ? 125 : 14;
+  const navigation = bars.some((b) => b.ending || b.segno || b.coda || b.toCoda || b.fine || b.jump);
+  const chordY = navigation ? 32 : 14;
+  const staveY = chordY + 16;
+  const tabY = notation ? staveY + 95 : chordY;
   const height = new VF.TabStave(0, tabY, 100).getYForLine(5) + 34;
   const drawn: Drawn[] = [];
   const held: Held[] = [];
@@ -294,16 +368,19 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
       const scale = keyScale(barKey);
       const x = BAR_NUMBER_ROOM + (i === 0 ? 0 : lead + i * barW);
       const w = i === 0 ? lead + barW : barW;
+      const time = bar.time ?? "4/4";
       const stave = notation ? new VF.Stave(x, staveY, w) : undefined;
       const tab = new VF.TabStave(x, tabY, w);
       if (i === 0) {
         stave?.addClef("treble").addKeySignature(barKey);
         tab.addClef("tab");
-        if (b === 0) stave?.addTimeSignature("4/4");
       } else if (barKey !== keys[b - 1]) {
         stave?.addKeySignature(barKey, keys[b - 1]);
       }
+      if (b === 0) stave?.addTimeSignature(time);
+      else if (time !== (bars[b - 1].time ?? "4/4")) (stave ?? tab).addTimeSignature(time);
       (stave ?? tab).setMeasure(b + 1);
+      drawNavigation(VF, bar, bars[b - 1], bars[b + 1], stave, tab);
       const startX = Math.max(stave?.getNoteStartX() ?? 0, tab.getNoteStartX());
       stave?.setNoteStartX(startX);
       tab.setNoteStartX(startX + halfHead);
@@ -311,13 +388,14 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
       const staveNotes: VexFlow.StaveNote[] = [];
       const tabNotes: (VexFlow.TabNote | VexFlow.GhostNote)[] = [];
       const links: (() => void)[] = [];
+      const rolls: [VexFlow.Stroke, number][] = [];
 
       for (const [k, e] of bar.events.entries()) {
         const dur = NOTE_VALUES[e.length];
         const notes = e.notes.map((n) => ({ n, midi: noteMidi(n, e.notes, bar.capo) })).sort((p, q) => p.midi - q.midi);
         const sn = new VF.StaveNote({
           keys: notes.length
-            ? notes.map(({ n, midi }) => written(midi, scale, n.fret === null).key + (n.harmonic ? "/h" : ""))
+            ? notes.map(({ n, midi }) => written(midi, scale, n.fret === null).key + head(n, dur))
             : ["b/4"],
           duration: notes.length ? dur : `${dur}r`,
           autoStem: true,
@@ -326,19 +404,35 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
         const played = notes.filter(({ n }) => !n.tie && !n.release);
         const tn = played.length
           ? new VF.TabNote({
-              positions: played.map(({ n }) => ({
-                str: 6 - n.string,
-                fret: n.harmonic ? `<${n.fret}>` : (n.fret ?? "X"),
-              })),
+              positions: played.map(({ n }) => ({ str: 6 - n.string, fret: tabFret(n) })),
               duration: dur,
             })
           : new VF.GhostNote(dur);
-        if (e.notes.some((n) => n.staccato)) {
+        const centre = notation && tn instanceof VF.TabNote ? sn.getGlyphWidth() / 2 - halfHead : 0;
+        if (centre) {
+          // halfHead centres tab numbers under quarter-note heads; wider heads (whole notes) need the rest.
+          // VexFlow draws tab numbers, ties and strokes from getAbsoluteX and ignores xShift, so move that.
+          const at = tn.getAbsoluteX.bind(tn);
+          tn.getAbsoluteX = () => at() + centre;
+        }
+        for (const [mark, code] of [
+          ["staccato", "a."],
+          ["accent", "a>"],
+        ] as const) {
+          if (!e.notes.some((n) => n[mark])) continue;
           const up = sn.getStemDirection() === VF.Stem.UP;
           sn.addModifier(
-            new VF.Articulation("a.").setPosition(up ? VF.ModifierPosition.BELOW : VF.ModifierPosition.ABOVE),
+            new VF.Articulation(code).setPosition(up ? VF.ModifierPosition.BELOW : VF.ModifierPosition.ABOVE),
             up ? 0 : notes.length - 1,
           );
+        }
+        if (e.notes.some((n) => n.roll)) {
+          const onStave = new VF.Stroke(VF.Stroke.Type.ROLL_DOWN);
+          const onTab = new VF.Stroke(VF.Stroke.Type.ROLL_DOWN);
+          sn.addStroke(0, onStave);
+          if (tn instanceof VF.TabNote) tn.addStroke(0, onTab);
+          // The tab sits halfHead (plus centre) right of the notes, so its line moves that much further to line up.
+          rolls.push([onStave, ROLL_ROOM - halfHead], [onTab, ROLL_ROOM + centre]);
         }
         staveNotes.push(sn);
         tabNotes.push(tn);
@@ -359,8 +453,9 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
               ti,
             );
           }
-          if (ti >= 0 && (n.bend || n.halfBend)) {
-            const up = { type: VF.Bend.UP, text: n.bend ? "full" : "½" };
+          if (ti >= 0 && bendAmount(n)) {
+            // A pre-bend's arrow goes straight up: the string is bent before it is struck.
+            const up = { type: VF.Bend.UP, text: BEND_TEXT[bendAmount(n)], ...(n.preBend && { width: 0 }) };
             // Only the next thing this string does, past any held ties, can release this bend.
             const released = bar.events
               .slice(k + 1)
@@ -370,6 +465,11 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
           }
           if (ti >= 0 && n.vibrato) tn.addModifier(new VF.Vibrato(), ti);
           if (n.scrape) tn.addModifier(new VF.Annotation("P.S."), ti);
+          if (n.trill !== undefined) sn.addModifier(new VF.Ornament("tr"), si);
+          const label = [n.artificial && `AH ${(n.fret ?? 0) + 12}`, n.pinch && "PH", n.trill !== undefined && "tr"];
+          if (ti >= 0) for (const text of label.filter(Boolean)) tn.addModifier(new VF.Annotation(String(text)), ti);
+          if (ti >= 0 && n.repick)
+            tn.addModifier(new VF.Annotation("RP").setVerticalJustification(VF.Annotation.VerticalJustify.BOTTOM), ti);
 
           const prev = held[n.string];
           if (prev && (n.tie || n.hammer || n.slide)) {
@@ -384,13 +484,13 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
               if (prev.tab && ti >= 0 && tn instanceof VF.TabNote) {
                 const t = span(prev.tab, tn, ti);
                 const up = (n.fret ?? 0) > (prev.fret ?? 0);
+                // Printed tabs show only the line on a slide, so drop the "sl." VexFlow hard-codes on it.
                 const tie = n.slide
-                  ? new VF.TabSlide(t, up ? VF.TabSlide.SLIDE_UP : VF.TabSlide.SLIDE_DOWN)
+                  ? Object.assign(new VF.TabSlide(t, up ? VF.TabSlide.SLIDE_UP : VF.TabSlide.SLIDE_DOWN), { text: "" })
                   : n.hammer
-                    ? new VF.TabTie(t, "")
+                    ? new VF.TabTie(t, up ? "H" : "P")
                     : undefined;
-                // Printed tabs show only the arc or slide line, so drop the "sl." VexFlow hard-codes on slides.
-                if (tie) Object.assign(tie, { text: "" }).setContext(ctx).draw();
+                tie?.setContext(ctx).draw();
               }
             });
           }
@@ -415,13 +515,16 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
         k += 2;
       }
 
-      const tv = new VF.Voice({ numBeats: 4, beatValue: 4 }).setMode(VF.Voice.Mode.SOFT).addTickables(tabNotes);
-      const sv = new VF.Voice({ numBeats: 4, beatValue: 4 }).setMode(VF.Voice.Mode.SOFT).addTickables(staveNotes);
-      const beams = notation ? VF.Beam.generateBeams(staveNotes) : [];
+      const [numBeats, beatValue] = time.split("/").map(Number);
+      const tv = new VF.Voice({ numBeats, beatValue }).setMode(VF.Voice.Mode.SOFT).addTickables(tabNotes);
+      const sv = new VF.Voice({ numBeats, beatValue }).setMode(VF.Voice.Mode.SOFT).addTickables(staveNotes);
+      const beams = notation ? VF.Beam.generateBeams(staveNotes, { groups: VF.Beam.getDefaultBeamGroups(time) }) : [];
       if (notation) VF.Accidental.applyAccidentals([sv], barKey);
       const formatter = new VF.Formatter();
       if (notation) formatter.joinVoices([sv]);
       formatter.joinVoices([tv]).format(notation ? [sv, tv] : [tv], tab.getNoteEndX() - startX - 14);
+      // Formatting sets each roll line's offset, so move them left only after it.
+      for (const [stroke, room] of rolls) stroke.setXShift(room - stroke.getXShift());
 
       stave?.setContext(ctx).draw();
       tab.setContext(ctx).draw();
@@ -432,7 +535,7 @@ function render(VF: VF, host: HTMLElement, song: Song, bars: Bar[], notation: bo
       }
       tv.draw(ctx, tab);
       const drawing: BarDrawing = { ctx, bar, stave, tab, tabNotes };
-      drawLabels(drawing, startX, palmMuteY - 6, bars[b - 1]?.capo ?? 0, tempos.get(b));
+      drawLabels(drawing, startX, chordY, palmMuteY - 6, bars[b - 1]?.capo ?? 0, tempos.get(b));
       for (const draw of links) draw();
       drawTabMarks(drawing, palmMute, letRing);
 

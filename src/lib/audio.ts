@@ -16,7 +16,7 @@ export type Hit = {
   length?: number;
   gain?: number;
   from?: number;
-  glides?: { at: number; midi: number }[];
+  glides?: { at: number; midi: number; step?: boolean }[];
   bend?: number;
   slideOut?: boolean;
   vibrato?: boolean;
@@ -176,6 +176,13 @@ function ringNote(ctx: AudioContext, buffer: AudioBuffer, hit: Hit, start: numbe
   }
   for (const glide of glides) {
     const arrive = start + glide.at;
+    if (glide.step) {
+      // A hammer-on or pull-off changes the ringing string's pitch at once, without a new pluck.
+      pitch = glide.midi;
+      settled = arrive;
+      pitchAt.setValueAtTime(rate(pitch, sample), arrive);
+      continue;
+    }
     pitchAt.setValueAtTime(rate(pitch, sample), Math.max(settled, arrive - Math.min(0.05, (arrive - settled) / 4)));
     pitch = glide.midi;
     settled = arrive;

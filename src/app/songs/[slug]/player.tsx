@@ -6,14 +6,15 @@ import { Score } from "@/components/score";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { setVolume } from "@/lib/audio";
-import { BAR, SONGS, tempoRange, timeline, warp } from "@/lib/songs";
-import { ICON_BUTTON, PartsMenu, SpeedMenu, Tip, VolumeControl } from "./controls";
+import { barStarts, tempoRange, timeline, versionsOf, warp } from "@/lib/songs";
+import { ICON_BUTTON, PartsMenu, SpeedMenu, Tip, VersionSwitch, VolumeControl } from "./controls";
 import { useTransport } from "./use-transport";
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-export function Player({ slug }: { slug: string }) {
-  const song = SONGS.find((s) => s.slug === slug);
+export function Player({ slug, version }: { slug: string; version?: string }) {
+  const versions = versionsOf(slug);
+  const song = version ? versions.find((s) => s.version === version) : versions[0];
   if (!song) throw new Error(`No song "${slug}"`);
   const transport = useTransport(song);
   const { pos, total, count, state, playing, speed, sixteenth, start, pause } = transport;
@@ -23,10 +24,23 @@ export function Player({ slug }: { slug: string }) {
   const [notation, setNotation] = useState(true);
   const wasPlaying = useRef(false);
 
-  const bars = song.parts[part].bars;
-  const events = useMemo(() => timeline(bars), [bars]);
-  const active = events.findLastIndex((e) => e.start <= pos);
-  const barAt = (p: number) => Math.min(bars.length, Math.floor(p / BAR) + 1);
+  const { bars, played } = song.parts[part];
+  const events = useMemo(() => timeline(played), [played]);
+  // The score draws each printed event once; a repeat plays it again.
+  const written = useMemo(() => timeline(bars), [bars]);
+  const current = events.findLast((e) => e.start <= pos)?.event;
+  const active = written.findIndex((w) => w.event === current);
+  const starts = useMemo(() => barStarts(played), [played]);
+  // The printed number of the bar playing at p.
+  const barAt = (p: number) =>
+    bars.indexOf(
+      played[
+        Math.min(
+          played.length - 1,
+          starts.findLastIndex((s) => s <= p),
+        )
+      ],
+    ) + 1;
   const changeVolume = (i: number, v: number) => setVolumes((vs) => vs.map((x, j) => (j === i ? v : x)));
 
   useEffect(() => volumes.forEach((v, i) => setVolume(v, i)), [volumes]);
@@ -36,7 +50,7 @@ export function Player({ slug }: { slug: string }) {
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <main className="min-h-0 flex-1 overflow-y-auto px-6 pt-8 pb-10 md:px-10">
         <h1 className="text-4xl font-bold tracking-tight">{song.title}</h1>
-        <p className="mt-2 mb-8 text-muted-foreground">
+        <p className="mt-2 text-muted-foreground">
           {song.artist}
           {song.source && (
             <>
@@ -58,6 +72,8 @@ export function Player({ slug }: { slug: string }) {
           )}
           {` · ${tempoRange(song)}${song.capo ? ` · Capo ${song.capo}` : ""} · ${bars.length} bars`}
         </p>
+        <VersionSwitch versions={versions} current={song} />
+        <div className="h-8" />
         <Score
           song={song}
           bars={bars}
@@ -65,8 +81,9 @@ export function Player({ slug }: { slug: string }) {
           active={active}
           follow={state === "playing"}
           onSeek={(i) => {
-            const event = events.at(i);
-            if (event) start(event.start);
+            // A repeated event plays more than once: go to the time it plays nearest to now.
+            const times = events.filter((e) => e.event === written[i]?.event).map((e) => e.start);
+            if (times.length) start(times.reduce((a, b) => (Math.abs(b - pos) < Math.abs(a - pos) ? b : a)));
           }}
         />
       </main>

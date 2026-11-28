@@ -1,0 +1,90 @@
+{
+  "url": "https://www.youtube.com/watch?v=yCreWjATJqY&t=261s",
+  "comment": "The easy version playthrough from 4:21 of the video. Same tempo and ending slowdown as the studio version, timed from the playback cursor.",
+  "tempos": [
+    { "bar": 83, "bpm": 83 },
+    { "bar": 86, "bpm": 78 },
+    { "bar": 87, "bpm": 74 },
+    { "bar": 89, "bpm": 67 },
+    { "bar": 90, "bpm": 65 }
+  ],
+  "phrases": {
+    "g": "E3:2 D0:2 G0:2 D0:2 B0:2 G0:2 D0:2 G0:2",
+    "am": "A0:2 D2:2 G2:2 D2:2 B1:2 G2:2 D2:2 G2:2",
+    "c": "A3:2 D2:2 G0:2 D2:2 B1:2 G0:2 D2:2 G0:2",
+    "d7": "D0:2 G2:2 B1:2 G2:2 e2:2 B1:2 G2:2 B1:2",
+    "em": "E0:2 D2:2 G0:2 D2:2 B0:2 G0:2 D2:2 G0:2",
+    "g-fsharp": "E3:2 D0:2 G0:2 B0:2 E2:2 D0:2 G0:2 B0:2",
+    "verse": [
+      { "chords": "G", "notes": "@g" },
+      { "chords": "G", "notes": "@g" },
+      { "chords": "Am", "notes": "@am" },
+      { "chords": "Am", "notes": "@am" },
+      { "chords": "C", "notes": "@c" },
+      { "chords": "D7", "notes": "@d7" },
+      { "chords": "G", "notes": "@g" }
+    ],
+    "bridge": [
+      { "chords": "Am", "notes": "@am" },
+      { "chords": "D7", "notes": "@d7" },
+      { "chords": "G G/F#@8", "notes": "@g-fsharp" },
+      { "chords": "Em", "notes": "@em" }
+    ],
+    "bridge-end": [
+      { "chords": "Am", "notes": "@am" },
+      { "chords": "D7", "notes": "@d7" },
+      { "chords": "Em", "notes": "e0+B0+G0+D2+A2+E0:16" },
+      { "chords": "A7", "notes": "A0:2 D2:2 G0:2 D2:2 B2:2 G0:2 D2:2 G0:2" },
+      { "chords": "Am D7@8", "notes": "A0:2 D2:2 G2:2 D2:2 D0:2 G2:2 B1:2 G2:2" }
+    ]
+  },
+  "parts": [
+    {
+      "name": "Guitar",
+      "bars": [
+        "r:8 D0:1 D2h:3 G0:1 G2h:3",
+        "@verse",
+        "@verse",
+        { "chords": "G", "notes": "@g" },
+
+        "@bridge",
+        "@bridge-end",
+        { "chords": "G", "notes": "@g" },
+        { "chords": "G", "notes": "@g" },
+
+        "@verse*2",
+
+        "@bridge",
+        "@bridge-end",
+        { "chords": "G", "notes": "@g" },
+
+        "@bridge",
+        { "chords": "Am", "notes": "e0+B1+G2+D2+A0:16" },
+        { "chords": "Cm", "notes": "B4+G5+D5+A3:16" },
+        { "chords": "G F@8", "notes": "E3:2 D0:2 G0:2 D0:2 E1:2 D3:2 G2:2 D3:2" },
+        { "chords": "E7", "notes": "E0:2 D0:2 G1:2 D0:2 B0:2 G1:2 D0:2 G1:2" },
+        { "chords": "Am", "notes": "@am" },
+        { "chords": "C", "notes": "@c" },
+        { "chords": "D7", "notes": "@d7" },
+        { "chords": "G", "notes": "@g" },
+        { "chords": "G", "notes": "@g" },
+
+        "@verse",
+        { "chords": "G", "notes": "@g" },
+        { "chords": "G", "notes": "E3:2 D0:2 G0:2 D0:2", "time": "2/4" },
+        { "chords": "Am", "notes": "@am", "time": "4/4" },
+        { "chords": "Am", "notes": "@am" },
+        { "chords": "C", "notes": "@c" },
+        { "chords": "D7", "notes": "@d7" },
+        { "chords": "G", "notes": "@g" },
+
+        "@bridge",
+        "@bridge-end",
+        { "chords": "G", "notes": "@g" },
+        { "chords": "G", "notes": "@g" },
+        { "chords": "G", "notes": "@g" },
+        { "chords": "G", "notes": "e3+B0+G0+D0+A2+E3:16" }
+      ]
+    }
+  ]
+}

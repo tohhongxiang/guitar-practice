@@ -6,19 +6,23 @@ import {
   countInFrom,
   findSongs,
   loadSong,
+  loadVersions,
   noteMidi,
+  playOrder,
   parseBar,
   parseMarks,
   SONGS,
   schedule,
   songHits,
   tempoRange,
+  timeline,
   unwarp,
+  versionsOf,
   warp,
 } from "./songs";
 
 test("parseBar reads chords, rests, mutes, triplets and techniques", () => {
-  const [chord, rest, mute, legato, scrape] = parseBar("B10+G9:2 r:2 Gx:4/3 D(9)11h~/>bvm.n:1 ps:4");
+  const [chord, rest, mute, legato, scrape] = parseBar("B10+G9:2 r:2 Gx:4/3 D(9)11h~/>bvm.naw:1 ps:4");
   expect(chord.notes.map((n) => [n.string, n.fret])).toEqual([
     [4, 10],
     [3, 9],
@@ -32,16 +36,25 @@ test("parseBar reads chords, rests, mutes, triplets and techniques", () => {
     tie: true,
     hammer: true,
     slide: false,
+    repick: false,
     slideIn: true,
     slideOut: true,
     bend: true,
     halfBend: false,
+    quarterBend: false,
+    preBend: false,
     release: false,
     vibrato: true,
     palmMute: true,
     letRing: false,
     staccato: true,
     harmonic: true,
+    artificial: false,
+    pinch: false,
+    tap: false,
+    fretTap: false,
+    accent: true,
+    roll: true,
   });
   expect(scrape.notes).toMatchObject([{ string: 0, fret: null, scrape: true }]);
   expect(() => parseBar("Q5:2")).toThrow();
@@ -71,10 +84,10 @@ test("songHits ties, slides, grace notes and starting mid-song", () => {
     { midi: 40, at: 8, length: 8, scrape: true },
   ]);
   const marked = [
-    { chords: [], events: parseBar("D7:4 D9h:12"), dynamics: [{ name: "p" as const, at: 4 }] },
+    { chords: [], events: parseBar("D7:4 D9:12"), dynamics: [{ name: "p" as const, at: 4 }] },
     { chords: [], events: parseBar("D7:16") },
   ];
-  expect(songHits(marked, 0, 1).map((h) => h.gain)).toEqual([undefined, 0.6 * 0.55, 0.55]);
+  expect(songHits(marked, 0, 1).map((h) => h.gain)).toEqual([undefined, 0.55, 0.55]);
 });
 
 test("songHits slides one ringing note, slides in from below, and sounds harmonics", () => {
@@ -176,9 +189,47 @@ test("loadSong names every bad bar", () => {
   expect(issues({ ...file(["r:16"]), bpm: "fast" })).toHaveLength(1);
 });
 
-test("every file in src/songs is loaded, named after its slug", () => {
-  const files = readdirSync(join(import.meta.dir, "../songs")).filter((f) => f.endsWith(".json"));
-  expect(files.sort()).toEqual(SONGS.map((s) => `${s.slug}.json`).sort());
+test("every file in src/songs is loaded, from the folder and file it's named after", () => {
+  const files = readdirSync(join(import.meta.dir, "../songs"), { recursive: true, encoding: "utf8" })
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => f.replaceAll("\\", "/"));
+  const loaded = SONGS.flatMap(({ slug }) =>
+    ["metadata", ...versionsOf(slug).map((s) => s.version)].map((name) => `${slug}/${name}.json`),
+  );
+  expect(files.sort()).toEqual(loaded.sort());
+});
+
+test("versions share the metadata, override it, and can't rename the song", () => {
+  const metadata = { title: "T", artist: "A", bpm: 90, key: "C" };
+  const parts = [{ name: "Gtr", bars: ["r:16"] }];
+  const versions = loadVersions("t", metadata, { studio: { parts }, easy: { parts, bpm: 60, capo: 2 } });
+  expect(versions.map((s) => [s.slug, s.version, s.title, s.bpm, s.key, s.capo])).toEqual([
+    ["t", "studio", "T", 90, "C", undefined],
+    ["t", "easy", "T", 60, "C", 2],
+  ]);
+  expect(() => loadVersions("t", metadata, { easy: { parts, title: "U" } })).toThrow("t/easy.json can't set title");
+  expect(() => loadVersions("t", { ...metadata, parts }, { studio: { parts } })).toThrow("parts");
+  expect(versionsOf("nope")).toEqual([]);
+});
+
+test("a 2/4 bar moves everything after it up, and keeps its downbeat accent", () => {
+  const song = loadSong(
+    file(["e0:16", { notes: "e0:8", time: "2/4" }, { notes: "e0:16", time: "4/4" }], { tempos: [{ bar: 3, bpm: 45 }] }),
+  );
+  expect(timeline(song.parts[0].bars).map((e) => e.start)).toEqual([0, 16, 24]);
+  expect(warp(song, 40)).toBe(24 + 16 * 2);
+  const { clicks } = schedule(song, 0, 1, false);
+  expect(clicks).toHaveLength(10);
+  expect(clicks.flatMap((c, i) => (c.accent ? [i] : []))).toEqual([0, 4, 6]);
+  expect(() => loadSong(file([{ notes: "e0:16", time: "2/4" }]))).toThrow("adds up to 16 sixteenths, not 8");
+  const uneven = {
+    ...file([]),
+    parts: [
+      { name: "A", bars: [{ notes: "r:8", time: "2/4" }] },
+      { name: "B", bars: [{ notes: "r:8", time: "4/8" }] },
+    ],
+  };
+  expect(() => loadSong(uneven)).toThrow("same time signature");
 });
 
 test("findSongs matches every word in the title or artist, ignoring case", () => {
@@ -276,4 +327,122 @@ test("a tempo change stretches the notes, clicks and clock from its bar on", () 
   expect(schedule(song, 16, 1, true).lead).toBe(32);
   expect(() => loadSong(file(["e0:16"], { tempos: [{ bar: 2, bpm: 60 }] }))).toThrow("rising bar numbers");
   expect([tempoRange(song), tempoRange(loadSong(file(["e0:16"])))]).toEqual(["60–120 bpm", "90 bpm"]);
+});
+
+test("an accent plays louder, and a roll strikes a chord's strings from low to high, ending together", () => {
+  const hits = songHits([{ chords: [], events: parseBar("A0w+e0+D2a:16") }], 0, 2);
+  expect(hits.map((h) => [h.midi, h.at, h.length, h.gain])).toEqual([
+    [45, 0, 32, undefined],
+    [64, 1, 31, undefined],
+    [52, 0.5, 31.5, 1.4],
+  ]);
+});
+
+test("a time signature holds from where it's set, and the metronome counts its beats", () => {
+  const song = loadSong(file(["e0:12", "e0:6*2", { notes: "e0:6", time: "3/8" }, "e0:2*3"], { time: "6/8" }));
+  expect(song.parts[0].bars.map((b) => b.time)).toEqual(["6/8", "6/8", "3/8", "3/8"]);
+  const { clicks } = schedule(song, 0, 1, false);
+  expect(clicks.map((c) => [c.at, c.accent])).toEqual([
+    [0, true],
+    [6, false],
+    [12, true],
+    [18, false],
+    [24, true],
+    [26, false],
+    [28, false],
+    [30, true],
+    [32, false],
+    [34, false],
+  ]);
+  expect(() => loadSong(file(["e0:16"], { time: "4/3" }))).toThrow("a time signature like 3/4 or 6/8");
+});
+
+test("hammer-ons and pull-offs change the ringing note's pitch at once, and are struck after a rest", () => {
+  const hits = (notes: string) => songHits([{ chords: [], events: parseBar(notes) }], 0, 1);
+  expect(hits("D7:4 D9h:4 D7h:8")).toEqual([
+    {
+      midi: 57,
+      at: 0,
+      length: 16,
+      glides: [
+        { at: 4, midi: 59, step: true },
+        { at: 8, midi: 57, step: true },
+      ],
+    },
+  ]);
+  expect(hits("D7.:4 D9h:4 r:8").map((h) => [h.midi, h.at, h.gain])).toEqual([
+    [57, 0, undefined],
+    [59, 4, 0.6],
+  ]);
+});
+
+test("quarter and pre-bends, repicked slides, taps, trills and artificial and pinched harmonics", () => {
+  const hits = (notes: string) => songHits([{ chords: [], events: parseBar(notes) }], 0, 1);
+  expect(hits("G7q:16")).toEqual([{ midi: 62, at: 0, length: 16, bend: 0.5 }]);
+  // A pre-bend sounds bent from the start, and its release lets it down to the fretted note.
+  expect(hits("G7p:8 G7r:8")).toEqual([{ midi: 64, at: 0, length: 16, glides: [{ at: 8, midi: 62 }] }]);
+  expect(hits("G7pu:16")[0].midi).toBe(63);
+  expect(hits("G2:8 G4S:8")).toEqual([
+    { midi: 57, at: 0, length: 8 },
+    { midi: 59, at: 8, length: 8, from: 57 },
+  ]);
+  expect(hits("B7t:8 B2h:8")).toEqual([{ midi: 66, at: 0, length: 16, glides: [{ at: 8, midi: 61, step: true }] }]);
+  expect(hits("B9T:8").map((h) => h.gain)).toEqual([0.6]);
+  expect(hits("G5:8 G9T:8")).toEqual([{ midi: 60, at: 0, length: 16, glides: [{ at: 8, midi: 64, step: true }] }]);
+  expect(hits("G5-7:2")[0].glides).toEqual([
+    { at: 0.5, midi: 62, step: true },
+    { at: 1, midi: 60, step: true },
+    { at: 1.5, midi: 62, step: true },
+  ]);
+  expect(hits("D4N:4 G5P:4").map((h) => [h.midi, h.harmonic])).toEqual([
+    [66, true],
+    [79, true],
+  ]);
+  expect(() => parseBar("G5-:4")).toThrow();
+});
+
+const bar = (extra = {}) => ({ chords: [], events: [], ...extra });
+
+test("playOrder takes repeats once, chooses endings, and follows D.S. and D.C. jumps", () => {
+  expect(playOrder([bar(), bar({ repeat: "start" }), bar({ repeat: "end" }), bar()])).toEqual([0, 1, 2, 1, 2, 3]);
+  expect(playOrder([bar({ repeat: "both" }), bar({ repeat: "end" })])).toEqual([0, 0, 1, 1]);
+  expect(playOrder([bar({ repeat: "start" }), bar({ ending: 1, repeat: "end" }), bar({ ending: 2 }), bar()])).toEqual([
+    0, 1, 0, 2, 3,
+  ]);
+  expect(
+    playOrder([bar(), bar({ ending: 1, repeat: "end" }), bar({ ending: 2, repeat: "end" }), bar({ ending: 3 })]),
+  ).toEqual([0, 1, 0, 2, 0, 3]);
+  // D.S. al Coda: back to the sign, repeats played once, then from "To Coda" to the coda.
+  expect(
+    playOrder([
+      bar(),
+      bar({ segno: true, repeat: "start" }),
+      bar({ toCoda: true, repeat: "end" }),
+      bar({ jump: "D.S. al Coda" }),
+      bar({ coda: true }),
+    ]),
+  ).toEqual([0, 1, 2, 1, 2, 3, 1, 2, 4]);
+  // D.C. al Fine: back to the start, then only the last ending, up to Fine.
+  expect(
+    playOrder([
+      bar({ repeat: "start" }),
+      bar({ ending: 1, repeat: "end" }),
+      bar({ ending: 2, fine: true }),
+      bar({ jump: "D.C. al Fine" }),
+    ]),
+  ).toEqual([0, 1, 0, 2, 3, 0, 2]);
+});
+
+test("a song plays its bars in playing order and checks its jumps", () => {
+  const song = loadSong(
+    file([
+      { notes: "e0:16", repeat: "start" },
+      { notes: "e1:16", ending: 1, repeat: "end" },
+      { notes: "e3:16", ending: 2 },
+    ]),
+  );
+  expect(song.parts[0].bars.map((b) => b.events[0].notes[0].fret)).toEqual([0, 1, 3]);
+  expect(song.parts[0].played.map((b) => b.events[0].notes[0].fret)).toEqual([0, 1, 0, 3]);
+  expect(schedule(song, 0, 1, false).hits.map((h) => h.at)).toEqual([0, 16, 32, 48]);
+  expect(() => loadSong(file([{ notes: "e0:16", jump: "D.S. al Coda" }]))).toThrow(/no bar with .*segno/);
 });

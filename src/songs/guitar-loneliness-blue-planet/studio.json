@@ -1,10 +1,4 @@
 {
-  "slug": "guitar-loneliness-blue-planet",
-  "title": "Guitar, Loneliness and Blue Planet",
-  "artist": "Kessoku Band",
-  "source": "Bocchi the Rock!",
-  "bpm": 193,
-  "key": "A",
   "phrases": {
     "riff-a": "B10+G9:2 B9h:2 G11:2 B9:2 r:2 D7:2 D9h:2 G6:2",
     "riff-b": "r:2 D7:2 r:2 D6:2 D6~:2 D6:2 D6:4",

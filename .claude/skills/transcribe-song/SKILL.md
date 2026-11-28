@@ -6,8 +6,9 @@ description: Transcribe a guitar tab or sheet (PDF, screenshot, photo, or a "tab
 
 # Transcribe a song into the Songs page
 
-A song is one JSON file in `src/songs/<slug>.json`: the song's facts and its parts, bar by bar, each bar
-written in a compact text format. `loadSong` in `src/lib/songs.ts` checks the file with zod (the
+A song is a folder `src/songs/<slug>/` holding `metadata.json` (what its versions share) and one JSON file
+per version (`studio.json`, `easy.json`): the parts, bar by bar, each bar written in a compact text format.
+`loadVersions` in `src/lib/songs.ts` merges each version over the metadata, checks the result with zod (the
 `SongFile` schema is the format's definition) and expands it; the page (`src/app/songs/[slug]/`) and
 score (`src/components/score.tsx`) draw notation and tab from it and play it. Nothing else needs
 touching for a song that fits the app's limits (see the end).
@@ -53,7 +54,8 @@ is written an octave above where it sounds, so a written C4 is C3, fret 3 on the
   `[{ "bar": 77, "bpm": 194 }]`, bar numbers counted after phrases are expanded.
 - **Key signature** at the start: count the sharps or flats → `key`, as VexFlow and tonal spell it: `"A"`, `"Bb"`, `"F#m"`.
   A major key and its relative minor draw the same; use the minor name only when the song is clearly minor.
-- **Time signature**: must be 4/4 today (see Limits).
+- **Time signature**: `"time": "6/8"` at the top of the file if the song isn't in 4/4. A change goes on the bar where it
+  happens (`"time": "2/4"`) and holds from there, so set it back (`"time": "4/4"`) on the bar after a one-bar change.
 - **Tuning**: must be standard tuning (see Limits).
 - **Capo**: "Capo 9" → `"capo": 9`; write frets as the tab prints them, counted from the capo. If the capo moves
   or comes off partway (or the tab switches to real frets), set `capo` on that bar (`0` = off); it holds from there.
@@ -64,30 +66,40 @@ is written an octave above where it sounds, so a written C4 is C3, fret 3 on the
 
 - Duration in sixteenths: `1` 16th, `2` 8th, `4` quarter, `8` half, `16` whole, `4/3` triplet 8th
   (always in groups of three); dotted: `3` dotted 8th, `6` dotted quarter, `12` dotted half. Every bar
-  must add up to exactly 16.
+  must add up to exactly 16 in 4/4; in other time signatures, 16 × the top number ÷ the bottom one (6/8: 12, 3/4: 12, 2/4: 8).
 - `*N` after the duration repeats the event: eight strummed eighths are `B10+Gx+D7:2*8`.
 - `r:2` is a rest, `ps:8` a pick scrape (drawn as an X on the low E with a wavy line). Several notes
   struck together are joined with `+`: `B10+G9:2`.
 - A note is: string letter (`E A D G B e`, low to high; case matters for E/e), an optional grace fret in
   brackets, the fret or `x` for a muted string, then technique marks:
 
-| Mark          | Meaning                                                                     | Example         |
-| ------------- | --------------------------------------------------------------------------- | --------------- |
-| `(n)`         | grace note at fret n just before                                            | `B(8)10`        |
-| `~`           | tied from the previous note on this string, not struck again                | `D6:2 D6~:2`    |
-| `h`           | hammer-on or pull-off from the previous note on this string                 | `B10:2 B9h:2`   |
-| `s`           | slid into from the previous note on this string (plays as one note gliding) | `G9:2 G11s:2`   |
-| `/`           | slides in from a few frets below (printed `/22`)                            | `B22/:2`        |
-| `>`           | slides down off the note at its end                                         | `G11>:4`        |
-| `b`           | bend up a whole step                                                        | `e19b:4`        |
-| `u`           | bend up a half step (printed `½`)                                           | `B12u:4`        |
-| `r`           | lets a bend on this string back down; not struck or printed again           | `B12r:8`        |
-| `v`           | vibrato                                                                     | `G9v:8`         |
-| `x` (as fret) | muted / dead note                                                           | `Gx:2`          |
-| `m`           | palm mute (the score joins a run into one P.M. line)                        | `D3m+A1m:2`     |
-| `l`           | let ring: sounds until its string is struck again or the marked run ends    | `D12l:2 G12l:2` |
-| `.`           | staccato (plays half length)                                                | `E1.:4`         |
-| `n`           | natural harmonic (printed `<7>` or a diamond); frets 3 4 5 7 9 12 16 19 24  | `D7n:4`         |
+| Mark                  | Meaning                                                                                     | Example         |
+| --------------------- | ------------------------------------------------------------------------------------------- | --------------- |
+| `(n)`                 | grace note at fret n just before                                                            | `B(8)10`        |
+| `~`                   | tied from the previous note on this string, not struck again                                | `D6:2 D6~:2`    |
+| `h`                   | hammer-on or pull-off from the previous note on this string                                 | `B10:2 B9h:2`   |
+| `s`                   | slid into from the previous note on this string (plays as one note gliding)                 | `G9:2 G11s:2`   |
+| `/`                   | slides in from a few frets below (printed `/22`)                                            | `B22/:2`        |
+| `>`                   | slides down off the note at its end                                                         | `G11>:4`        |
+| `b`                   | bend up a whole step                                                                        | `e19b:4`        |
+| `u`                   | bend up a half step (printed `½`)                                                           | `B12u:4`        |
+| `r`                   | lets a bend on this string back down; not struck or printed again                           | `B12r:8`        |
+| `v`                   | vibrato                                                                                     | `G9v:8`         |
+| `x` (as fret)         | muted / dead note                                                                           | `Gx:2`          |
+| `m`                   | palm mute (the score joins a run into one P.M. line)                                        | `D3m+A1m:2`     |
+| `l`                   | let ring: sounds until its string is struck again or the marked run ends                    | `D12l:2 G12l:2` |
+| `.`                   | staccato (plays half length)                                                                | `E1.:4`         |
+| `a`                   | accent (printed `>`): plays louder                                                          | `G2a:4`         |
+| `w`                   | rolled chord (a wavy line before it): on any note, rolls the whole chord                    | `G2+D2w:4`      |
+| `n`                   | natural harmonic (printed `<7>` or a diamond); frets 3 4 5 7 9 12 16 19 24                  | `D7n:4`         |
+| `S`                   | slide like `s`, but the second note is struck again (printed `RP`)                          | `G2:4 G4S:4`    |
+| `q`                   | bend up a quarter step (printed `¼`)                                                        | `A7q:4`         |
+| `p`                   | pre-bend (printed `PB`): bent before it is struck; a whole step, or `pu` half, `pq` quarter | `G7p:8 G7r:8`   |
+| `N`                   | artificial harmonic (printed `AH 16` over fret 4): sounds 12 frets up                       | `D4N:4`         |
+| `P`                   | pinched harmonic (printed `PH`, or a fret in a triangle)                                    | `G5P:4`         |
+| `t`                   | pick-hand tap (a circled fret)                                                              | `B7t:2 B2h:2`   |
+| `T`                   | fret-hand tap (a fret in a square): plays like a hammer-on                                  | `B9T:2 B5h:2`   |
+| `-n` (after the fret) | trill to fret n (printed `tr~~~` and `(5-7)`)                                               | `G5-7:16`       |
 
 **Chords**: space-separated names, each `name@sixteenths`: where in the bar the chord changes, `0` if
 left out. Fractions are allowed inside triplets: `"F#m7 E@6 A@14"`, `"F#m7 E@8 A@44/3"`. Read the
@@ -112,31 +124,45 @@ position from the note under the chord name's left edge.
 - **Dynamics** (_pp p mp mf f ff_, usually under the notation): the bar's `dynamics`, placed like
   chords: `"mf@2"`. Each holds until the next and sets how loud the notes play. Hairpins and _sfz_ aren't modelled.
 - **Other marks:** a fret in angle brackets (`<7>`) or a diamond notehead is a harmonic, `n`; a wavy line is `v`; an up-arrow with "full" is `b`, with "½" it's `u`, and the arrow back down is `r`; "P.M. - - -" over notes is `m` on
-  every note under the line; a dot over or under a note is `.`; "let ring - - -" is `l` on every note under the line; "P.S." over a circled X is `ps`.
-- **Circled fret numbers** in Guitar Pro tabs just mean a half or whole note; nothing to mark.
+  every note under the line; a dot over or under a note is `.`; a `>` over or under a note is `a` (on every note of a chord); a wavy line with an arrow before a chord is `w`; "let ring - - -" is `l` on every note under the line; "P.S." over a circled X is `ps`.
+- **Circled fret numbers** in Guitar Pro tabs just mean a half or whole note; nothing to mark. Check the
+  book's notation legend first: if it defines a circled fret as a pick-hand tap, it is `t`.
 - **Solo / slash bars** ("improvise", rhythm slashes, empty bars with chord names): `r:16` with the
   chord names, so the chart still shows them. Say in your report that they play as silence.
-- **Repeats and endings:** the app has no repeats, so write everything out in playing order (phrases
-  keep that short, below): repeat signs, first/second endings, D.S./D.C., and one- or two-bar repeat
-  signs (a slash with two dots; a "2" above it repeats the previous two bars).
+- **Repeats, endings and jumps:** write the bars as printed and mark them on the bar objects (section 4).
+  The app draws the signs and plays the bars in playing order. One- or two-bar repeat signs (a slash
+  with two dots; a "2" above it repeats the previous two bars) aren't modelled: write those bars out.
 - **Pickup bars:** a pickup (anacrusis) bar must still total 16, so pad its start with rests.
 - **Uncertain bars:** keep going, write your best reading, and list those bars for the user at the end.
 
-## 4. Write the song file
+## 4. Write the song folder
 
-Create `src/songs/<slug>.json`; the file name must be the slug. The format is the `SongFile` zod
-schema in `src/lib/songs.ts`; `src/songs/still-into-you.json` is a full example with two parts.
+Create `src/songs/<slug>/` (kebab-case; the folder name is the URL). **Never overwrite an existing folder
+or file**: if the name is taken by another song, add the artist. Another arrangement of a song that's already
+there (an easy version) is a new file in its folder, not a new folder; parts are for guitars that play together,
+versions never do.
+
+`metadata.json` holds `title` and `artist` (only here), plus whichever of `source`, `url`, `bpm`, `style`,
+`key` and `capo` the versions share:
 
 ```json
 {
-  "slug": "kebab-case-title",
   "title": "Song Title",
   "artist": "Artist",
   "source": "Some Guitar Book",
   "url": "https://example.com/some-guitar-book",
   "bpm": 120,
   "style": "Soul",
-  "key": "E",
+  "key": "E"
+}
+```
+
+Each version file (`studio.json` for the original; the file name is the label shown and the URL's end) holds
+the music, and may set any of the shared fields again to override them. `src/songs/still-into-you/studio.json`
+is a full example with two parts.
+
+```json
+{
   "comment": "Verse riff twice, then the chorus.",
   "phrases": {
     "riff-a": "B10+G9:2 B9h:2 G11:2 B9:2 r:2 D7:2 D9h:2 G6:2",
@@ -157,9 +183,26 @@ schema in `src/lib/songs.ts`; `src/songs/still-into-you.json` is a full example 
 ```
 
 - `source` (where the transcription came from: a book, a video; shown after the artist), `url` (a
-  link to it), `style` and `comment` (notes for whoever edits the file) are optional; the rest are required.
+  link to it), `style`, `capo`, `tempos` and `comment` (notes for whoever edits the file) are optional.
+  `title`, `artist`, `bpm`, `key` and `parts` are required. `tempos` and `phrases` go in version files.
 - A **bar** is a string of notes, or an object with `notes` plus `chords`, a `key` change (it holds
-  from that bar on), a `capo` change (the same), `dynamics` and a `comment`. Leave `chords` out for a bar with no chord name.
+  from that bar on), a `capo` change (the same), a `time` change (the same), `dynamics` and a `comment`. Leave `chords` out for a bar with no chord name.
+- **Repeats, endings and jumps** go on bar objects too:
+
+  | Field                    | Printed as                                                              | Plays                                                                      |
+  | ------------------------ | ----------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+  | `"repeat": "start"`      | `\|:` at the bar's start                                                |                                                                            |
+  | `"repeat": "end"`        | `:\|` at the bar's end                                                  | back to the last `start` (or the song's start), once                       |
+  | `"repeat": "both"`       | `\|:` and `:\|` on one bar                                              | the bar twice                                                              |
+  | `"ending": 1`            | a `1.` bracket; mark every bar under it                                 | only on that pass through the repeat                                       |
+  | `"segno": true`          | 𝄋                                                                       | where a D.S. jumps back to                                                 |
+  | `"toCoda": true`         | To ⊕                                                                    | after a jump, from the end of this bar to the `coda` bar                   |
+  | `"coda": true`           | ⊕ Coda                                                                  |                                                                            |
+  | `"fine": true`           | Fine                                                                    | after a jump, the song ends with this bar                                  |
+  | `"jump": "D.S. al Coda"` | D.S. al Coda; also `"D.S. al Fine"`, `"D.C. al Coda"`, `"D.C. al Fine"` | at the end of this bar, back to the segno (D.S.) or the start (D.C.), once |
+
+  After a jump, repeats play once and only the last ending plays. Bar numbers (in errors and in
+  `tempos`) count the bars as printed. A tempo change takes effect where its bar first plays.
 - **Phrases** are named, reusable bars: a string (one bar's notes) or a list of bars (which may use
   other phrases). Use one wherever a bar or passage recurs instead of copying it. In a bar list,
   `"@name"` puts the phrase there and `"@name*4"` four times over; a bar object's `notes` may be
@@ -167,7 +210,8 @@ schema in `src/lib/songs.ts`; `src/songs/still-into-you.json` is a full example 
 - **Parts:** a song with several guitars gets one entry per part (`"name": "Guitar 1"`), all with the
   same number of bars (pad a silent stretch with `"r:16"`). The page shows one part's tab at a time
   and plays every part, each at its own volume.
-- **Register it:** import the file in `src/lib/songs.ts` and add it to the list `SONGS` is loaded from.
+- **Register it:** import the files in `src/lib/songs.ts` and add the song to `LIBRARY` with
+  `loadVersions("<slug>", metadata, { studio, easy })`; the first version listed is the default.
   A test fails if a file in `src/songs` isn't registered.
 
 ## 5. Check it
@@ -194,15 +238,15 @@ schema in `src/lib/songs.ts`; `src/songs/still-into-you.json` is a full example 
 
 ## Limits (extend the app first if a song needs these)
 
-| Needs                                                                      | Where to change                                                                                                                                                               |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A time signature other than 4/4                                            | Bars are `BAR` (16) sixteenths and beats `BEAT` (4) in `songs.ts`, and the score's `addTimeSignature("4/4")` and 4/4 voices in `score.tsx`. Add a `time` field to `SongFile`. |
-| Double-dotted notes                                                        | `NOTE_VALUES` in `songs.ts`, which both validation and the score read.                                                                                                        |
-| Other tunings, 7 strings                                                   | `TUNING` in `src/lib/music.ts` is fixed to standard EADGBE. Add a `tuning` field to `SongFile` and use it in `noteMidi`, `songHits` and the score's grace notes.              |
-| Pre-bends, bends of 1½ steps or more                                       | Only `b`, `u` and `r` exist. Add a mark in `parseBar`, a `Bend` phrase in `score.tsx` and the pitch movement in `songHits`/`audio.ts`.                                        |
-| Artificial or pinch harmonics, tapping, accents, hairpins, section letters | Not modelled. Leave them out and tell the user which bars had them (a section letter can go in the bar's `comment`).                                                          |
-| Gradual tempo changes                                                      | Write an accelerando or ritardando as steps in `tempos`.                                                                                                                      |
-| Tuplets other than triplet eighths                                         | Only `4/3` is drawable.                                                                                                                                                       |
+| Needs                                                               | Where to change                                                                                                                                                  |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Double-dotted notes                                                 | `NOTE_VALUES` in `songs.ts`, which both validation and the score read.                                                                                           |
+| Other tunings, 7 strings                                            | `TUNING` in `src/lib/music.ts` is fixed to standard EADGBE. Add a `tuning` field to `SongFile` and use it in `noteMidi`, `songHits` and the score's grace notes. |
+| Bends of 1½ steps or more                                           | Only `b`, `u`, `q` and `r` exist. Add an amount to `bendAmount` in `songs.ts` and its text to `BEND_TEXT` in `score.tsx`.                                        |
+| Repeats played more than twice ("x3"), one- or two-bar repeat signs | Not modelled. Write the extra bars out (phrases keep that short).                                                                                                |
+| Hairpins, section letters                                           | Not modelled. Leave them out and tell the user which bars had them (a section letter can go in the bar's `comment`).                                             |
+| Gradual tempo changes                                               | Write an accelerando or ritardando as steps in `tempos`.                                                                                                         |
+| Tuplets other than triplet eighths                                  | Only `4/3` is drawable.                                                                                                                                          |
 
 Finally, tell the user:
 

@@ -1,11 +1,4 @@
 {
-  "slug": "still-into-you",
-  "title": "Still Into You",
-  "artist": "Paramore",
-  "source": "Aileron Guitar cover",
-  "url": "https://www.youtube.com/watch?v=DD3ZJ-xFSPs",
-  "bpm": 136,
-  "key": "F",
   "comment": "Two guitars on the same 115 bars. Guitar 1 plays the intro arpeggio and the chords; guitar 2 a palm-muted riff, the same chords higher up, and chops in the bridge.",
   "phrases": {
     "rest": "r:16",

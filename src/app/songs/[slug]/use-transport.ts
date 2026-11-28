@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { audioTime, playHits, stopAll } from "@/lib/audio";
 import {
-  BAR,
   BEAT,
+  barStarts,
   countInFrom,
   type Song,
   schedule,
@@ -27,7 +27,7 @@ export function useTransport(song: Song) {
   const [count, setCount] = useState<number | null>(null);
   const [state, setState] = useState<TransportState>("paused");
   const clock = useRef<Clock | null>(null);
-  const total = song.parts[0].bars.length * BAR;
+  const total = barStarts(song.parts[0].played).at(-1) ?? 0;
   const playing = state !== "paused";
 
   const now = () => (clock.current ? Math.max(clock.current.from, positionAt(song, clock.current)) : pos);

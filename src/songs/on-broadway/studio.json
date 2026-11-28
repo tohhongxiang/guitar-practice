@@ -1,11 +1,4 @@
 {
-  "slug": "on-broadway",
-  "title": "On Broadway",
-  "artist": "George Benson",
-  "source": "Rockschool Guitar Grade 3",
-  "bpm": 120,
-  "style": "Soul",
-  "key": "F",
   "comment": "One melody phrase climbing a whole step at a time: F major, then G major, then A major chords.",
   "phrases": {
     "intro-1": "B6.+G5.+D7.:2 r:2 r:2 B4.+G3.+D5.:2 r:8",
