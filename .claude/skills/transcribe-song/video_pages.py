@@ -13,10 +13,46 @@ Grab one frame first (with --frame <seconds>) to find each strip's pixel rows. W
   <name>_<NNN>.png   one image per page, in order; consecutive pages overlap by a bar or two
   S_<name>_<NN>.png  three consecutive pages stacked, for reading in fewer images
 Each page is the lightest pixel over all its frames, which drops the moving playhead highlight.
+`--selftest` (no video needed) checks the page-turn detection.
 """
 import argparse
+import sys
 import cv2
 import numpy as np
+
+def turned(before, after):
+    """True when the ink differs between two frames of a strip (both BGR)."""
+    # Red channel: a yellow highlight barely changes it, and grey bar numbers still show.
+    a, b = before[..., 2].astype(int), after[..., 2].astype(int)
+    # Two thresholds, so a faint barline that the highlight nudges across one level doesn't count.
+    changed = ((a < 180) & (b >= 210)) | ((b < 180) & (a >= 210))
+    # shortcut: a playhead is a column dark over 70% of the strip; if a video's is shorter (a page per
+    # sample comes out), crop the strip tighter or lower this.
+    head = ((a < 180).mean(axis=0) > 0.7) | ((b < 180).mean(axis=0) > 0.7)
+    changed[:, np.convolve(head, np.ones(9), "same") > 0] = False
+    # A repeated passage can differ only in its bar numbers, a few small digits. Compression noise can
+    # change more pixels than that, but as thin specks, so count only digit-shaped blobs.
+    w, h, area = cv2.connectedComponentsWithStats(changed.astype(np.uint8))[2][1:, 2:].T
+    return area[(w >= 3) & (h >= 5) & (area >= 10)].sum() > 30
+
+def selftest():
+    def page(number, playhead=None, highlight=False):
+        img = np.full((258, 600, 3), 245, np.uint8)
+        img[60:180:24] = 200  # staff lines
+        cv2.putText(img, number, (80, 38), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (130, 130, 130), 1, cv2.LINE_AA)
+        if highlight: img[20:240, 60:300, 0] = 180
+        if playhead is not None: img[20:255, playhead:playhead + 4] = (255, 60, 60)
+        return img
+    assert not turned(page("37", playhead=100), page("37", playhead=400, highlight=True))
+    assert turned(page("37"), page("41")), "only the bar number differs"
+    assert turned(page("37"), page("")), "ink that disappears is a turn too"
+    specks = page("37")
+    specks[200:250:5, 50:550:25] = 100  # 200 changed pixels, none shaped like a digit
+    assert not turned(page("37"), specks)
+    print("selftest ok")
+
+if "--selftest" in sys.argv:
+    selftest(); raise SystemExit
 
 ap = argparse.ArgumentParser()
 ap.add_argument("video"); ap.add_argument("out")
@@ -29,7 +65,6 @@ if a.frame is not None:
     cv2.imwrite(f"{a.out}/frame.png", cap.read()[1]); raise SystemExit
 strips = {k: tuple(map(int, v.split(":"))) for k, v in (s.split("=") for s in a.strip)}
 assert strips, "give at least one --strip"
-ink = lambda img: cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) < 120  # dark ink only, not the highlight
 last, stack, pages = {k: None for k in strips}, {k: [] for k in strips}, {k: [] for k in strips}
 
 def flush(k):
@@ -43,9 +78,10 @@ for i in range(n):  # read straight through: seeking re-decodes from the last ke
     ok, f = cap.retrieve()
     if not ok: break
     for k, (y0, y1) in strips.items():
-        s = f[y0:y1]; m = ink(s)
-        if last[k] is None or (m ^ last[k]).mean() > 0.01:  # the ink changed: a new page
-            flush(k); last[k] = m
+        s = f[y0:y1]
+        if last[k] is None or turned(last[k], s):
+            flush(k)
+        last[k] = s  # compare neighbouring samples: against the page's first one, compression drift adds up
         stack[k].append(s)
 for k in strips:
     flush(k)
