@@ -1,0 +1,113 @@
+{
+  "comment": "The video's tab has no notation, only stems under the tab, and no bar numbers. The order of passages comes from the video's playhead. Pick strokes (d, U) are as the video prints them.",
+  "phrases": {
+    "pm-riff": [
+      { "chords": "Gm Eb@14", "notes": "E3md+A5m:2*7 A6md+D8m:2" },
+      { "chords": "F@14", "notes": "A6md+D8m:2*7 E1md+A3m:2" },
+      { "chords": "Bb@14", "notes": "E1md+A3m:2*7 E6md+A8m:2" },
+      { "chords": "F/A@8", "notes": "E6md+A8m:2*4 E5md+A8m:2*4" }
+    ],
+    "melody-a-start": [{ "chords": "Gm Eb@14", "notes": "A10:4 D12:2 B11:4 G10:4 A6:2" }, "A6~:4 D8:2 B8:4 G7:6"],
+    "melody-a": [
+      "@melody-a-start",
+      { "chords": "F Bb@14", "notes": "A8:4 D10:2 B10:4 G10:4 D8:2" },
+      { "chords": "F/A@8", "notes": "D8~:2 G10:2 B11:4 D7:2 G10:2 B10:4" }
+    ],
+    "melody-a-end": [
+      "@melody-a-start",
+      { "chords": "F", "notes": "A8:4 D10:2 B10:4 G10:4 A8d+D10+G10+B10:2" },
+      "A8~+D10~+G10~+B10~:16"
+    ],
+    "f-break": [{ "chords": "F", "notes": "E1d+A3:2*8" }, "E1d+A3:2*4 r:8"],
+
+    "strum-2": [
+      { "chords": "F@14", "notes": "A6~+D8~:2 A6U+D8:2 A6d+D8:2 A6U+D8:2 A6d+D8:2 A6U+D8:2 A6d+D8:2 E1U+A3:2" }
+    ],
+    "strum-3": [
+      { "chords": "Bb@14", "notes": "E1~+A3~:2 E1U+A3:2 E1d+A3:2 E1U+A3:2 E1d+A3:2 E1U+A3:2 E1d+A3:2 E6U+A8:2" }
+    ],
+    "strum-a": [
+      { "chords": "Gm Eb@14", "notes": "E3d+A5:4 E3d+A5:2 E3U+A5:2 E3d+A5:2 E3U+A5:2 E3d+A5:2 A6U+D8:2" },
+      "@strum-2",
+      "@strum-3",
+      { "chords": "F/A@8 Gm@14", "notes": "E6~+A8~:2 E6U+A8:2 E6d+A8:2 E6U+A8:2 E5d+A8:2 E5U+A8:2 E5d+A8:2 E3U+A5:2" }
+    ],
+    "strum-b-start": [
+      { "chords": "Eb@14", "notes": "E3~+A5~:2 E3U+A5:2 E3d+A5:2 E3U+A5:2 E3d+A5:2 E3U+A5:2 E3d+A5:2 A6U+D8:2" },
+      "@strum-2",
+      "@strum-3"
+    ],
+    "strum-b": [
+      "@strum-b-start",
+      { "chords": "F/A@8 Gm@14", "notes": "E6~+A8~:2 E6U+A8:2 E6d+A8:2 E6U+A8:2 E5d+A8:2 E5U+A8:2 E5d+A8:2 E3U+A5:2" }
+    ],
+    "strum-c": [
+      "@strum-b-start",
+      { "chords": "F/A@8 Gm@14", "notes": "E6~+A8~:2 E6U+A8:2 E6d+A8:2 E6U+A8:2 E5d+A8:2 E5U+A8:2 E5d+A8:2 G15:2" }
+    ],
+    "strum-section": ["@strum-a", "@strum-b", "@strum-a", "@strum-c"],
+
+    "melody-b": [
+      { "chords": "Eb@14", "notes": "G15~:2 D15:2 G15:2 G17:2 B15:2 G17:2 G15:2 G15:2" },
+      { "chords": "F@14", "notes": "G15~:2 D15:2 B18:2 G15:2 B16:2 G15:2 B15:2 G15:2" },
+      { "chords": "Bb@14", "notes": "G15~:2 D15:2 G15:2 G17:2 B15:2 G17:2 G15:2 B18:2" },
+      { "chords": "F/A@8 Gm@14", "notes": "B18~:2 e18:2 B18:2 B15:2 B16:2 B15:2 G17:2 G15:2" }
+    ],
+    "rest-end": [
+      { "chords": "Eb", "notes": "r:16" },
+      { "chords": "F", "notes": "r:16" },
+      { "chords": "Bb F/A@8", "notes": "r:16" }
+    ],
+
+    "octave-start": [
+      { "chords": "Gm Eb@14", "notes": "A10md+D12m:2*7 A6md+D8m:2" },
+      { "chords": "F@14", "notes": "A6md+D8m:2*7 A8md+D10m:2" },
+      { "chords": "Bb@14", "notes": "A8md+D10m:2*7 A13md+D15m:2" }
+    ],
+
+    "chug-1": "E3~+A5~:2 E3md+A5m:2 E3d+A5:2 E3md+A5m:2 E3md+A5m:2 E3d+A5:2 E3md+A5m:2 A6d+D8:2",
+    "chug-2": "A6~+D8~:2 A6md+D8m:2 A6d+D8:2 A6md+D8m:2 A6md+D8m:2 A6d+D8:2 A6md+D8m:2 E1d+A3:2",
+    "chug-3": "E1~+A3~:2 E1md+A3m:2 E1d+A3:2 E1md+A3m:2 E1md+A3m:2 E1d+A3:2 E1md+A3m:2 E6U+A8:2",
+    "chug-start": [
+      { "chords": "Eb@14", "notes": "@chug-1" },
+      { "chords": "F@14", "notes": "@chug-2" },
+      { "chords": "Bb@14", "notes": "@chug-3" }
+    ],
+    "chug": [
+      "@chug-start",
+      { "chords": "F/A@6 Gm@14", "notes": "E6~+A8~:2 E6U+A8:2 E6d+A8:2 E5U+A8:4 E5U+A8:2 E5d+A8:2 E3U+A5:2" }
+    ],
+    "chug-end": [
+      "@chug-start",
+      { "chords": "F/A@6", "notes": "E6~+A8~:2 E6U+A8:2 E6d+A8:2 E5U+A8:4 E5U+A8:2 E5d+A8:2 E5U+A8:2" }
+    ]
+  },
+  "parts": [
+    {
+      "name": "Guitar",
+      "bars": [
+        "@pm-riff*4",
+        "@melody-a",
+        "@melody-a-end",
+        "@f-break",
+        "@strum-section",
+        "@melody-b*4",
+        "G15~:8 r:8",
+        "@rest-end",
+        { "chords": "Gm", "notes": "r:16" },
+        "@rest-end",
+        "@octave-start",
+        { "chords": "F/A@8 Gm@14", "notes": "A13md+D15m:2*4 A12md+D15m:2*3 A10md+D12m:2" },
+        "@octave-start",
+        { "chords": "F/A@8 Gm@14", "notes": "A13md+D15m:2*4 A12md+D15m:2*3 E3+A5:2" },
+        "@chug*3",
+        "@chug-end",
+        "@melody-a",
+        "@melody-a-end",
+        "@f-break",
+        "@strum-section",
+        "@melody-b*5"
+      ]
+    }
+  ]
+}

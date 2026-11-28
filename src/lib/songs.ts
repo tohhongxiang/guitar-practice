@@ -1,4 +1,6 @@
 import { z } from "zod";
+import asuNoYozora from "@/songs/asu-no-yozora-shoukaihan/studio.json";
+import asuNoYozoraInfo from "@/songs/asu-no-yozora-shoukaihan/metadata.json";
 import loneliness from "@/songs/guitar-loneliness-blue-planet/studio.json";
 import lonelinessInfo from "@/songs/guitar-loneliness-blue-planet/metadata.json";
 import constellation from "@/songs/if-i-could-be-a-constellation/studio.json";
@@ -631,6 +633,7 @@ export function loadVersions(slug: string, metadata: unknown, versions: Record<s
 }
 
 const LIBRARY = [
+  loadVersions("asu-no-yozora-shoukaihan", asuNoYozoraInfo, { studio: asuNoYozora }),
   loadVersions("guitar-loneliness-blue-planet", lonelinessInfo, { studio: loneliness }),
   loadVersions("if-i-could-be-a-constellation", constellationInfo, { studio: constellation }),
   loadVersions("matasaburo", matasaburoInfo, { studio: matasaburo }),
