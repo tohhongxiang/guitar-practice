@@ -1,10 +1,11 @@
-import { SongSidebar } from "./sidebar";
+import { ViewTransition } from "react";
 
+// This layout mounts again for each song, so only the song animates.
+// The song list at the side is in the layout above, and stays as it is from song to song.
 export default function SongLayout({ children }: LayoutProps<"/songs/[slug]">) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-      <SongSidebar />
+    <ViewTransition enter="page" exit="page" default="none">
       {children}
-    </div>
+    </ViewTransition>
   );
 }

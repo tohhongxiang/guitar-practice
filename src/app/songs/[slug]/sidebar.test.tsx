@@ -10,7 +10,7 @@ test("highlights the open song and filters the list by search", () => {
   expect(screen.getByRole("link", { name: "Still Into You" }).getAttribute("aria-current")).toBeNull();
 
   fireEvent.change(screen.getByRole("searchbox", { name: "Search songs" }), { target: { value: "benson" } });
-  expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual(["Songs", "On Broadway"]);
+  expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual(["On Broadway", "Songs"]);
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzz" } });
   expect(screen.getByText("No songs match.")).toBeTruthy();
 });
