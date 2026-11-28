@@ -1,0 +1,168 @@
+import guitar from "@tombatossals/chords-db/lib/guitar.json";
+import { Interval, Key, Midi, Note, Scale, Chord as TonalChord } from "tonal";
+
+export type Position = {
+  frets: number[];
+  fingers: number[];
+  barres: number[];
+  baseFret: number;
+};
+
+export type Root = { key: string; label: string };
+
+export const ROOTS: Root[] = [
+  { key: "A", label: "A" },
+  { key: "Bb", label: "A#/Bb" },
+  { key: "B", label: "B" },
+  { key: "C", label: "C" },
+  { key: "C#", label: "C#/Db" },
+  { key: "D", label: "D" },
+  { key: "Eb", label: "D#/Eb" },
+  { key: "E", label: "E" },
+  { key: "F", label: "F" },
+  { key: "F#", label: "F#/Gb" },
+  { key: "G", label: "G" },
+  { key: "Ab", label: "G#/Ab" },
+];
+
+export const QUALITIES = ["Major", "Minor", "Dominant", "Diminished", "Augmented", "Suspended", "Minor-major"] as const;
+export type Quality = (typeof QUALITIES)[number];
+
+const PREFIXES: [string, Quality][] = [
+  ["mmaj", "Minor-major"],
+  ["maj", "Major"],
+  ["dim", "Diminished"],
+  ["aug", "Augmented"],
+  ["m", "Minor"],
+];
+
+export function classify(suffix: string): { quality: Quality; extension: string } {
+  if (suffix === "major") return { quality: "Major", extension: "triad" };
+  if (suffix === "minor") return { quality: "Minor", extension: "triad" };
+  if (suffix.includes("sus")) return { quality: "Suspended", extension: suffix };
+  for (const [p, quality] of PREFIXES)
+    if (suffix.startsWith(p)) return { quality, extension: suffix.slice(p.length) || "triad" };
+  const major = suffix.startsWith("6") || suffix.startsWith("add") || suffix.startsWith("/");
+  return { quality: major ? "Major" : "Dominant", extension: suffix };
+}
+
+export const pretty = (s: string) => s.replace(/#/g, "♯").replace(/(?<=[A-Gm0-9/])b/g, "♭");
+
+export const suffixLabel = (suffix: string) => (suffix === "major" ? "" : suffix === "minor" ? "m" : suffix);
+
+export type Chord = {
+  key: string;
+  suffix: string;
+  name: string;
+  quality: Quality;
+  extension: string;
+  positions: Position[];
+};
+
+const rootOrder = (key: string) => ROOTS.findIndex((r) => r.key === key);
+
+export const CHORDS: Chord[] = Object.values(guitar.chords)
+  .flat()
+  .map((c) => ({
+    key: c.key,
+    suffix: c.suffix,
+    name: c.key + suffixLabel(c.suffix),
+    ...classify(c.suffix),
+    positions: c.positions,
+  }))
+  .sort((a, b) => rootOrder(a.key) - rootOrder(b.key) || QUALITIES.indexOf(a.quality) - QUALITIES.indexOf(b.quality));
+
+export const TUNING = [40, 45, 50, 55, 59, 64];
+export const STRING_NAMES = ["E", "A", "D", "G", "B", "e"];
+
+export type Frets = (number | null)[];
+
+export const fretsMidi = (frets: Frets) => frets.flatMap((f, s) => (f === null ? [] : [TUNING[s] + f]));
+
+export const positionMidi = ({ frets, baseFret }: Position) =>
+  fretsMidi(frets.map((f) => (f < 0 ? null : f > 0 ? f + baseFret - 1 : 0)));
+
+export const midiName = (midi: number) => Midi.midiToNoteName(midi, { sharps: true, pitchClass: true });
+
+export function detectChords(frets: Frets) {
+  const notes = [...new Set(fretsMidi(frets).map(midiName))];
+  // tonal writes C major as "CM"
+  return TonalChord.detect(notes).map((n) => n.replace(/^([A-G][#b]?)M(\/|$)/, "$1$2"));
+}
+
+export type ScaleShape = { name: string; tonal: string; steps: number[] };
+
+const scale = (name: string, tonal: string): ScaleShape => ({
+  name,
+  tonal,
+  steps: Scale.get(`C ${tonal}`).intervals.map(Interval.semitones),
+});
+
+export const SCALE_GROUPS = [
+  {
+    name: "Major and minor",
+    scales: [
+      scale("Major (Ionian)", "major"),
+      scale("Natural minor (Aeolian)", "aeolian"),
+      scale("Harmonic minor", "harmonic minor"),
+      scale("Melodic minor", "melodic minor"),
+    ],
+  },
+  {
+    name: "Pentatonic and blues",
+    scales: [
+      scale("Major pentatonic", "major pentatonic"),
+      scale("Minor pentatonic", "minor pentatonic"),
+      scale("Blues", "blues"),
+      scale("Major blues", "major blues"),
+    ],
+  },
+  {
+    name: "Modes",
+    scales: [
+      scale("Dorian", "dorian"),
+      scale("Phrygian", "phrygian"),
+      scale("Lydian", "lydian"),
+      scale("Mixolydian", "mixolydian"),
+      scale("Locrian", "locrian"),
+    ],
+  },
+];
+
+export const noteNames = (root: string, { tonal }: ScaleShape) => Scale.get(`${root} ${tonal}`).notes.map(pretty);
+
+export type TabNote = { string: number; fret: number; root: boolean };
+
+export function scaleTab(root: string, { steps }: ScaleShape): TabNote[] {
+  const rootFret = (Note.chroma(root) - Note.chroma("E") + 12) % 12;
+  const start = Math.max(0, rootFret - 1);
+  const inScale = (pitch: number) => steps.includes((pitch - rootFret + 120) % 12);
+  const up: TabNote[] = [];
+  let last = rootFret - 1;
+  for (let s = 0; s < TUNING.length; s++)
+    for (let fret = start; fret <= start + 4; fret++) {
+      const pitch = TUNING[s] - TUNING[0] + fret;
+      if (pitch > last && pitch <= rootFret + 24 && inScale(pitch)) {
+        up.push({ string: s, fret, root: (pitch - rootFret) % 12 === 0 });
+        last = pitch;
+      }
+    }
+  return [...up, ...up.slice(0, -1).reverse()];
+}
+
+export const keyScale = (key: string) =>
+  key.endsWith("m") ? Key.minorKey(key.slice(0, -1)).natural.scale : Key.majorKey(key).scale;
+
+export function written(midi: number, scale: readonly string[], muted = false) {
+  const m = midi + 12;
+  const pc =
+    scale.find((n) => Note.chroma(n) === m % 12) ??
+    Midi.midiToNoteName(m, { sharps: !scale.some((n) => n.endsWith("b")), pitchClass: true });
+  const inKey = scale.find((n) => n[0] === pc[0]) ?? pc;
+  const octave = Math.floor((m - Note.get(pc).alt) / 12) - 1;
+  const name = muted ? inKey : pc;
+  return {
+    key: `${name.toLowerCase()}/${octave}${muted ? "/x2" : ""}`,
+    accidental: name.slice(1) === inKey.slice(1) ? undefined : name.slice(1) || "n",
+  };
+}

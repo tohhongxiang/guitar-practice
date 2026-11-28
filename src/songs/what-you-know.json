@@ -1,0 +1,138 @@
+{
+  "slug": "what-you-know",
+  "title": "What You Know",
+  "artist": "Two Door Cinema Club",
+  "source": "YouTube guitar cover with tabs",
+  "url": "https://www.youtube.com/watch?v=ZdDI0BHT_zw",
+  "bpm": 139,
+  "key": "A",
+  "capo": 9,
+  "comment": "Capo 9 for the intro (bars 2-9), frets counted from it as in the video. The video's player keeps the capo on until about bar 18, but its tab writes everything from bar 10 on in real frets, so the capo comes off at bar 10 here to keep every number the same as the video's.",
+  "phrases": {
+    "strum-a-fm": "e0+B1+G0+D2+A0:3 e0+B1+G0+D2+A0:1 r:2 e0+B1+G0+D2+A0:1*2 e0+B1+G0+D2+A0:3 e0+B1+G0+D2+A0:1 r:2 e0+B1+G0+D2+A0:1*2",
+    "strum-b-fm-es": "e0+B1+G0+D2+A0:3 e0+B1+G0+D2+A0:1 r:2 e0+B1+G0+D2+A0:1*2 e0+B1+G0+D2+A0:2 r:2 e0+B1+G0+D0+A2:2 r:2",
+    "strum-b-fm": "e0+B1+G0+D2+A0:3 e0+B1+G0+D2+A0:1 r:2 e0+B1+G0+D2+A0:1*2 e0+B1+G0+D2+A0:2 r:2 e0+B1+G0+D2+A0:2 r:2",
+    "strum-a-a": "e0+B1+G0+D2+A3:3 e0+B1+G0+D2+A3:1 r:2 e0+B1+G0+D2+A3:1*2 e0+B1+G0+D2+A3:3 e0+B1+G0+D2+A3:1 r:2 e0+B1+G0+D2+A3:1*2",
+    "strum-b-a": "e0+B1+G0+D2+A3:3 e0+B1+G0+D2+A3:1 r:2 e0+B1+G0+D2+A3:1*2 e0+B1+G0+D2+A3:2 r:2 e0+B1+G0+D2+A3:2 r:2",
+    "strum-a-dm": "e0+B1+G2+D3+A0:3 e0+B1+G2+D3+A0:1 r:2 e0+B1+G2+D3+A0:1*2 e0+B1+G2+D3+A0:3 e0+B1+G2+D3+A0:1 r:2 e0+B1+G2+D3+A0:1*2",
+    "strum-b-dm": "e0+B1+G2+D3+A0:3 e0+B1+G2+D3+A0:1 r:2 e0+B1+G2+D3+A0:1*2 e0+B1+G2+D3+A0:2 r:2 e0+B1+G2+D3+A0:2 r:2",
+
+    "l1": "r:2 G18:2 B17:2 B19:2 B17:3 G18:1 r:2 G18:2",
+    "l2": "r:2 G18:2 B17:2 B19:2 B17:3 G16:1 r:2 G18:2",
+    "l3": "r:2 G18:2 B17:2 B19:2 B17:3 G16:1 r:2 G14:2",
+    "hi": "B22/:2 r:1 B21:1 r:2 B21:2 B22:2 r:2 B21:2 G18:2",
+    "hi-end": "B22/:2 r:1 B21:1 r:2 B21:2 B22:2 r:2 B21:2 B21~>:2",
+    "lead7": [{ "chords": "F#m7", "notes": "@l1" }, "@lead6"],
+    "lead6": [
+      { "chords": "Esus4/G#@12", "notes": "@l2" },
+      { "chords": "A", "notes": "@l1" },
+      "@hi",
+      { "chords": "DM7", "notes": "@l1" },
+      "@l3",
+      { "chords": "F#m7", "notes": "@l1" }
+    ],
+
+    "mute-7-19": "ex+B7+Gx+Dx:2 ex+Bx+Gx+Dx:2 ex+B7+Gx+Dx:2 B7~:2 ex+B19s+Gx+Dx:2 ex+Bx+Gx+Dx:2 ex+B19+Gx+Dx:2*2",
+    "mute-17": "ex+Bx+Gx+Dx:2 ex+B17+Gx+Dx:2 ex+Bx+Gx+Dx:2 ex+B17+Gx+Dx:2*4 B17~>:2",
+    "mute-7": "ex+B7+Gx+Dx:2 ex+Bx+Gx+Dx:2 ex+B7+Gx+Dx:2 ex+Bx+Gx+Dx:2 ex+B7+Gx+Dx:2 ex+Bx+Gx+Dx:2 ex+B7+Gx+Dx:2*2",
+    "mute-7-end": "ex+Bx+Gx+Dx:2 ex+B7+Gx+Dx:2 ex+Bx+Gx+Dx:2 ex+B7+Gx+Dx:2*4 B7~>:2",
+    "muted": [
+      { "chords": "F#m7", "notes": "@mute-7-19" },
+      "@mute-17",
+      { "chords": "E", "notes": "@mute-7-19" },
+      "@mute-17",
+      { "chords": "C#m7", "notes": "@mute-7-19" },
+      "@mute-17",
+      { "chords": "DM7", "notes": "@mute-7" },
+      "@mute-7-end"
+    ],
+
+    "fm7-hold": [{ "chords": "F#m7", "notes": "e9+B10+G9+D11+A9:16" }, "e9~+B10~+G9~+D11~+A9~:16"],
+
+    "harm": "D4:2 D4:1 D4:1 D4~:1 D0:1 D4:2 D4:2 D4:1 D4:1 D4~:1 D0:1 D4:2",
+    "harm-fc": [
+      { "chords": "F#m7", "notes": "@harm" },
+      { "chords": "C#m7", "notes": "D4:2 D4:1 D4:1 D4~:1 D0:1 D4:2 D7n:4 A7n:4" }
+    ],
+
+    "b0": "G18:1 G18:1 G18:2 B17:2 B19:2 B17:2 Bx:1 G18:1 Gx:1 Gx:1 G18:2",
+    "ba": "Gx:2 G18:1 G18:1 B17:2 B19:2 B17:2 Bx:1 G18:1 Gx:1 Gx:1 G18:2",
+    "bb": "Gx:2 G18:1 G18:1 B17:2 B19:2 B17:2 Bx:1 G16:1 Gx:1 Gx:1 G18:2",
+    "bc": "Gx:2 G18:1 G18:1 B17:2 B19:2 B17:2 Bx:1 G16:1 Gx:1 Gx:1 G14:2",
+    "hx": "B22/:2 B22~:1 B21:1 Bx:1 Bx:1 B21:2 B22:2 B21:1 B21:1 B21:2 G18:2"
+  },
+  "parts": [
+    {
+      "name": "Guitar",
+      "bars": [
+        "r:16",
+
+        { "chords": "F#m7", "notes": "@strum-a-fm" },
+        { "chords": "Esus4/G#@12", "notes": "@strum-b-fm-es" },
+        { "chords": "A", "notes": "@strum-a-a" },
+        "@strum-b-a",
+        { "chords": "DM7/F#", "notes": "@strum-a-dm" },
+        "@strum-b-dm",
+        { "chords": "F#m7", "notes": "@strum-a-fm" },
+        "@strum-b-fm",
+
+        { "chords": "F#m7", "notes": "@l1", "capo": 0, "comment": "the video's tab is in real frets from here" },
+        "@lead6",
+        "@hi-end",
+
+        "@fm7-hold",
+        { "chords": "E", "notes": "B9+G9+D9+A7:16" },
+        "B9~+G9~+D9~+A7~:16",
+        { "chords": "C#m7", "notes": "B9+G9+D9+A11+E9:16" },
+        "B9~+G9~+D9~+A11~+E9~:16",
+        { "chords": "DM7", "notes": "e9+B10+G11+D11+Ax+E10:16" },
+        "e9~+B10~+G11~+D11~+E10~:12 Bx:2*2",
+
+        "@muted",
+
+        "@lead7",
+        "@hi",
+        "@lead7",
+        "@hi-end",
+
+        "@fm7-hold",
+        { "chords": "E", "notes": "B9+G9+D9+A7:16" },
+        "B9~+G9~+D9~+A7~:8 B7:4 G9:4",
+        { "chords": "C#m7", "notes": "G6v:16" },
+        "G6~:16",
+        { "chords": "DM7", "notes": "G6:4 G6~:2 G4:2 G4:4 G4~:2 G2:2" },
+        "G2:4 G2~:2 D4:2 D4:4 Bx:2*2",
+
+        "@muted",
+
+        "@lead7",
+        "@hi",
+        "@lead7",
+        "@hi-end",
+
+        { "chords": "N.C.", "notes": "B14v:16" },
+        { "notes": "D4:2 D4:1 D4:1 D4~:1 D7n:1 D7n:2 D4:2 D4:1 D4:1 D4~:1 D7n:1 D7n:2" },
+        "@harm-fc*4",
+
+        { "chords": "F#m7", "notes": "@b0" },
+        { "chords": "Esus4/G#@12", "notes": "@bb" },
+        { "chords": "A", "notes": "@ba" },
+        "@hx",
+        { "chords": "DM7", "notes": "@ba" },
+        "@bc",
+        { "chords": "F#m7", "notes": "@ba" },
+        "@hx",
+        "@ba",
+        { "chords": "Esus4/G#@12", "notes": "@bb" },
+        { "chords": "A", "notes": "@ba" },
+        "@hx",
+        { "chords": "DM7", "notes": "@ba" },
+        "@bc",
+        { "chords": "F#m7", "notes": "@ba" },
+        { "chords": "C#m7@12", "notes": "B22/:2 r:1 B21:1 r:2 B21:2 B22:2 r:2 B21:4" },
+        "B21~:16",
+        "B21~:16"
+      ]
+    }
+  ]
+}

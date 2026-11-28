@@ -1,0 +1,404 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type * as VexFlow from "vexflow/bravura";
+import { keyScale, pretty, TUNING, written } from "@/lib/music";
+import { type Bar, NOTE_VALUES, noteMidi, type Song, TRIPLET } from "@/lib/songs";
+
+type VF = typeof VexFlow;
+type Context = VexFlow.RenderContext;
+type Drawn = { els: SVGElement[]; x: number; row: HTMLElement };
+type Anchor<N> = { note: N; index: number; row: HTMLElement };
+type Held = { stave?: Anchor<VexFlow.StaveNote>; tab?: Anchor<VexFlow.TabNote>; fret: number | null };
+type BarDrawing = {
+  ctx: Context;
+  bar: Bar;
+  stave?: VexFlow.Stave;
+  tab: VexFlow.TabStave;
+  tabNotes: (VexFlow.TabNote | VexFlow.GhostNote)[];
+};
+
+const LEAD = { notation: 100, tab: 40 };
+const BAR_MIN = 240;
+const BAR_NUMBER_ROOM = 8;
+
+let vexflow: Promise<VF> | undefined;
+const loadVexFlow = () =>
+  (vexflow ??= (async () => {
+    const VF = await import("vexflow/bravura");
+    Object.assign(VF.MetricsDefaults.TabNote.text, { fontSize: 10.5, fontWeight: "bold" });
+    VF.Metrics.clear();
+    // VexFlow draws a dead note's "X" fret as a double sharp; use the X notehead the notation shows instead.
+    const toElement = VF.TabNote.tabToElement;
+    VF.TabNote.tabToElement = (fret: string) => {
+      const el = toElement(fret);
+      if (fret === "X") el.setText("\uE0A9");
+      return el;
+    };
+    await document.fonts.load("30px Bravura");
+    return VF;
+  })());
+
+function inView(el: HTMLElement) {
+  let p = el.parentElement;
+  while (p && !/auto|scroll/.test(getComputedStyle(p).overflowY)) p = p.parentElement;
+  const view = (p ?? document.documentElement).getBoundingClientRect();
+  const r = el.getBoundingClientRect();
+  return r.top >= view.top && r.bottom <= view.bottom;
+}
+
+export function Score({
+  song,
+  bars,
+  notation,
+  active,
+  follow,
+  onSeek,
+}: {
+  song: Song;
+  bars: Bar[];
+  notation: boolean;
+  active: number;
+  follow: boolean;
+  onSeek: (index: number) => void;
+}) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const host = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLDivElement>(null);
+  const drawn = useRef<Drawn[]>([]);
+  const followed = useRef<HTMLElement>(null);
+  const [width, setWidth] = useState(0);
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    if (!wrap.current) return;
+    const ro = new ResizeObserver(([e]) => setWidth(Math.floor(e.contentRect.width)));
+    ro.observe(wrap.current);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const target = host.current;
+    if (!width || !target) return;
+    let cancelled = false;
+    loadVexFlow().then((VF) => {
+      if (cancelled) return;
+      drawn.current = render(VF, target, song.key, bars, notation, width);
+      setVersion((v) => v + 1);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [song, bars, notation, width]);
+
+  useEffect(() => {
+    const playhead = head.current;
+    if (!host.current || !playhead) return;
+    for (const el of host.current.querySelectorAll(".vf-active")) el.classList.remove("vf-active");
+    const d = drawn.current[active];
+    if (!d) {
+      playhead.hidden = true;
+      return;
+    }
+    for (const el of d.els) el.classList.add("vf-active");
+    Object.assign(playhead.style, {
+      left: `${d.x - 11}px`,
+      top: `${d.row.offsetTop}px`,
+      height: `${d.row.offsetHeight}px`,
+    });
+    playhead.hidden = false;
+    if (follow ? d.row !== followed.current : !inView(d.row))
+      d.row.scrollIntoView({ block: "start", behavior: "smooth" });
+    followed.current = follow ? d.row : null;
+  }, [active, version, follow]);
+
+  const seek = (e: React.MouseEvent) => {
+    if (!(e.target instanceof Element)) return;
+    const row = e.target.closest<HTMLElement>("[data-row]");
+    if (!row) return;
+    const x = e.clientX - row.getBoundingClientRect().left;
+    let best = -1;
+    drawn.current.forEach((d, i) => {
+      if (d.row === row && (best < 0 || Math.abs(d.x - x) < Math.abs(drawn.current[best].x - x))) best = i;
+    });
+    if (best >= 0) onSeek(best);
+  };
+
+  return (
+    <div ref={wrap} className="relative">
+      <p className="mb-1 ml-10 font-serif">
+        ♩ = {song.bpm}
+        {song.style && <i className="ml-2">{song.style}</i>}
+      </p>
+      <div ref={head} hidden className="pointer-events-none absolute w-[22px] rounded-md bg-primary/15" />
+      {/* VexFlow owns these children; it hard-codes black stems, so recolour them for dark mode. */}
+      <div
+        ref={host}
+        onClick={seek}
+        className="cursor-pointer [&_.vf-active_text]:fill-primary [&_.vf-stave]:opacity-50 [&_[fill=black]]:fill-current [&_[stroke=black]]:stroke-current"
+      />
+    </div>
+  );
+}
+
+function palmMuteLine(ctx: Context, y: number) {
+  let run: { x0: number; x1: number } | null = null;
+  return {
+    extend(x0: number, x1: number) {
+      run ??= { x0, x1 };
+      run.x1 = x1;
+    },
+    end() {
+      if (!run) return;
+      ctx.save();
+      ctx.setFont("sans-serif", 10, "bold");
+      ctx.fillText("P.M.", run.x0, y);
+      for (let x = run.x0 + ctx.measureText("P.M.").width + 4; x < run.x1 - 2; x += 6) ctx.fillRect(x, y - 3, 3, 1);
+      ctx.fillRect(run.x1, y - 3, 1, 5);
+      ctx.restore();
+      run = null;
+    },
+  };
+}
+
+function drawLabels(
+  { ctx, bar, stave, tab, tabNotes }: BarDrawing,
+  startX: number,
+  capoY: number,
+  previousCapo: number,
+) {
+  const xAt = (t: number) => {
+    const k = bar.events.findLastIndex((e) => e.at <= t + 1e-6);
+    const x0 = tabNotes[k].getAbsoluteX();
+    const x1 = k + 1 < tabNotes.length ? tabNotes[k + 1].getAbsoluteX() : tab.getNoteEndX();
+    return x0 + ((t - bar.events[k].at) / bar.events[k].length) * (x1 - x0);
+  };
+  ctx.save();
+  ctx.setFont("sans-serif", 12, "bold");
+  for (const c of bar.chords) ctx.fillText(pretty(c.name), xAt(c.at) - 2, 14);
+  ctx.setFont("serif", 15, "bold", "italic");
+  const dynamicsY = stave ? (stave.getYForLine(4) + tab.getYForLine(0)) / 2 + 8 : tab.getYForLine(5) + 24;
+  for (const d of bar.dynamics ?? []) ctx.fillText(d.name, xAt(d.at) - 4, dynamicsY);
+  const capo = bar.capo ?? 0;
+  if (capo !== previousCapo) {
+    ctx.setFont("sans-serif", 11, "normal", "italic");
+    ctx.fillText(capo ? `Capo ${capo}` : "No capo", startX, capoY);
+  }
+  ctx.restore();
+}
+
+function drawTabMarks({ ctx, bar, tab, tabNotes }: BarDrawing, palmMute: ReturnType<typeof palmMuteLine>) {
+  bar.events.forEach((e, k) => {
+    if (!e.notes.length) return;
+    const x = tabNotes[k].getAbsoluteX();
+    const w = tabNotes[k].getWidth();
+    if (e.notes.some((n) => n.staccato)) {
+      ctx.beginPath();
+      ctx.arc(x, tab.getYForLine(0) - 6, 1.8, 0, 2 * Math.PI, false);
+      ctx.fill();
+    }
+    if (e.notes.some((n) => n.scrape)) {
+      const y = tab.getYForLine(5);
+      const end = (k + 1 < tabNotes.length ? tabNotes[k + 1].getAbsoluteX() : tab.getNoteEndX()) - 6;
+      ctx.beginPath();
+      ctx.moveTo(x + w / 2 + 3, y);
+      for (let wx = x + w / 2 + 3, up = true; wx < end; wx += 3, up = !up) ctx.lineTo(wx + 3, y + (up ? -2.5 : 2.5));
+      ctx.stroke();
+    }
+    for (const n of e.notes.filter((n) => n.slideIn || n.slideOut)) {
+      const y = tab.getYForLine(5 - n.string);
+      ctx.save().setLineWidth(1.75).beginPath();
+      if (n.slideIn) ctx.moveTo(x - w / 2 - 15, y + 5).lineTo(x - w / 2 - 3, y - 5);
+      if (n.slideOut) ctx.moveTo(x + w / 2 + 3, y - 5).lineTo(x + w / 2 + 15, y + 5);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (e.notes.some((n) => n.palmMute)) palmMute.extend(x - w / 2, x + w / 2);
+    else palmMute.end();
+  });
+}
+
+function render(VF: VF, host: HTMLElement, key: string, bars: Bar[], notation: boolean, width: number): Drawn[] {
+  host.replaceChildren();
+  const lead = notation ? LEAD.notation : LEAD.tab;
+  let currentKey = key;
+  const keys = bars.map((bar) => (currentKey = bar.key ?? currentKey));
+  const perRow = Math.max(1, Math.floor((width - lead) / BAR_MIN));
+  const barW = (width - BAR_NUMBER_ROOM - lead - 1) / perRow;
+  const staveY = 30;
+  const tabY = notation ? 125 : 14;
+  const height = new VF.TabStave(0, tabY, 100).getYForLine(5) + 34;
+  const drawn: Drawn[] = [];
+  const held: Held[] = [];
+  const palmMuteY = new VF.TabStave(0, tabY, 100).getYForLine(0) - 7;
+  // Tab numbers are centred on a note's x, noteheads start there: move the tab half a head right to line them up.
+  const halfHead = notation ? new VF.StaveNote({ keys: ["b/4"], duration: "q" }).getGlyphWidth() / 2 : 0;
+
+  for (let r = 0; r * perRow < bars.length; r++) {
+    const row = document.createElement("div");
+    row.dataset.row = "";
+    row.style.scrollMarginTop = "12px";
+    host.append(row);
+    const renderer = new VF.Renderer(row, VF.Renderer.Backends.SVG);
+    renderer.resize(width, height);
+    const ctx = renderer.getContext();
+    ctx.setFillStyle("currentColor");
+    ctx.setStrokeStyle("currentColor");
+    ctx.setBackgroundFillStyle("var(--background)");
+    const palmMute = palmMuteLine(ctx, palmMuteY);
+
+    bars.slice(r * perRow, (r + 1) * perRow).forEach((bar, i) => {
+      const b = r * perRow + i;
+      const barKey = keys[b];
+      const scale = keyScale(barKey);
+      const x = BAR_NUMBER_ROOM + (i === 0 ? 0 : lead + i * barW);
+      const w = i === 0 ? lead + barW : barW;
+      const stave = notation ? new VF.Stave(x, staveY, w) : undefined;
+      const tab = new VF.TabStave(x, tabY, w);
+      if (i === 0) {
+        stave?.addClef("treble").addKeySignature(barKey);
+        tab.addClef("tab");
+        if (b === 0) stave?.addTimeSignature("4/4");
+      } else if (barKey !== keys[b - 1]) {
+        stave?.addKeySignature(barKey, keys[b - 1]);
+      }
+      (stave ?? tab).setMeasure(b + 1);
+      const startX = Math.max(stave?.getNoteStartX() ?? 0, tab.getNoteStartX());
+      stave?.setNoteStartX(startX);
+      tab.setNoteStartX(startX + halfHead);
+
+      const staveNotes: VexFlow.StaveNote[] = [];
+      const tabNotes: (VexFlow.TabNote | VexFlow.GhostNote)[] = [];
+      const links: (() => void)[] = [];
+
+      for (const e of bar.events) {
+        const dur = NOTE_VALUES[e.length];
+        const notes = e.notes.map((n) => ({ n, midi: noteMidi(n, e.notes, bar.capo) })).sort((p, q) => p.midi - q.midi);
+        const sn = new VF.StaveNote({
+          keys: notes.length
+            ? notes.map(({ n, midi }) => written(midi, scale, n.fret === null).key + (n.harmonic ? "/h" : ""))
+            : ["b/4"],
+          duration: notes.length ? dur : `${dur}r`,
+          autoStem: true,
+        });
+        if (dur.endsWith("d")) VF.Dot.buildAndAttach([sn], { all: true });
+        const played = notes.filter(({ n }) => !n.tie);
+        const tn = played.length
+          ? new VF.TabNote({
+              positions: played.map(({ n }) => ({
+                str: 6 - n.string,
+                fret: n.harmonic ? `<${n.fret}>` : (n.fret ?? "X"),
+              })),
+              duration: dur,
+            })
+          : new VF.GhostNote(dur);
+        if (e.notes.some((n) => n.staccato)) {
+          const up = sn.getStemDirection() === VF.Stem.UP;
+          sn.addModifier(
+            new VF.Articulation("a.").setPosition(up ? VF.ModifierPosition.BELOW : VF.ModifierPosition.ABOVE),
+            up ? 0 : notes.length - 1,
+          );
+        }
+        staveNotes.push(sn);
+        tabNotes.push(tn);
+
+        notes.forEach(({ n }, si) => {
+          const ti = played.findIndex((p) => p.n === n);
+          if (n.grace !== undefined) {
+            const grace = written(TUNING[n.string] + (bar.capo ?? 0) + n.grace, scale);
+            sn.addModifier(
+              new VF.GraceNoteGroup([new VF.GraceNote({ keys: [grace.key], duration: "8", slash: true })], true),
+              si,
+            );
+            tn.addModifier(
+              new VF.GraceNoteGroup(
+                [new VF.GraceTabNote({ positions: [{ str: 6 - n.string, fret: n.grace }], duration: "8" })],
+                true,
+              ),
+              ti,
+            );
+          }
+          if (ti >= 0 && n.bend) tn.addModifier(new VF.Bend([{ type: VF.Bend.UP, text: "full" }]), ti);
+          if (ti >= 0 && n.vibrato) tn.addModifier(new VF.Vibrato(), ti);
+          if (n.scrape) tn.addModifier(new VF.Annotation("P.S."), ti);
+
+          const prev = held[n.string];
+          if (prev && (n.tie || n.hammer || n.slide)) {
+            links.push(() => {
+              const span = <N extends VexFlow.Note>(from: Anchor<N>, lastNote: VexFlow.Note, lastIndex: number) => ({
+                firstNote: from.row === row ? from.note : null,
+                lastNote,
+                firstIndexes: [from.index],
+                lastIndexes: [lastIndex],
+              });
+              if (prev.stave) new VF.StaveTie(span(prev.stave, sn, si)).setContext(ctx).draw();
+              if (prev.tab && ti >= 0 && tn instanceof VF.TabNote) {
+                const t = span(prev.tab, tn, ti);
+                const up = (n.fret ?? 0) > (prev.fret ?? 0);
+                const tie = n.slide
+                  ? new VF.TabSlide(t, up ? VF.TabSlide.SLIDE_UP : VF.TabSlide.SLIDE_DOWN)
+                  : n.hammer
+                    ? new VF.TabTie(t, "")
+                    : undefined;
+                // Printed tabs show only the arc or slide line, so drop the "sl." VexFlow hard-codes on slides.
+                if (tie) Object.assign(tie, { text: "" }).setContext(ctx).draw();
+              }
+            });
+          }
+          const stavePart = notation ? { note: sn, index: si, row } : undefined;
+          held[n.string] =
+            n.tie && prev
+              ? { ...prev, stave: stavePart }
+              : {
+                  stave: stavePart,
+                  tab: tn instanceof VF.TabNote ? { note: tn, index: ti, row } : undefined,
+                  fret: n.fret,
+                };
+        });
+      }
+
+      const triplets: VexFlow.Tuplet[] = [];
+      for (let k = 0; k < bar.events.length; k++) {
+        if (bar.events[k].length !== TRIPLET) continue;
+        triplets.push(new VF.Tuplet(staveNotes.slice(k, k + 3)));
+        // Built only for its side effect: it sets the tab notes' triplet timing.
+        new VF.Tuplet(tabNotes.slice(k, k + 3));
+        k += 2;
+      }
+
+      const tv = new VF.Voice({ numBeats: 4, beatValue: 4 }).setMode(VF.Voice.Mode.SOFT).addTickables(tabNotes);
+      const sv = new VF.Voice({ numBeats: 4, beatValue: 4 }).setMode(VF.Voice.Mode.SOFT).addTickables(staveNotes);
+      const beams = notation ? VF.Beam.generateBeams(staveNotes) : [];
+      if (notation) VF.Accidental.applyAccidentals([sv], barKey);
+      const formatter = new VF.Formatter();
+      if (notation) formatter.joinVoices([sv]);
+      formatter.joinVoices([tv]).format(notation ? [sv, tv] : [tv], tab.getNoteEndX() - startX - 14);
+
+      stave?.setContext(ctx).draw();
+      tab.setContext(ctx).draw();
+      if (stave) {
+        sv.draw(ctx, stave);
+        for (const beam of beams) beam.setContext(ctx).draw();
+        for (const t of triplets) t.setContext(ctx).draw();
+      }
+      tv.draw(ctx, tab);
+      const drawing: BarDrawing = { ctx, bar, stave, tab, tabNotes };
+      drawLabels(drawing, startX, palmMuteY - 6, bars[b - 1]?.capo ?? 0);
+      for (const draw of links) draw();
+      drawTabMarks(drawing, palmMute);
+
+      bar.events.forEach((_, k) => {
+        const tn = tabNotes[k];
+        drawn.push({
+          els: [notation && staveNotes[k].getSVGElement(), tn instanceof VF.TabNote && tn.getSVGElement()].filter(
+            (el) => el instanceof SVGElement,
+          ),
+          x: tn.getAbsoluteX(),
+          row,
+        });
+      });
+    });
+    palmMute.end();
+  }
+  return drawn;
+}

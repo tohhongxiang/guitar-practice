@@ -1,0 +1,79 @@
+import { beforeEach, expect, test } from "bun:test";
+import { act, fireEvent, screen } from "@testing-library/react";
+import { SONGS } from "@/lib/songs";
+import { type AudioStub, stubAudio } from "../../../../test/audio";
+import { Player } from "./player";
+import { renderSettled } from "../../../../test/render";
+
+let audio: AudioStub;
+beforeEach(() => {
+  audio = stubAudio();
+});
+
+const song = SONGS.find((s) => s.slug === "still-into-you");
+if (!song) throw new Error("still-into-you is missing");
+const sixteenth = 60 / song.bpm / 4;
+const beats = song.parts[0].bars.length * 4;
+
+test("Play counts in four beats, then plays every part with a metronome beat to the end", async () => {
+  await renderSettled(<Player slug={song.slug} />);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Play" })));
+
+  expect(audio.playHits.mock.calls).toHaveLength(1);
+  const [hits, clicks = []] = audio.playHits.mock.calls[0];
+  expect(new Set(hits.map((h) => h.part))).toEqual(new Set([0, 1]));
+  expect(Math.min(...hits.map((h) => h.at))).toBeGreaterThanOrEqual(16 * sixteenth);
+
+  expect(clicks.slice(0, 4)).toEqual([0, 1, 2, 3].map((i) => ({ at: i * 4 * sixteenth, accent: i === 0 })));
+  const metronome = clicks.slice(4);
+  expect(metronome).toHaveLength(beats);
+  expect(metronome.every((c) => c.bus === "metronome")).toBe(true);
+  expect(metronome.filter((c) => c.accent)).toHaveLength(beats / 4);
+
+  expect(await screen.findByRole("button", { name: "Pause" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Pause" }).textContent).toBe("1");
+});
+
+test("Pause stops the sound and shows Play again", async () => {
+  await renderSettled(<Player slug={song.slug} />);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Play" })));
+  const stops = audio.stopAll.mock.calls.length;
+  fireEvent.click(await screen.findByRole("button", { name: "Pause" }));
+  expect(audio.stopAll.mock.calls.length).toBe(stops + 1);
+  expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+});
+
+test("a failed sample download leaves the player paused", async () => {
+  audio.playHits.mockImplementationOnce(() => Promise.reject(new Error("offline")));
+  await renderSettled(<Player slug={song.slug} />);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Play" })));
+  expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+});
+
+test("parts start at full volume with the metronome off, and leaving stops the sound", async () => {
+  const { unmount } = await renderSettled(<Player slug={song.slug} />);
+  expect(audio.setVolume.mock.calls).toEqual([
+    [1, 0],
+    [1, 1],
+    [0, "metronome"],
+  ]);
+  unmount();
+  expect(audio.stopAll).toHaveBeenCalled();
+});
+
+test("a play overtaken by a pause or another play leaves the player as that one set it", async () => {
+  audio.playHits.mockResolvedValueOnce(null);
+  await renderSettled(<Player slug={song.slug} />);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Play" })));
+  expect(screen.getByRole("button", { name: "Pause" }).querySelector(".animate-spin")).toBeTruthy();
+});
+
+test("muting the shown part sets its level to zero", async () => {
+  await renderSettled(<Player slug={song.slug} />);
+  audio.setVolume.mockClear();
+  fireEvent.click(screen.getByRole("button", { name: `Mute ${song.parts[0].name}` }));
+  expect(audio.setVolume.mock.calls).toEqual([
+    [0, 0],
+    [1, 1],
+  ]);
+});

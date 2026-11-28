@@ -1,0 +1,93 @@
+import { useEffect, useRef, useState } from "react";
+import { audioTime, playHits, stopAll } from "@/lib/audio";
+import { BAR, BEAT, countInFrom, type Song, schedule, secondsPerSixteenth } from "@/lib/songs";
+
+type Clock = { t0: number; from: number; sixteenth: number };
+export type TransportState = "paused" | "loading" | "playing";
+
+const positionAt = (c: Clock) => c.from + (audioTime() - c.t0) / c.sixteenth;
+
+export function useTransport(song: Song) {
+  const [speed, setSpeed] = useState(1);
+  const [pos, setPos] = useState(0);
+  const [count, setCount] = useState<number | null>(null);
+  const [state, setState] = useState<TransportState>("paused");
+  const clock = useRef<Clock | null>(null);
+  const total = song.parts[0].bars.length * BAR;
+  const playing = state !== "paused";
+
+  const now = () => (clock.current ? Math.max(clock.current.from, positionAt(clock.current)) : pos);
+
+  const pause = () => {
+    const p = now();
+    clock.current = null;
+    stopAll();
+    setState("paused");
+    setCount(null);
+    setPos(p);
+  };
+
+  const start = async (from: number, { atSpeed = speed, countIn = true } = {}) => {
+    if (countIn) {
+      clock.current = null;
+      stopAll();
+      setState("loading");
+    }
+    setPos(from);
+    const sixteenth = secondsPerSixteenth(song.bpm, atSpeed);
+    const { hits, clicks, lead } = schedule(song, from, sixteenth, countIn);
+    let t0: number | null;
+    try {
+      t0 = await playHits(hits, clicks);
+    } catch {
+      setState("paused");
+      return;
+    }
+    if (t0 === null) return;
+    clock.current = { t0: t0 + lead, from, sixteenth };
+    setState("playing");
+  };
+
+  const changeSpeed = (next: number) => {
+    setSpeed(next);
+    if (playing) start(now(), { atSpeed: next, countIn: false });
+  };
+
+  useEffect(() => {
+    if (state !== "playing") return;
+    let raf = 0;
+    const tick = () => {
+      const c = clock.current;
+      if (!c) return;
+      const p = positionAt(c);
+      if (p >= total) {
+        clock.current = null;
+        setState("paused");
+        setPos(total);
+        return;
+      }
+      setCount(p < c.from ? Math.floor((p - countInFrom(c.from)) / BEAT) + 1 : null);
+      setPos(Math.max(c.from, p));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [state, total]);
+
+  useEffect(() => () => stopAll(), []);
+
+  return {
+    pos,
+    setPos,
+    total,
+    count,
+    state,
+    playing,
+    speed,
+    setSpeed,
+    sixteenth: secondsPerSixteenth(song.bpm, speed),
+    start,
+    pause,
+    changeSpeed,
+  };
+}

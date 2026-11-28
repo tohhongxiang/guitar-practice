@@ -1,0 +1,102 @@
+{
+  "slug": "still-into-you",
+  "title": "Still Into You",
+  "artist": "Paramore",
+  "source": "Aileron Guitar cover",
+  "url": "https://www.youtube.com/watch?v=DD3ZJ-xFSPs",
+  "bpm": 136,
+  "key": "F",
+  "comment": "Two guitars on the same 115 bars. Guitar 1 plays the intro arpeggio and the chords; guitar 2 a palm-muted riff, the same chords higher up, and chops in the bridge.",
+  "phrases": {
+    "rest": "r:16",
+    "bb": "G3+D3+A1:2*8",
+    "c": "G5+D5+A3:2*8",
+    "d": "G7+D7+A5:2*8",
+    "bb-c": ["@bb", "@c"],
+
+    "f-rest": "E1:2 r:4 E1:2 A0:2 A3:2 D2:2 r:2",
+    "f-a3": "E1:2 r:4 E1:2 A0:2 A3:2 D2:2 A3:2",
+    "d-rest": "A5:2 r:4 A5:2 A0:2 A3:2 D2:2 r:2",
+    "d-a3": "A5:2 r:4 A5:2 A0:2 A3:2 D2:2 A3:2",
+    "intro-f": ["@f-rest", "@f-a3", "@f-rest", "@f-a3"],
+    "intro-d": ["@d-rest", "@d-a3", "@d-rest", "@d-a3"],
+    "pm-f": "D10m+A8m:2*8",
+    "pm-run": ["D3m+A1m:2*8", "D5m+A3m:2*8", "@pm-f", "@pm-f"],
+    "low-f": "D3+A3+E1:2*8",
+    "chorus-1": ["@bb", "@c", "@low-f", "@low-f", "@bb", "@c", "@low-f", "@low-f", "@bb", "@c", "@d", "@low-f"],
+    "line-a": "E1:2 r:4 E1:2 D3:2 D2:2 A3:2 A0:2",
+    "line-b": "r:2 E1.:4 E1:2 D3:2 D2:2 A3:2 A0:2",
+    "bridge-1": ["E1:4 E1~:2 D3:2 D2:4 A3:4", "E1:4 E1~:2 D3:2 D2:4 A3:4", "A5:8 A5~:4 D2:2 D3:2", "A3:16"],
+
+    "riff": [
+      "r:2 B10m:1 B10m:1 B10m:2 B8m:2 G10m:2 G9m:2 D10m:2 r:2",
+      "r:2 B10m:1 B10m:1 B10m:2 B8m:2 G10m:2 G9m:2 D10m:2 G9m:2"
+    ],
+    "high-f": "B6+G5+D3:2*8",
+    "chorus-2": ["@bb", "@c", "@high-f", "@high-f", "@bb", "@c", "@high-f", "@high-f", "@bb", "@c", "@d", "G10+A8:2*8"],
+    "chop-f": "r:2 B6+G5+D7:2*2 Bx+Gx+Dx:1 B6+G5+D7:1 Bx+Gx+Dx:1*2 B6+G5+D7:2 Bx+Gx+Dx:1*2 B6+G5+D7:2",
+    "chop-dm": "B6.+G7.+D7.+A5.:4*2 B6.+G7.+D7.+A5.:2 Bx+Gx+Dx+Ax:1 B6+G7+D7+A5:1 Bx+Gx+Dx+Ax:1*2 B6+G7+D7+A5:2",
+    "chop-c": "r:2 e8+B8+G9+D10:2 ex+Bx+Gx+Dx:1 e8+B8+G9+D10:1 ex+Bx+Gx+Dx:1*2 e8+B8+G9+D10:2 e8+B8+G9+D10:1*2 e8.+B8.+G9.+D10.:4",
+    "bridge-2": ["@chop-f*2", "@chop-dm", "@chop-c"]
+  },
+  "parts": [
+    {
+      "name": "Guitar 1",
+      "bars": [
+        "@intro-f",
+        "@intro-d",
+        "@intro-f",
+        "@d-rest",
+        "@d-a3",
+        "@d-rest",
+        "A5:2 r:4 A5:2 A0:2 A3:2 D2:2 A0:2",
+        "D3m+A1m:2*8",
+        "D5m+A3m:2*8",
+        "@pm-f",
+        "D10m+A8m:2 r:2 r:4 r:8",
+        "@chorus-1",
+        "@bb",
+        "G5+D5+A3:2 r:2 r:4 r:8",
+        "@line-a",
+        "@line-b",
+        "@line-a",
+        {
+          "notes": "E1:2 r:2 ps:8 r:4",
+          "comment": "the scrape is a dotted half in the video, which the score can't draw yet"
+        },
+        "@intro-f",
+        "@intro-d",
+        "@intro-f",
+        "@intro-d",
+        "@pm-run",
+        "@chorus-1",
+        "@bb-c",
+        "@bridge-1*4",
+        "@pm-run*2",
+        "@chorus-1",
+        "@bb-c*3",
+        "@rest"
+      ]
+    },
+    {
+      "name": "Guitar 2",
+      "bars": [
+        "@riff*8",
+        "@rest*4",
+        "@chorus-2",
+        "@bb",
+        "G5+D5+A3:2 r:2 r:4 r:8",
+        "@rest*4",
+        "@riff*8",
+        "@rest*4",
+        "@chorus-2",
+        "@bb-c",
+        "@bridge-2*4",
+        "@rest*8",
+        "@chorus-2",
+        "@bb-c*3",
+        "@rest"
+      ]
+    }
+  ]
+}

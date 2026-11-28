@@ -1,0 +1,207 @@
+---
+
+name: transcribe-song
+description: Transcribe a guitar tab or sheet (PDF, screenshot, photo, or a "tabs on screen" video) into this app's Songs page so it renders as notation + tab and plays back. Use when the user hands over a tab/sheet/video and asks to add, decode or transcribe a song.
+---
+
+# Transcribe a song into the Songs page
+
+A song is one JSON file in `src/songs/<slug>.json`: the song's facts and its parts, bar by bar, each bar
+written in a compact text format. `loadSong` in `src/lib/songs.ts` checks the file with zod (the
+`SongFile` schema is the format's definition) and expands it; the page (`src/app/songs/[slug]/`) and
+score (`src/components/score.tsx`) draw notation and tab from it and play it. Nothing else needs
+touching for a song that fits the app's limits (see the end).
+
+## 1. Cut the source into readable pieces
+
+Fret numbers are unreadable at whole-page size. Write all output to the scratchpad, never into the repo.
+
+**A sheet (PDF or image):** cut it into one zoomed image per system:
+
+```sh
+uv run .claude/skills/transcribe-song/pdf_strips.py <sheet.pdf|png|jpg> <scratchpad>/strips
+```
+
+- Read `page<N>.png` first to see the layout. If a page holds two side-by-side columns of music,
+  rerun with `--cols 2`; ordinary sheets are one column.
+- Then read every `page<N>_c<col>_sys<K>.png` in order: page, then system; with two columns, follow
+  the bar numbers printed on the staves for the order.
+- It prints how many systems it found per page. Check that against `page<N>.png`. If a page fell back
+  to `strip` images, or a count is off, read those pages from the strips or crop by hand with pymupdf.
+- If fret numbers are still small (a full A4 page of music), rerun with `--zoom 4`; crop the empty
+  page margins off the images with Pillow (`uv run --with pillow python -c ...`) so they fill the view.
+
+**A video with tabs on screen:** download it, then save each page of each tab strip (see the script's
+docstring for finding the strips' pixel rows with `--frame`):
+
+```sh
+uvx yt-dlp --js-runtimes node -f 137 -o <scratchpad>/video/v.mp4 <url>   # 1080p, video only
+uv run .claude/skills/transcribe-song/video_pages.py <scratchpad>/video/v.mp4 <scratchpad>/pages --strip top=358:541 --strip bot=899:1080
+```
+
+- Read the `S_<strip>_<NN>.png` stacks in order; pages overlap by a bar or two, so place bars by the
+  printed bar numbers. Two strips are two guitar parts.
+- Strips cut off at the frame's edge lose some of the rhythm stems; zoom into the single pages.
+
+To tell which tab line is which string on a scan, check a note or two against the notation: guitar
+is written an octave above where it sounds, so a written C4 is C3, fret 3 on the A string.
+
+## 2. Read the song's header facts
+
+- **Tempo**: the ♩ = N marking → `bpm`; a style word printed with it ("Soul", "Swing") → `style`. It's shown
+  in the tempo marking only; swing still plays straight.
+- **Key signature** at the start: count the sharps or flats → `key`, as VexFlow and tonal spell it: `"A"`, `"Bb"`, `"F#m"`.
+  A major key and its relative minor draw the same; use the minor name only when the song is clearly minor.
+- **Time signature**: must be 4/4 today (see Limits).
+- **Tuning**: must be standard tuning (see Limits).
+- **Capo**: "Capo 9" → `"capo": 9`; write frets as the tab prints them, counted from the capo. If the capo moves
+  or comes off partway (or the tab switches to real frets), set `capo` on that bar (`0` = off); it holds from there.
+
+## 3. Write each bar
+
+**Notes**: space-separated events, each `notes:duration`.
+
+- Duration in sixteenths: `1` 16th, `2` 8th, `4` quarter, `8` half, `16` whole, `4/3` triplet 8th
+  (always in groups of three); dotted: `3` dotted 8th, `6` dotted quarter, `12` dotted half. Every bar
+  must add up to exactly 16.
+- `*N` after the duration repeats the event: eight strummed eighths are `B10+Gx+D7:2*8`.
+- `r:2` is a rest, `ps:8` a pick scrape (drawn as an X on the low E with a wavy line). Several notes
+  struck together are joined with `+`: `B10+G9:2`.
+- A note is: string letter (`E A D G B e`, low to high; case matters for E/e), an optional grace fret in
+  brackets, the fret or `x` for a muted string, then technique marks:
+
+| Mark          | Meaning                                                                     | Example       |
+| ------------- | --------------------------------------------------------------------------- | ------------- |
+| `(n)`         | grace note at fret n just before                                            | `B(8)10`      |
+| `~`           | tied from the previous note on this string, not struck again                | `D6:2 D6~:2`  |
+| `h`           | hammer-on or pull-off from the previous note on this string                 | `B10:2 B9h:2` |
+| `s`           | slid into from the previous note on this string (plays as one note gliding) | `G9:2 G11s:2` |
+| `/`           | slides in from a few frets below (printed `/22`)                            | `B22/:2`      |
+| `>`           | slides down off the note at its end                                         | `G11>:4`      |
+| `b`           | bend up a whole step                                                        | `e19b:4`      |
+| `v`           | vibrato                                                                     | `G9v:8`       |
+| `x` (as fret) | muted / dead note                                                           | `Gx:2`        |
+| `m`           | palm mute (the score joins a run into one P.M. line)                        | `D3m+A1m:2`   |
+| `.`           | staccato (plays half length)                                                | `E1.:4`       |
+| `n`           | natural harmonic (printed `<7>` or a diamond); frets 3 4 5 7 9 12 16 19 24  | `D7n:4`       |
+
+**Chords**: space-separated names, each `name@sixteenths`: where in the bar the chord changes, `0` if
+left out. Fractions are allowed inside triplets: `"F#m7 E@6 A@14"`, `"F#m7 E@8 A@44/3"`. Read the
+position from the note under the chord name's left edge.
+
+**Reading the sheet**:
+
+- **Pitch comes from the tab, rhythm from the notation.** The tab's top line is high e. Rhythm comes
+  from the notation above: flags or beams (one for an eighth, two for a sixteenth), hollow heads (half,
+  whole), dots, rests. Tab numbers alone don't give rhythm. A tab-only sheet has stems under the tab,
+  or no rhythm at all; if there's none, say so and agree an approach with the user.
+- **Dotted notes:** a dot after the notehead adds half again: a dotted quarter on D7 is `D7:6`. A note
+  held over a barline is still a tie (`~`).
+- **Ties:** an arc between two notes of the same pitch in the notation is a tie. The tab often doesn't
+  repeat the tied number. Mark the held-over note with `~`, including across a barline.
+- **Hammer-ons and pull-offs:** an arc between different frets on one string in the tab (sometimes
+  labelled H or P) is `h` on the second note.
+- **Slides:** a `/` or `\` line between two frets is `s` on the second note. A line running into a note
+  with no note before it (`/22`) is `/`; a line running off a note with no target is `>`, also on a held-over note (`B21~>`).
+- **Grace notes:** small notes in the notation, or a small fret number crowded in front of the main
+  one (printed like "810"), are grace notes: `(8)10`.
+- **Dynamics** (_pp p mp mf f ff_, usually under the notation): the bar's `dynamics`, placed like
+  chords: `"mf@2"`. Each holds until the next and sets how loud the notes play. Hairpins and _sfz_ aren't modelled.
+- **Other marks:** a fret in angle brackets (`<7>`) or a diamond notehead is a harmonic, `n`; a wavy line is `v`; an up-arrow with "full" is `b`; "P.M. - - -" over notes is `m` on
+  every note under the line; a dot over or under a note is `.`; "P.S." over a circled X is `ps`.
+- **Circled fret numbers** in Guitar Pro tabs just mean a half or whole note; nothing to mark.
+- **Solo / slash bars** ("improvise", rhythm slashes, empty bars with chord names): `r:16` with the
+  chord names, so the chart still shows them. Say in your report that they play as silence.
+- **Repeats and endings:** the app has no repeats, so write everything out in playing order (phrases
+  keep that short, below): repeat signs, first/second endings, D.S./D.C., and one- or two-bar repeat
+  signs (a slash with two dots; a "2" above it repeats the previous two bars).
+- **Pickup bars:** a pickup (anacrusis) bar must still total 16, so pad its start with rests.
+- **Uncertain bars:** keep going, write your best reading, and list those bars for the user at the end.
+
+## 4. Write the song file
+
+Create `src/songs/<slug>.json`; the file name must be the slug. The format is the `SongFile` zod
+schema in `src/lib/songs.ts`; `src/songs/still-into-you.json` is a full example with two parts.
+
+```json
+{
+  "slug": "kebab-case-title",
+  "title": "Song Title",
+  "artist": "Artist",
+  "source": "Some Guitar Book",
+  "url": "https://example.com/some-guitar-book",
+  "bpm": 120,
+  "style": "Soul",
+  "key": "E",
+  "comment": "Verse riff twice, then the chorus.",
+  "phrases": {
+    "riff-a": "B10+G9:2 B9h:2 G11:2 B9:2 r:2 D7:2 D9h:2 G6:2",
+    "verse": ["@riff-a", { "chords": "E", "notes": "r:2 D7:2 r:2 D6:2 D6~:2 D6:2 D6:4" }]
+  },
+  "parts": [
+    {
+      "name": "Guitar",
+      "bars": [
+        "@verse*2",
+        { "chords": "F#m7 E@6 A@14", "notes": "@riff-a", "dynamics": "mf" },
+        { "chords": "G F/G@6", "notes": "r:16", "key": "G", "comment": "key change: holds from here on" },
+        "e0:16"
+      ]
+    }
+  ]
+}
+```
+
+- `source` (where the transcription came from: a book, a video; shown after the artist), `url` (a
+  link to it), `style` and `comment` (notes for whoever edits the file) are optional; the rest are required.
+- A **bar** is a string of notes, or an object with `notes` plus `chords`, a `key` change (it holds
+  from that bar on), a `capo` change (the same), `dynamics` and a `comment`. Leave `chords` out for a bar with no chord name.
+- **Phrases** are named, reusable bars: a string (one bar's notes) or a list of bars (which may use
+  other phrases). Use one wherever a bar or passage recurs instead of copying it. In a bar list,
+  `"@name"` puts the phrase there and `"@name*4"` four times over; a bar object's `notes` may be
+  `"@name"` for a one-bar phrase, to put chord names over it.
+- **Parts:** a song with several guitars gets one entry per part (`"name": "Guitar 1"`), all with the
+  same number of bars (pad a silent stretch with `"r:16"`). The page shows one part's tab at a time
+  and plays every part, each at its own volume.
+- **Register it:** import the file in `src/lib/songs.ts` and add it to the list `SONGS` is loaded from.
+  A test fails if a file in `src/songs` isn't registered.
+
+## 5. Check it
+
+1. `bun test`. Loading every song checks the file's shape and, for every bar: a total of 16, durations
+   the score can draw, triplets in threes, chords inside the bar, frets of 24 or less, phrases that
+   exist, and parts of equal length. Each failure names the part, the bar number (counted after
+   phrases are expanded) and the bar's text. Fix every one; a bar that doesn't add up is almost
+   always a misread rhythm.
+2. `bun node_modules/typescript/bin/tsc --noEmit -p .` and `bun node_modules/eslint/bin/eslint.js src`.
+3. Look at it. With `next dev` running on port 3000, screenshot the song's page and compare it with
+   the crops, bar by bar:
+
+   ```sh
+   "/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --disable-gpu \
+     --user-data-dir=<scratchpad>/chrome-<n> --window-size=1400,4000 --virtual-time-budget=30000 \
+     --screenshot=<scratchpad>/song.png http://localhost:3000/songs/<slug>
+   ```
+
+   - Use a fresh `--user-data-dir` each time, and wait for the dev server to finish compiling first.
+     Otherwise the score can come out blank: that's the headless timing, not the app.
+   - The page opens on the first part; to check another, temporarily reorder `parts`.
+4. Ask the user to play it through and listen; you can't hear it.
+
+## Limits (extend the app first if a song needs these)
+
+| Needs                                                                                | Where to change                                                                                                                                                               |
+| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A time signature other than 4/4                                                      | Bars are `BAR` (16) sixteenths and beats `BEAT` (4) in `songs.ts`, and the score's `addTimeSignature("4/4")` and 4/4 voices in `score.tsx`. Add a `time` field to `SongFile`. |
+| Double-dotted notes                                                                  | `NOTE_VALUES` in `songs.ts`, which both validation and the score read.                                                                                                        |
+| Other tunings, 7 strings                                                             | `TUNING` in `src/lib/music.ts` is fixed to standard EADGBE. Add a `tuning` field to `SongFile` and use it in `noteMidi`, `songHits` and the score's grace notes.              |
+| Half bends, pre-bends, releases                                                      | Only `b` (a full bend up) exists. Add a mark in `parseBar`, a `Bend` phrase in `score.tsx` and the pitch movement in `songHits`/`audio.ts`.                                   |
+| Artificial or pinch harmonics, tapping, let ring, accents, hairpins, section letters | Not modelled. Leave them out and tell the user which bars had them (a section letter can go in the bar's `comment`).                                                          |
+| Tempo changes                                                                        | Not modelled: one tempo per song.                                                                                                                                             |
+| Tuplets other than triplet eighths                                                   | Only `4/3` is drawable.                                                                                                                                                       |
+
+Finally, tell the user:
+
+- which bars you weren't sure of,
+- which markings were left out because the app can't show them,
+- anything you changed in the app to fit the song.

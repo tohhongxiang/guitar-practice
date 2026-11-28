@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  redirects: async () => [{ source: "/", destination: "/chords", permanent: false }],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

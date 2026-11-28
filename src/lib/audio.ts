@@ -1,0 +1,271 @@
+import { Midi } from "tonal";
+
+const LOWEST_SAMPLE = 40;
+const HIGHEST_SAMPLE = 88;
+const LOOP_SECONDS = 0.5;
+const XFADE_SECONDS = 0.1;
+const SAMPLE_GAIN = 6;
+const FILTERED_SAMPLE_GAIN = 9;
+const VIBRATO_CENTS = 30;
+
+export type Bus = number | "metronome";
+
+export type Hit = {
+  midi: number;
+  at: number;
+  length?: number;
+  gain?: number;
+  from?: number;
+  glides?: { at: number; midi: number }[];
+  bend?: number;
+  slideOut?: boolean;
+  vibrato?: boolean;
+  harmonic?: boolean;
+  muted?: boolean;
+  palmMute?: boolean;
+  scrape?: boolean;
+  part?: number;
+};
+export type Click = { at: number; accent: boolean; bus?: Bus };
+
+type Engine = { ctx: AudioContext; out: AudioNode };
+type Voice = { src: AudioScheduledSourceNode; gain: GainNode };
+
+let engine: Engine | undefined;
+let generation = 0;
+let playing: Voice[] = [];
+let noise: AudioBuffer | undefined;
+const buses = new Map<Bus, GainNode>();
+const levels = new Map<Bus, number>();
+const buffers = new Map<number, Promise<AudioBuffer>>();
+
+const sampleMidi = (midi: number) => Math.min(HIGHEST_SAMPLE, Math.max(LOWEST_SAMPLE, midi));
+const rate = (pitch: number, sample: number) => 2 ** ((pitch - sample) / 12);
+
+function getEngine(): Engine {
+  if (!engine) {
+    const ctx = new AudioContext();
+    const out = new DynamicsCompressorNode(ctx, { threshold: -10, knee: 6, ratio: 12, attack: 0.003, release: 0.25 });
+    out.connect(ctx.destination);
+    engine = { ctx, out };
+  }
+  return engine;
+}
+
+function noiseBuffer(ctx: AudioContext) {
+  if (!noise) {
+    noise = ctx.createBuffer(1, ctx.sampleRate / 10, ctx.sampleRate);
+    const data = noise.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  return noise;
+}
+
+function loopable(buffer: AudioBuffer) {
+  const loop = Math.round(LOOP_SECONDS * buffer.sampleRate);
+  const fade = Math.round(XFADE_SECONDS * buffer.sampleRate);
+  const n = buffer.length;
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const x = buffer.getChannelData(c);
+    for (let i = loop - fade; i < loop; i++) {
+      const p = ((i - (loop - fade)) / fade) * (Math.PI / 2);
+      x[n - loop + i] = x[n - loop + i] * Math.cos(p) + x[n - 2 * loop + i] * Math.sin(p);
+    }
+  }
+  return buffer;
+}
+
+function load(ctx: AudioContext, midi: number) {
+  const m = sampleMidi(midi);
+  let buffer = buffers.get(m);
+  if (!buffer) {
+    buffer = fetch(`/samples/guitar/${Midi.midiToNoteName(m)}.mp3`)
+      .then((r) => r.arrayBuffer())
+      .then((b) => ctx.decodeAudioData(b))
+      .then(loopable);
+    buffer.catch(() => buffers.delete(m));
+    buffers.set(m, buffer);
+  }
+  return buffer;
+}
+
+function bus({ ctx, out }: Engine, id: Bus) {
+  let node = buses.get(id);
+  if (!node) {
+    node = new GainNode(ctx, { gain: (levels.get(id) ?? 1) ** 2 });
+    node.connect(out);
+    buses.set(id, node);
+  }
+  return node;
+}
+
+function deadNote(ctx: AudioContext, buffer: AudioBuffer, midi: number, start: number, level: number, dest: AudioNode) {
+  const scratch = new AudioBufferSourceNode(ctx, { buffer: noiseBuffer(ctx) });
+  const scratchGain = new GainNode(ctx, { gain: 0 });
+  scratchGain.gain.setValueAtTime(0.9 * level, start);
+  scratchGain.gain.exponentialRampToValueAtTime(0.001, start + 0.035);
+  scratch
+    .connect(new BiquadFilterNode(ctx, { type: "bandpass", frequency: 2500, Q: 0.8 }))
+    .connect(scratchGain)
+    .connect(dest);
+  scratch.start(start);
+  scratch.stop(start + 0.05);
+
+  const thump = new AudioBufferSourceNode(ctx, { buffer, playbackRate: rate(midi, sampleMidi(midi)) });
+  const thumpGain = new GainNode(ctx, { gain: 0 });
+  thumpGain.gain.setValueAtTime(4 * level, start);
+  thumpGain.gain.exponentialRampToValueAtTime(0.001, start + 0.06);
+  thump
+    .connect(new BiquadFilterNode(ctx, { type: "lowpass", frequency: 350, Q: 0.5 }))
+    .connect(thumpGain)
+    .connect(dest);
+  thump.start(start);
+  thump.stop(start + 0.08);
+  playing.push({ src: scratch, gain: scratchGain }, { src: thump, gain: thumpGain });
+}
+
+function pickScrape(ctx: AudioContext, start: number, length: number, level: number, dest: AudioNode) {
+  const end = start + length;
+  const src = new AudioBufferSourceNode(ctx, { buffer: noiseBuffer(ctx), loop: true });
+  const band = new BiquadFilterNode(ctx, { type: "bandpass", frequency: 4000, Q: 3 });
+  band.frequency.setValueAtTime(4000, start);
+  band.frequency.exponentialRampToValueAtTime(500, end);
+  const gain = new GainNode(ctx, { gain: 0 });
+  gain.gain.setValueAtTime(0, start);
+  gain.gain.linearRampToValueAtTime(1.2 * level, start + 0.05);
+  gain.gain.setTargetAtTime(0, end - 0.1, 0.05);
+  const ratchet = new OscillatorNode(ctx, { type: "square", frequency: 70 });
+  ratchet.frequency.exponentialRampToValueAtTime(25, end);
+  const depth = new GainNode(ctx, { gain: 0.4 * level });
+  ratchet.connect(depth).connect(gain.gain);
+  src.connect(band).connect(gain).connect(dest);
+  src.start(start);
+  src.stop(end + 0.3);
+  ratchet.start(start);
+  ratchet.stop(end + 0.3);
+  playing.push({ src, gain }, { src: ratchet, gain: depth });
+}
+
+function ringNote(ctx: AudioContext, buffer: AudioBuffer, hit: Hit, start: number, dest: AudioNode) {
+  const { midi, length, gain: level = 1, from, glides = [], bend, slideOut, vibrato, harmonic, palmMute } = hit;
+  const sample = sampleMidi(midi);
+  const src = new AudioBufferSourceNode(ctx, { buffer });
+  const gain = new GainNode(ctx, { gain: SAMPLE_GAIN * level });
+  if (palmMute) {
+    src.connect(new BiquadFilterNode(ctx, { type: "lowpass", frequency: 700, Q: 0.7 })).connect(gain);
+    gain.gain.value = FILTERED_SAMPLE_GAIN * level;
+    gain.gain.setTargetAtTime(0, start + 0.03, 0.08);
+  } else if (harmonic) {
+    const overtone = 440 * 2 ** ((midi - 69) / 12);
+    src.connect(new BiquadFilterNode(ctx, { type: "lowpass", frequency: overtone * 1.5, Q: 0.7 })).connect(gain);
+    gain.gain.value = FILTERED_SAMPLE_GAIN * level;
+  } else src.connect(gain);
+  gain.connect(dest);
+
+  const end = start + (length ?? 4);
+  const pitchAt = src.playbackRate;
+  pitchAt.setValueAtTime(rate(from ?? midi, sample), start);
+  if (from !== undefined) pitchAt.exponentialRampToValueAtTime(rate(midi, sample), start + 0.08);
+  let pitch = midi;
+  let settled = from === undefined ? start : start + 0.08;
+  if (bend) {
+    pitchAt.setValueAtTime(rate(midi, sample), start + 0.04);
+    pitch = midi + bend;
+    settled = start + 0.2;
+    pitchAt.linearRampToValueAtTime(rate(pitch, sample), settled);
+  }
+  for (const glide of glides) {
+    const arrive = start + glide.at;
+    pitchAt.setValueAtTime(rate(pitch, sample), Math.max(settled, arrive - Math.min(0.05, (arrive - settled) / 4)));
+    pitch = glide.midi;
+    settled = arrive;
+    pitchAt.exponentialRampToValueAtTime(rate(pitch, sample), settled);
+  }
+  if (slideOut) {
+    pitchAt.setValueAtTime(rate(pitch, sample), (settled + end) / 2);
+    pitchAt.exponentialRampToValueAtTime(rate(pitch - 7, sample), end);
+  }
+  if (vibrato) {
+    const lfo = new OscillatorNode(ctx, { frequency: 5.5 });
+    const depth = new GainNode(ctx, { gain: VIBRATO_CENTS });
+    lfo.connect(depth).connect(src.detune);
+    lfo.start(start + 0.15);
+    lfo.stop(end);
+    playing.push({ src: lfo, gain: depth });
+  }
+  src.loop = true;
+  src.loopStart = buffer.duration - LOOP_SECONDS;
+  src.loopEnd = buffer.duration;
+  gain.gain.setTargetAtTime(0, start + src.loopStart / rate(from ?? midi, sample), 1.5);
+  src.start(start);
+  gain.gain.setTargetAtTime(0, end, length ? 0.05 : 0.5);
+  src.stop(end + (length ? 0.4 : 3));
+  playing.push({ src, gain });
+}
+
+function click(ctx: AudioContext, start: number, accent: boolean, dest: AudioNode) {
+  const src = new OscillatorNode(ctx, { frequency: accent ? 1600 : 1100 });
+  const gain = new GainNode(ctx, { gain: 0 });
+  gain.gain.setValueAtTime(0.6, start);
+  gain.gain.exponentialRampToValueAtTime(0.001, start + 0.06);
+  src.connect(gain).connect(dest);
+  src.start(start);
+  src.stop(start + 0.08);
+  playing.push({ src, gain });
+}
+
+function fadeOut() {
+  if (!engine) return;
+  const now = engine.ctx.currentTime;
+  for (const { src, gain } of playing) {
+    gain.gain.setTargetAtTime(0, now, 0.03);
+    src.stop(now + 0.2);
+  }
+  playing = [];
+}
+
+export function setVolume(level: number, id: Bus) {
+  levels.set(id, level);
+  const node = buses.get(id);
+  if (engine && node) node.gain.setTargetAtTime(level ** 2, engine.ctx.currentTime, 0.02);
+}
+
+export function stopAll() {
+  generation++;
+  fadeOut();
+}
+
+export const audioTime = () => engine?.ctx.currentTime ?? 0;
+
+export async function playHits(hits: Hit[], clicks: Click[] = []): Promise<number | null> {
+  const run = ++generation;
+  const current = getEngine();
+  const { ctx, out } = current;
+  const route = (id: Bus | undefined) => (id === undefined ? out : bus(current, id));
+  let loaded: AudioBuffer[];
+  try {
+    loaded = await Promise.all(hits.map((h) => load(ctx, h.midi)));
+  } catch (error) {
+    if (run !== generation) return null;
+    throw error;
+  }
+  if (run !== generation) return null;
+  fadeOut();
+  const t0 = ctx.currentTime + 0.03;
+  loaded.forEach((buffer, i) => {
+    const hit = hits[i];
+    const start = t0 + hit.at;
+    const dest = route(hit.part);
+    if (hit.muted) deadNote(ctx, buffer, hit.midi, start, hit.gain ?? 1, dest);
+    else if (hit.scrape) pickScrape(ctx, start, hit.length ?? 1, hit.gain ?? 1, dest);
+    else ringNote(ctx, buffer, hit, start, dest);
+  });
+  for (const c of clicks) click(ctx, t0 + c.at, c.accent, route(c.bus));
+  return t0;
+}
+
+/** Call from a click so the browser allows audio. */
+export const play = (midis: number[], gap: number, length?: number) =>
+  playHits(midis.map((midi, i) => ({ midi, at: i * gap, length })));
+
+export const strum = (midis: number[]) => play(midis, 0.035);

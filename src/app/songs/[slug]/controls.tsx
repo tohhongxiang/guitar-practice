@@ -1,0 +1,220 @@
+"use client";
+
+import {
+  CheckIcon,
+  ChevronUpIcon,
+  GaugeIcon,
+  ListMusicIcon,
+  type LucideIcon,
+  MinusIcon,
+  PlusIcon,
+  Volume1Icon,
+  Volume2Icon,
+  VolumeXIcon,
+} from "lucide-react";
+import { useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Slider } from "@/components/ui/slider";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import type { Part } from "@/lib/songs";
+import { cn } from "@/lib/utils";
+
+export const ICON_BUTTON =
+  "size-10 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground aria-pressed:text-primary aria-pressed:hover:text-primary aria-pressed:[&_svg]:stroke-[2.75] [&_svg:not([class*='size-'])]:size-5";
+
+const SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2];
+const SPEED_MIN = SPEEDS[0];
+const SPEED_MAX = SPEEDS[SPEEDS.length - 1];
+const SPEED_STEP = 0.05;
+
+const clampSpeed = (s: number) => Math.round(Math.min(SPEED_MAX, Math.max(SPEED_MIN, s)) * 100) / 100;
+
+export function Tip({ label, children }: { label: string; children: React.ReactElement }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger render={children} />
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+export function VolumeControl({
+  label,
+  value,
+  onChange,
+  open = false,
+  icon,
+}: {
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+  open?: boolean;
+  icon?: LucideIcon;
+}) {
+  const unmuted = useRef(1);
+  const Icon = icon ?? (value === 0 ? VolumeXIcon : value < 0.5 ? Volume1Icon : Volume2Icon);
+  return (
+    <div className="group/volume flex items-center rounded-full transition-colors hover:bg-muted has-focus-visible:bg-muted">
+      <Tip label={`${value === 0 ? "Unmute" : "Mute"} ${label}`}>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={`${value === 0 ? "Unmute" : "Mute"} ${label}`}
+          aria-pressed={icon ? value > 0 : undefined}
+          className={ICON_BUTTON}
+          onClick={() => {
+            if (value > 0) unmuted.current = value;
+            onChange(value > 0 ? 0 : unmuted.current);
+          }}
+        >
+          <Icon />
+        </Button>
+      </Tip>
+      <div
+        className={cn(
+          "w-0 overflow-hidden transition-[width] duration-150 ease-in-out group-hover/volume:w-24 group-has-focus-visible/volume:w-24",
+          open && "w-24",
+        )}
+      >
+        <div className="w-24 pr-4 pl-1">
+          <Slider
+            className="text-foreground"
+            min={0}
+            max={1}
+            step={0.01}
+            value={value}
+            label={`${label} volume`}
+            valueText={(v) => `${Math.round(v * 100)}%`}
+            onValueChange={onChange}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function PartsMenu({
+  parts,
+  part,
+  onPart,
+  volumes,
+  onVolume,
+}: {
+  parts: Part[];
+  part: number;
+  onPart: (part: number) => void;
+  volumes: number[];
+  onVolume: (part: number, level: number) => void;
+}) {
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <Button
+            variant="ghost"
+            className="h-10 max-w-full justify-self-start rounded-full px-4 text-muted-foreground hover:text-foreground @5xl:col-start-1 @5xl:row-start-1 @5xl:mb-1"
+          >
+            <ListMusicIcon />
+            <span className="truncate text-foreground">{parts[part].name}</span>
+            <ChevronUpIcon />
+          </Button>
+        }
+      />
+      <PopoverContent side="top" align="start" className="w-80 p-2">
+        <ul aria-label="Parts" className="max-h-72 overflow-y-auto">
+          {parts.map((p, i) => (
+            <li key={i} className="flex items-center gap-1">
+              <button
+                onClick={() => onPart(i)}
+                aria-pressed={i === part}
+                className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-2 text-left text-sm transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-pressed:font-semibold"
+              >
+                <CheckIcon className={cn("size-4 shrink-0", i !== part && "invisible")} />
+                <span className="truncate">{p.name}</span>
+              </button>
+              <VolumeControl label={p.name} value={volumes[i]} onChange={(v) => onVolume(i, v)} open />
+            </li>
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export function SpeedMenu({
+  speed,
+  onSlide,
+  onChange,
+}: {
+  speed: number;
+  onSlide: (speed: number) => void;
+  onChange: (speed: number) => void;
+}) {
+  const change = (s: number) => onChange(clampSpeed(s));
+  return (
+    <Popover>
+      <Tip label={`Playback speed (${speed}×)`}>
+        <PopoverTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Playback speed"
+              aria-pressed={speed !== 1}
+              className={ICON_BUTTON}
+            >
+              <GaugeIcon />
+            </Button>
+          }
+        />
+      </Tip>
+      <PopoverContent side="top" align="end" className="w-80 gap-4 p-4">
+        <p className="text-sm font-medium">Playback speed</p>
+        <p className="text-center text-2xl font-semibold tabular-nums">{speed.toFixed(2)}×</p>
+        <div className="flex items-center gap-3">
+          <Button
+            variant="secondary"
+            size="icon"
+            className="rounded-full"
+            aria-label="Slower"
+            onClick={() => change(speed - SPEED_STEP)}
+          >
+            <MinusIcon />
+          </Button>
+          <Slider
+            min={SPEED_MIN}
+            max={SPEED_MAX}
+            step={SPEED_STEP}
+            value={speed}
+            label="Playback speed"
+            valueText={(v) => `${v.toFixed(2)} times`}
+            onValueChange={onSlide}
+            onValueCommitted={change}
+          />
+          <Button
+            variant="secondary"
+            size="icon"
+            className="rounded-full"
+            aria-label="Faster"
+            onClick={() => change(speed + SPEED_STEP)}
+          >
+            <PlusIcon />
+          </Button>
+        </div>
+        <div className="grid grid-cols-6 gap-1.5">
+          {SPEEDS.map((s) => (
+            <button
+              key={s}
+              onClick={() => change(s)}
+              aria-pressed={speed === s}
+              className="flex flex-col items-center rounded-full bg-muted py-1.5 text-xs font-medium transition-colors hover:bg-foreground/15 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-pressed:bg-foreground aria-pressed:text-background"
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}

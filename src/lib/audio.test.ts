@@ -1,0 +1,210 @@
+import { afterAll, beforeEach, expect, spyOn, test } from "bun:test";
+import { playHits, setVolume, stopAll, strum } from "./audio";
+
+type Automation = [kind: string, value: number, time: number];
+
+class FakeParam {
+  events: Automation[] = [];
+  constructor(public value = 0) {}
+  setValueAtTime(v: number, t: number) {
+    this.events.push(["set", v, t]);
+  }
+  linearRampToValueAtTime(v: number, t: number) {
+    this.events.push(["linear", v, t]);
+  }
+  exponentialRampToValueAtTime(v: number, t: number) {
+    this.events.push(["exp", v, t]);
+  }
+  setTargetAtTime(v: number, t: number) {
+    this.events.push(["target", v, t]);
+  }
+}
+
+const nodes: FakeNode[] = [];
+
+class FakeNode {
+  outputs: (FakeNode | FakeParam)[] = [];
+  constructor() {
+    nodes.push(this);
+  }
+  connect<T extends FakeNode | FakeParam>(dest: T) {
+    this.outputs.push(dest);
+    return dest;
+  }
+}
+
+class FakeGain extends FakeNode {
+  gain: FakeParam;
+  constructor(_ctx: FakeContext, { gain = 1 } = {}) {
+    super();
+    this.gain = new FakeParam(gain);
+  }
+}
+
+class FakeSource extends FakeNode {
+  startedAt?: number;
+  stoppedAt?: number;
+  start(t: number) {
+    this.startedAt = t;
+  }
+  stop(t: number) {
+    this.stoppedAt = t;
+  }
+}
+
+class FakeBufferSource extends FakeSource {
+  buffer: FakeBuffer;
+  playbackRate: FakeParam;
+  detune = new FakeParam();
+  loop = false;
+  loopStart = 0;
+  loopEnd = 0;
+  constructor(_ctx: FakeContext, { buffer, playbackRate = 1 }: { buffer: FakeBuffer; playbackRate?: number }) {
+    super();
+    this.buffer = buffer;
+    this.playbackRate = new FakeParam(playbackRate);
+  }
+}
+
+class FakeOscillator extends FakeSource {
+  frequency: FakeParam;
+  detune = new FakeParam();
+  constructor(_ctx: FakeContext, { frequency = 440 } = {}) {
+    super();
+    this.frequency = new FakeParam(frequency);
+  }
+}
+
+class FakeFilter extends FakeNode {
+  frequency: FakeParam;
+  constructor(_ctx: FakeContext, { frequency = 350 } = {}) {
+    super();
+    this.frequency = new FakeParam(frequency);
+  }
+}
+
+class FakeBuffer {
+  sampleRate = 100;
+  numberOfChannels = 1;
+  data: Float32Array;
+  constructor(public length: number) {
+    this.data = new Float32Array(length);
+  }
+  get duration() {
+    return this.length / this.sampleRate;
+  }
+  getChannelData() {
+    return this.data;
+  }
+}
+
+class FakeContext {
+  currentTime = 10;
+  sampleRate = 100;
+  destination = new FakeNode();
+  createBuffer(_channels: number, length: number) {
+    return new FakeBuffer(length);
+  }
+  decodeAudioData() {
+    return Promise.resolve(new FakeBuffer(310));
+  }
+}
+
+class FakeCompressor extends FakeNode {}
+
+const fakes = {
+  AudioContext: FakeContext,
+  GainNode: FakeGain,
+  AudioBufferSourceNode: FakeBufferSource,
+  OscillatorNode: FakeOscillator,
+  BiquadFilterNode: FakeFilter,
+  DynamicsCompressorNode: FakeCompressor,
+};
+const originals = Object.fromEntries(Object.keys(fakes).map((name) => [name, Reflect.get(globalThis, name)]));
+Object.assign(globalThis, fakes);
+afterAll(() => Object.assign(globalThis, originals));
+
+const fetched: string[] = [];
+let respond = (url: string) => Promise.resolve(new Response(url));
+beforeEach(() => {
+  nodes.length = 0;
+  fetched.length = 0;
+  respond = (url) => Promise.resolve(new Response(url));
+  const fakeFetch = async (input: RequestInfo | URL) => {
+    const url = String(input);
+    fetched.push(url);
+    return respond(url);
+  };
+  spyOn(globalThis, "fetch").mockImplementation(Object.assign(fakeFetch, { preconnect: () => {} }));
+});
+
+const sampled = () =>
+  nodes.filter((n): n is FakeBufferSource => n instanceof FakeBufferSource && n.buffer.length === 310);
+const deferred = () => {
+  let resolve = () => {};
+  const promise = new Promise<void>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+};
+
+test("strums each note from its sample, low to high, repitching notes past the sample range", async () => {
+  const t0 = await strum([30, 52, 95]);
+  expect(t0).toBeCloseTo(10.03);
+  expect(fetched).toEqual(["/samples/guitar/E2.mp3", "/samples/guitar/E3.mp3", "/samples/guitar/E6.mp3"]);
+  const notes = sampled();
+  expect(notes.map((n) => n.startedAt)).toEqual([10.03, 10.065, 10.1].map((t) => expect.closeTo(t, 6)));
+  expect(notes.map((n) => n.playbackRate.events[0][1])).toEqual(
+    [2 ** (-10 / 12), 1, 2 ** (7 / 12)].map((r) => expect.closeTo(r, 6)),
+  );
+});
+
+test("stopping while samples load means the stale run schedules nothing and spares the next one", async () => {
+  const gate = deferred();
+  respond = async (url) => {
+    await gate.promise;
+    return new Response(url);
+  };
+  const stale = playHits([{ midi: 60, at: 0, length: 1 }]);
+  stopAll();
+  const next = playHits([{ midi: 60, at: 0, length: 1 }]);
+  gate.resolve();
+  expect(await stale).toBeNull();
+  expect(await next).toBeCloseTo(10.03);
+  const [note] = sampled();
+  expect(sampled()).toHaveLength(1);
+  expect(note.stoppedAt).toBeCloseTo(10.03 + 1 + 0.4);
+});
+
+test("a failed download rejects, and the next play fetches the sample again", async () => {
+  respond = () => Promise.reject(new Error("offline"));
+  await expect(playHits([{ midi: 61, at: 0 }])).rejects.toThrow("offline");
+  respond = (url) => Promise.resolve(new Response(url));
+  expect(await playHits([{ midi: 61, at: 0 }])).toBeCloseTo(10.03);
+  expect(fetched).toEqual(["/samples/guitar/Db4.mp3", "/samples/guitar/Db4.mp3"]);
+});
+
+test("song parts and the metronome play through their own buses at the squared volume", async () => {
+  setVolume(0.5, 3);
+  await playHits([{ midi: 64, at: 0, part: 3 }], [{ at: 0, accent: true, bus: "metronome" }]);
+  const buses = nodes.filter((n) => n instanceof FakeGain && n.outputs[0] instanceof FakeCompressor);
+  expect(buses.map((b) => b instanceof FakeGain && b.gain.value)).toEqual([0.25, 1]);
+
+  setVolume(0, "metronome");
+  const [, metronome] = buses;
+  expect(metronome instanceof FakeGain && metronome.gain.events.at(-1)).toEqual(["target", 0, 10]);
+});
+
+test("muted notes thump and scrapes rasp instead of ringing the sample", async () => {
+  await playHits([
+    { midi: 50, at: 0, muted: true },
+    { midi: 40, at: 1, length: 2, scrape: true },
+  ]);
+  const sources = nodes.filter((n): n is FakeSource => n instanceof FakeSource);
+  expect(sources.map((s) => [s.constructor.name, s.startedAt, s.stoppedAt])).toEqual([
+    ["FakeBufferSource", 10.03, expect.closeTo(10.08, 6)],
+    ["FakeBufferSource", 10.03, expect.closeTo(10.11, 6)],
+    ["FakeBufferSource", 11.03, expect.closeTo(13.33, 6)],
+    ["FakeOscillator", 11.03, expect.closeTo(13.33, 6)],
+  ]);
+});

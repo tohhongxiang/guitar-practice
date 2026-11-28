@@ -1,0 +1,5 @@
+bunx biome format --write --staged --no-errors-on-unmatched
+git update-index --again
+bun run lint
+bun run typecheck
+bun test
