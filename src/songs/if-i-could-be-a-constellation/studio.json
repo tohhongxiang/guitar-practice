@@ -1,0 +1,765 @@
+{
+  "comment": "Kita video: https://www.youtube.com/watch?v=xRB33Ertak0 Bocchi video (anime episode 12 live version): https://www.youtube.com/watch?v=L6TdGMPhEE0 Bar 93 is only in the Bocchi tab. Trill target frets are not printed: each trills with its grace-note fret, checked against the audio for the first two trills of bar 9 and assumed for the rest.",
+  "phrases": {
+    "kita-5": "e4+B6+G5+D6+A4:3 e4+B6+G5+D6+A4:1 ex+Bx+Gx+Dx+Ax:1*4 B8+G8+D8+E8:1 Bx+Gx+Dx+Ex:1*2 B7+G7+D7+E7:1 Bx+Gx+Dx+Ex:1*2 B6+G6+D6+E6:2",
+    "kita-6": "B6~+G6~+D6~+E6~:2 e6+B6+G6:1*2 e6+B6+G6:1*2 ex+Bx+Gx:1*2 ex+Bx+Gx:1 e6+B6+G6:1 ex+Bx+Gx:1*2 e6+B6+G6:2 ex+Bx+Gx:1*2",
+    "kita-8": "B6~+G6~+D6~+E6~:2 e6+B6+G6:1*2 e6+B6+G6:1*2 ex+Bx+Gx:1*2 B5+G6+D6+E5:2 Bx+Gx+Dx+Ex:1*2 B5+G6+D6+E5:2 Bx+Gx+Dx+Ex:1*2",
+    "kita-9": "B4+G5+D5+E4:8 B4~+G5~+D5~+E4~:2 D5:2 G5:2 G5~:2",
+    "kita-10": "B4:3 G5:1 G5~:2 D5:2 D5~:8",
+    "kita-11": "e4+B6+G5+D6+A4:3 e4+B6+G5+D6+A4:1 r:4 ex+Bx+Gx+Dx+Ax:2 e4+B6+G5+D6+A4:2 ex+Bx+Gx+Dx+Ax:1 e4+B6+G5+D6+A4:3",
+    "kita-12": "e6+B8+G6+D8+A6:3 e6+B8+G6+D8+A6:1 r:8 r:2 ex+Bx+Gx+Dx+Ax:1*2",
+    "kita-13": "e3+B4+G3+D5+A3:3 e3+B4+G3+D5+A3:1 r:4 ex+Bx+Gx+Dx+Ax:2 e3+B4+G3+D5+A3:2 ex+Bx+Gx+Dx+Ax:1 e3+B4+G3+D5+A3:3",
+    "kita-19": "E4:2 D5:2 G5:2 B4:2 B4~:8",
+    "kita-20": "e1w+B2w+G1w+D3w+A1w:16",
+    "kita-21": "A3:2 D5:2 G3:2 B4:2 B4~:8",
+    "kita-28": "e4+B6+G5+D6+A4:2*3 e4+B6+G5+D6+A4:1*2 e4~+B6~+G5~+D6~+A4~:1 e4+B6+G5+D6+A4:1 e4+B6+G5+D6+A4:2*2 ex+Bx+Gx+Dx+Ax:1*2",
+    "kita-29": "e6+B8+G6+D8+A6:2*3 e6+B8+G6+D8+A6:1*2 e6~+B8~+G6~+D8~+A6~:1 e6+B8+G6+D8+A6:1 e6+B8+G6+D8+A6:2*2 ex+Bx+Gx+Dx+Ax:1*2",
+    "kita-30": "e3+B4+G3+D5+A3:2*3 e3+B4+G3+D5+A3:1*2 e3~+B4~+G3~+D5~+A3~:1 e3+B4+G3+D5+A3:1 e3+B4+G3+D5+A3:2*2 ex+Bx+Gx+Dx+Ax:1*2",
+    "kita-31": "B9+G8+D10+A8:2 Bx+Gx+Dx+Ax:1*2 B8+G7+D9+A7:2 Bx+Gx+Dx+Ax:1*2 B7+G6+D8+A6:2 Bx+Gx+Dx+Ax:1*2 e4+B4+G5+D4+A6+E4:2 ex+Bx+Gx+Dx+Ax+Ex:1*2",
+    "kita-34": "e3+B4+G3+D5+A3:2*2 r:2 B8+G6+D8+A7:2 B8~+G6~+D8~+A7~:2 B8+G6+D8+A7:2 r:2 e8+B9+G8+D10+A8:2",
+    "kita-35": "e8~+B9~+G8~+D10~+A8~:2 e8+B9+G8+D10+A8:2 r:2 e4+B4+G5+D4+A6+E4:2 e4~+B4~+G5~+D4~+A6~+E4~:2 e4+B4+G5+D4+A6+E4:2*3",
+    "kita-40": "e1+B2+G1+D3+A1:2*3 e1+B2+G1+D3+A1:1*2 e1~+B2~+G1~+D3~+A1~:1 e1+B2+G1+D3+A1:1 e1+B2+G1+D3+A1:2*2 ex+Bx+Gx+Dx+Ax:1*2",
+    "kita-42": "e4+B6+G5+D6+A4:2*2 ex+Bx+Gx+Dx+Ax:1*2 B6+G5+D6+A5:2 B6~+G5~+D6~+A5~:2 B6+G5+D6+A5:2 Bx+Gx+Dx+Ax:1*2 e6+B8+G6+D8+A6:2",
+    "kita-43": "e6~+B8~+G6~+D8~+A6~:2 e6+B8+G6+D8+A6:2*4 ex+Bx+Gx+Dx+Ax:2 e6+B8+G6+D8+A6:4",
+    "kita-44": "D1+A3:2*3 D3+A4:2*4 Dx+Ax:1*2",
+    "kita-45": "B4+D1:2*7 Bx+Dx:1*2",
+    "kita-46": "G5+A3:2*3 G6+A4:2 Gx+Ax:1*2 G8+A6:2 Gx+Ax:1*2 B9+D6:2",
+    "kita-47": "Bx+Dx:1*2 B8+D5:2 Bx+Dx:1*2 G8+A6:2 Gx+Ax:1*2 G8+A6:1 G10s+A8s:1 G8+A6:2 Bx+Dx:1*2",
+    "kita-48": "B9+D6:3 B8+D5:1 Bx+Dx:1*2 B9+D6:2 B9+D6:1*8",
+    "kita-49": "B9+D6:3 B11+D8:1 Bx+Dx:1*2 B9+D6:2 B9+D6:1*4 Bx+Dx:1*2 e9+B9+G11+D11+A9:2",
+    "kita-52": "B4+G3+D5+A3:2*3 B6+G5+D6+A4:2*5",
+    "kita-53": "B8+G6+D8+A6:2*3 B9+G8+D10+A8:2*5",
+    "kita-60": "G6+A4:2*3 G6+A4:1 G8+A6:1 G8~+A6~:1 G8+A6:1 G8+A6:2*2 G8+A6:1*2",
+    "kita-61": "G5+A3:2*3 G5+A3:1 G6+A4:1 G6~+A4~:1 G6+A4:1 G6+A4:2*2 G6+A4:1*2",
+    "kita-71": "D6+A4:2*8",
+    "kita-72": "D8+A6:2*8",
+    "kita-73": "D5+A3:2*8",
+    "kita-74": "D10+A8:2*8",
+    "bocchi-5": "G13:2 Gx:1*2 G13:1 G15:1 B13:1 B14:1 B13:2 Gx:1 G13:1 Gx:1*2 G(13)15:2",
+    "bocchi-6": "G15~:2 G15b:2 Dx:1*2 D13:1 D15:1 G13:1*2 D15:1 D13:1 G13:2 D15:1 D13:1",
+    "bocchi-7": "G13:2 Gx:1*2 G13:1 G15:1 B13:1 B14:1 B13:2 Gx:1 G13:1 Gx:1*2 D(13)15:2",
+    "bocchi-8": "D15~:2 D13:2 Dx:2 B16:2 B16b:2 B16:2 B14:4",
+    "bocchi-9": "B(13)14-13:4 B14~:2 B(11)13-11:2 B13~:4 B(9)11-9:4",
+    "bocchi-11": "Gx:1 G13:1 Gx:1 G13:1 G13:1*2 D15:1 D13:1 G13:1 Gx:1 G15:1 G13:1 r:4",
+    "bocchi-12": "r:12 r:3 G12:1",
+    "bocchi-13": "Gx:1 G12:1 Gx:1 G12:1 G12:1*2 D13:1*2 D13:1 Dx:1 D15:1 D13:1 r:4",
+    "bocchi-20": "A13:1 A15:1 D13:1 D15:1 G13:1 G15:1 B13:1 B14:1 B13:1 G15:1 G13:1 D15:1 D13:1 A15:1 A13:2",
+    "bocchi-21": "A13:1 A15:1 D13:1 D15:1 G13:1 G15:1 B13:1 B16:1 B13:1 G15:1 G13:1 D15:1 D13:1 A15:1 A13:2",
+    "bocchi-62": "B9+G8:2*3 B9+G8:1 B8+G8:1 B8~+G8~:1 B8+G8:1 B8+G8:2*2 B8+G8:1*2",
+    "bocchi-63": "B11+G8:2*3 B11+G8:1 B9+G8:1 B9~+G8~:1 B9+G8:1 B9+G8:2*2 B9+G8:1*2",
+    "bocchi-79": "G6+A4:2*3 G6+A4:1*4 G6+A4:2*2 G6+A4:1*2"
+  },
+  "parts": [
+    {
+      "name": "Kita",
+      "bars": [
+        {
+          "chords": "DbM7 Cm7@8 Bm7@11 Bbm7@14",
+          "notes": "e4+B6+G5+D6+A4:4 ex+Bx+Gx+Dx+Ax:2 ex+Bx+Gx+Dx+Ax:1*2 B8+G8+D8+E8:2 Bx+Gx+Dx+Ex:1 B7+G7+D7+E7:1 Bx+Gx+Dx+Ex:1*2 B6+G6+D6+E6:2"
+        },
+        {
+          "chords": "Db/Eb@8 Ab7@12",
+          "notes": "r:2 e13w+B13w+G13w+D13w:2 e13~+B13~+G13~+D13~:4 e13~+B13~+G13~+D13~:4 E17:4"
+        },
+        {
+          "chords": "DbM7 Cm7@8 Bm7@11 Bbm7@14",
+          "notes": "e4+B6+G5+D6+A4:4 r:2 ex+Bx+Gx+Dx+Ax:1*2 B8+G8+D8+E8:2 Bx+Gx+Dx+Ex:1 B7+G7+D7+E7:1 Bx+Gx+Dx+Ex:1*2 B6+G6+D6+E6:2"
+        },
+        "r:8 e6+B6+G6:1*4 ex+Bx+Gx:1*4",
+        {
+          "chords": "DbM7 Cm7@8 Bm7@11 Bbm7@14",
+          "notes": "@kita-5"
+        },
+        {
+          "chords": "Db/Eb@8 Ab7@12",
+          "notes": "@kita-6"
+        },
+        {
+          "chords": "DbM7 Cm7@8 Bm7@11 Bbm7@14",
+          "notes": "@kita-5"
+        },
+        {
+          "chords": "AM7@8",
+          "notes": "@kita-8"
+        },
+        {
+          "chords": "AbM7",
+          "notes": "@kita-9"
+        },
+        "@kita-10",
+        {
+          "chords": "DbM7",
+          "notes": "@kita-11"
+        },
+        {
+          "chords": "Eb7",
+          "notes": "@kita-12"
+        },
+        {
+          "chords": "Cm7",
+          "notes": "@kita-13"
+        },
+        {
+          "chords": "Fm7",
+          "notes": "e8+B9+G8+D10+A8:3 e8+B9+G8+D10+A8:1 r:4 ex+Bx:1*2 e4+B4:1 e6+B6:1 e4v+B4v:4"
+        },
+        {
+          "chords": "DbM7",
+          "notes": "@kita-11"
+        },
+        {
+          "chords": "Eb7",
+          "notes": "@kita-12"
+        },
+        {
+          "chords": "Cm7",
+          "notes": "@kita-13"
+        },
+        {
+          "chords": "Fm7",
+          "notes": "e8+B9+G8+D10+A8:6 e8:2 e8~:2 B9:2 G8:2 D10:2"
+        },
+        {
+          "chords": "AbM7",
+          "notes": "@kita-19"
+        },
+        {
+          "chords": "Bbm7",
+          "notes": "@kita-20"
+        },
+        {
+          "chords": "Cm7",
+          "notes": "@kita-21"
+        },
+        {
+          "chords": "DbM7",
+          "notes": "e4w+B6w+G5w+D6w+A4w:16"
+        },
+        {
+          "chords": "AbM7",
+          "notes": "@kita-19"
+        },
+        {
+          "chords": "Bbm7",
+          "notes": "@kita-20"
+        },
+        {
+          "chords": "Cm7",
+          "notes": "@kita-21"
+        },
+        {
+          "chords": "DbM7 Dm7(b5)@6 Eb7@14",
+          "notes": "e4+B6+G5+D6+A4:2*2 r:2 B6+G5+D6+A5:2 B6~+G5~+D6~+A5~:2 B6+G5+D6+A5:2 r:2 e6+B8+G6+D8+A6:2"
+        },
+        "e6~+B8~+G6~+D8~+A6~:2 e6+B8+G6+D8+A6:2*3 r:8",
+        {
+          "chords": "DbM7",
+          "notes": "@kita-28"
+        },
+        {
+          "chords": "Eb7",
+          "notes": "@kita-29"
+        },
+        {
+          "chords": "Cm7",
+          "notes": "@kita-30"
+        },
+        {
+          "chords": "Fm7 Em7@4 Ebm7@8 Ab7@12",
+          "notes": "@kita-31"
+        },
+        {
+          "chords": "DbM7",
+          "notes": "@kita-28"
+        },
+        {
+          "chords": "Eb7",
+          "notes": "@kita-29"
+        },
+        {
+          "chords": "Cm7 Edim@6 Fm7@14",
+          "notes": "@kita-34"
+        },
+        {
+          "chords": "Ab7@6",
+          "notes": "@kita-35"
+        },
+        {
+          "chords": "DbM7",
+          "notes": "@kita-28"
+        },
+        {
+          "chords": "Eb7",
+          "notes": "@kita-29"
+        },
+        {
+          "chords": "Cm7",
+          "notes": "@kita-30"
+        },
+        {
+          "chords": "Fm7 Em7@4 Ebm7@8 Ab7@12",
+          "notes": "@kita-31"
+        },
+        {
+          "chords": "Bbm7",
+          "notes": "@kita-40"
+        },
+        {
+          "chords": "Cm7",
+          "notes": "@kita-30"
+        },
+        {
+          "chords": "DbM7 Dm7(b5)@6 Eb7@14",
+          "notes": "@kita-42"
+        },
+        "@kita-43",
+        {
+          "chords": "Cm7 DbM7@6",
+          "notes": "@kita-44"
+        },
+        {
+          "chords": "Eb Fm7@6",
+          "notes": "@kita-45"
+        },
+        {
+          "chords": "Cm7 DbM7@6",
+          "notes": "@kita-46"
+        },
+        {
+          "chords": "Eb Fm7@6",
+          "notes": "@kita-47"
+        },
+        {
+          "chords": "Cm7 DbM7@6",
+          "notes": "@kita-48"
+        },
+        {
+          "chords": "Eb Fm7@6 Gbadd9@14",
+          "notes": "@kita-49"
+        },
+        {
+          "chords": "Eb7sus4@12",
+          "notes": "e9~+B9~+G11~+D11~+A9~:2 B9:2 G11:2 e9:2 e9~:2 B9:2 r:2 e6+B9+G6+D8+A6:2"
+        },
+        {
+          "chords": "Eb7@6",
+          "notes": "e6~+B9~+G6~+D8~+A6~:2 e6+B9+G6+D8+A6:2 e6+B8+G6+D8+A6:2 e6~+B8~+G6~+D8~+A6~:2 e6+B8+G6+D8+A6:2*4"
+        },
+        {
+          "chords": "Cm7 DbM7@6",
+          "notes": "@kita-52"
+        },
+        {
+          "chords": "Eb7 Fm7@6",
+          "notes": "@kita-53"
+        },
+        {
+          "chords": "Cm7 DbM7@6",
+          "notes": "@kita-52"
+        },
+        {
+          "chords": "Eb7 Fm7@6",
+          "notes": "@kita-53"
+        },
+        {
+          "chords": "Cm7 DbM7@6",
+          "notes": "@kita-52"
+        },
+        {
+          "chords": "Eb7 Fm7@6 Gbadd9@14",
+          "notes": "B8+G6+D8+A6:2*3 B9+G8+D10+A8:2*4 e9+B9+G11+D11+A9:2"
+        },
+        {
+          "chords": "Eb7sus4@12",
+          "notes": "e9~+B9~+G11~+D11~+A9~:2 e9+B9+G11+D11+A9:2*5 ex+Bx+Gx+Dx+Ax:2 e8+B9+G6+D8+A6:2"
+        },
+        {
+          "chords": "Eb7@6",
+          "notes": "e8~+B9~+G6~+D8~+A6~:2 e6+B9+G6+D8+A6:2 e6+B8+G6+D8+A6:2 e6~+B8~+G6~+D8~+A6~:2 e6+B8+G6+D8+A6:2*4"
+        },
+        {
+          "chords": "DbM7 Eb@7",
+          "notes": "@kita-60"
+        },
+        {
+          "chords": "Cm7 DbM7@7",
+          "notes": "@kita-61"
+        },
+        {
+          "chords": "DbM7 Eb@7",
+          "notes": "@kita-60"
+        },
+        {
+          "chords": "Cm7 DbM7@7",
+          "notes": "B8+D5:2*3 B8+D5:1 B9+D6:1 B9~+D6~:1 B9+D6:1 B9+D6:2*2 B9+D6:1*2"
+        },
+        {
+          "chords": "DbM7 Eb@7",
+          "notes": "@kita-60"
+        },
+        {
+          "chords": "Cm7 DbM7@7",
+          "notes": "@kita-61"
+        },
+        {
+          "chords": "DbM7 Eb@7",
+          "notes": "@kita-60"
+        },
+        {
+          "chords": "Cm7 DbM7@7",
+          "notes": "G5+A3:2*3 G5+A3:1*2 G5~+A3~:1 G5+A3:1 G5+A3:2*2 Gx+Ax:1*2"
+        },
+        {
+          "chords": "DbM7 Eb7@6 Bbm7@14",
+          "notes": "e4+B6+G5+D6+A4:2*2 ex+Bx+Gx+Dx+Ax:2 e6+B8+G6+D8+A6:2 ex+Bx+Gx+Dx+Ax:2 e6+B8+G6+D8+A6:2 ex+Bx+Gx+Dx+Ax:2 e1+B2+G1+D3+A1:2"
+        },
+        {
+          "chords": "Cm7@2 DbM7@6 Eb7@12",
+          "notes": "ex+Bx+Gx+Dx+Ax:2 e3+B4+G3+D5+A3:2 ex+Bx+Gx+Dx+Ax:2 e4+B6+G5+D6+A4:2 ex+Bx+Gx+Dx+Ax:2 e4+B6+G5+D6:2 e6+B8+G6+D8+A6:4"
+        },
+        {
+          "time": "2/4",
+          "notes": "e6~+B8~+G6~+D8~+A6~:8"
+        },
+        {
+          "chords": "DbM7",
+          "time": "4/4",
+          "notes": "@kita-71"
+        },
+        {
+          "chords": "Eb7",
+          "notes": "@kita-72"
+        },
+        {
+          "chords": "Cm7",
+          "notes": "@kita-73"
+        },
+        {
+          "chords": "Fm7",
+          "notes": "@kita-74"
+        },
+        {
+          "chords": "DbM7",
+          "notes": "@kita-71"
+        },
+        {
+          "chords": "Eb7",
+          "notes": "@kita-72"
+        },
+        {
+          "chords": "Cm7 Edim@6 Fm7@14",
+          "notes": "@kita-34"
+        },
+        {
+          "chords": "Ab7@6",
+          "notes": "@kita-35"
+        },
+        {
+          "chords": "DbM7",
+          "notes": "@kita-28"
+        },
+        {
+          "chords": "Eb7",
+          "notes": "@kita-29"
+        },
+        {
+          "chords": "Cm7",
+          "notes": "@kita-30"
+        },
+        {
+          "chords": "Fm7 Em7@4 Ebm7@8 Ab7@12",
+          "notes": "@kita-31"
+        },
+        {
+          "chords": "Bbm7",
+          "notes": "@kita-40"
+        },
+        {
+          "chords": "Cm7",
+          "notes": "@kita-30"
+        },
+        {
+          "chords": "DbM7 Dm7(b5)@6 Eb7@14",
+          "notes": "@kita-42"
+        },
+        "@kita-43",
+        {
+          "chords": "DbM7 Cm7@8 Bm7@11 Bbm7@14",
+          "notes": "@kita-5"
+        },
+        {
+          "chords": "Db/Eb@8 Ab7@12",
+          "notes": "@kita-6"
+        },
+        {
+          "chords": "DbM7 Cm7@8 Bm7@11 Bbm7@14",
+          "notes": "@kita-5"
+        },
+        {
+          "chords": "AM7@8",
+          "notes": "@kita-8"
+        },
+        {
+          "chords": "AbM7",
+          "notes": "@kita-9"
+        },
+        "@kita-10",
+        "r:16"
+      ]
+    },
+    {
+      "name": "Bocchi",
+      "bars": [
+        {
+          "chords": "DbM7 Cm7@8 Bm7@11 Bbm7@14",
+          "notes": "G13:4 G13:1 G15:1 B13:1 B14:1 B13:2 Gx:1 G13:1 Gx:2 G15:2"
+        },
+        {
+          "chords": "Db/Eb@8 Ab7@12",
+          "notes": "r:16"
+        },
+        {
+          "chords": "DbM7 Cm7@8 Bm7@11 Bbm7@14",
+          "notes": "G13:4 G13:1 G15:1 B13:1 B14:1 B13:2 Gx:1 G13:1 Gx:2 D13:2"
+        },
+        "r:8 r:1*4 Gx:1*4",
+        {
+          "chords": "DbM7 Cm7@8 Bm7@11 Bbm7@14",
+          "notes": "@bocchi-5"
+        },
+        {
+          "chords": "Db/Eb@8 Ab7@12",
+          "notes": "@bocchi-6"
+        },
+        {
+          "chords": "DbM7 Cm7@8 Bm7@11 Bbm7@14",
+          "notes": "@bocchi-7"
+        },
+        {
+          "chords": "AM7@8",
+          "notes": "@bocchi-8"
+        },
+        {
+          "chords": "AbM7",
+          "notes": "@bocchi-9"
+        },
+        "B11~:2 B(8)9-8:2 B9~:4 G8:4 G8~:3 G13:1",
+        {
+          "chords": "DbM7",
+          "notes": "@bocchi-11"
+        },
+        {
+          "chords": "Eb7",
+          "notes": "@bocchi-12"
+        },
+        {
+          "chords": "Cm7",
+          "notes": "@bocchi-13"
+        },
+        {
+          "chords": "Fm7",
+          "notes": "r:12 r:3 G13:1"
+        },
+        {
+          "chords": "DbM7",
+          "notes": "@bocchi-11"
+        },
+        {
+          "chords": "Eb7",
+          "notes": "@bocchi-12"
+        },
+        {
+          "chords": "Cm7",
+          "notes": "@bocchi-13"
+        },
+        {
+          "chords": "Fm7",
+          "notes": "r:2 e15+B16:2 e15~+B16~:2 e11s+B13s:2 e11~+B13~:2 e8s+B9s:2 e8~+B9~:2 e8:1 e9:1"
+        },
+        {
+          "chords": "AbM7",
+          "notes": "e8:1 B9:1 G8:2 G5:1 G6s:1 G5sv:2 G5~v:8"
+        },
+        {
+          "chords": "Bbm7",
+          "notes": "@bocchi-20"
+        },
+        {
+          "chords": "Cm7",
+          "notes": "@bocchi-21"
+        },
+        {
+          "chords": "DbM7",
+          "notes": "@bocchi-20"
+        },
+        {
+          "chords": "AbM7",
+          "notes": "@bocchi-21"
+        },
+        {
+          "chords": "Bbm7",
+          "notes": "@bocchi-20"
+        },
+        {
+          "chords": "Cm7",
+          "notes": "A13:1 A15:1 D13:1 D15:1 G13:1 G15:1 B13:1 B16:1 e13:1 e15:1 e16v:2 e16~v:4"
+        },
+        {
+          "chords": "DbM7 Dm7(b5)@6 Eb7@14",
+          "notes": "G5+A3:2*2 r:2 G7+A5:2 G7~+A5~:2 G7+A5:2 Gx+Ax:1*2 G8+A6:2"
+        },
+        "Gx+Ax:2 B9+D6:2 Bx+Dx:2 B8+D6:2 ex+Bx:1*2 e11+B11:1 e13+B13:1 e11v+B11v:4",
+        {
+          "chords": "DbM7",
+          "notes": "D13:2 B11:2 G13:2 e11:2 G13:2 B11:2 G13:2 e11:2"
+        },
+        {
+          "chords": "Eb7",
+          "notes": "G13:2 B11:2 G13:2 e11:2 G13:2 B11:2 G13:2 e11:2"
+        },
+        {
+          "chords": "Cm7",
+          "notes": "e11+B11+G13+D13:4 r:12"
+        },
+        {
+          "chords": "Fm7 Em7@4 Ebm7@8 Ab7@12",
+          "notes": "@kita-31"
+        },
+        {
+          "chords": "DbM7",
+          "notes": "@kita-28"
+        },
+        {
+          "chords": "Eb7",
+          "notes": "@kita-29"
+        },
+        {
+          "chords": "Cm7 Edim@6 Fm7@14",
+          "notes": "@kita-34"
+        },
+        {
+          "chords": "Ab7@6",
+          "notes": "@kita-35"
+        },
+        {
+          "chords": "DbM7",
+          "notes": "@kita-28"
+        },
+        {
+          "chords": "Eb7",
+          "notes": "@kita-29"
+        },
+        {
+          "chords": "Cm7",
+          "notes": "@kita-30"
+        },
+        {
+          "chords": "Fm7 Em7@4 Ebm7@8 Ab7@12",
+          "notes": "@kita-31"
+        },
+        {
+          "chords": "Bbm7",
+          "notes": "@kita-40"
+        },
+        {
+          "chords": "Cm7",
+          "notes": "@kita-30"
+        },
+        {
+          "chords": "DbM7 Dm7(b5)@6 Eb7@14",
+          "notes": "@kita-42"
+        },
+        "@kita-43",
+        {
+          "chords": "Cm7 DbM7@6",
+          "notes": "@kita-44"
+        },
+        {
+          "chords": "Eb Fm7@6",
+          "notes": "@kita-45"
+        },
+        {
+          "chords": "Cm7 DbM7@6",
+          "notes": "@kita-46"
+        },
+        {
+          "chords": "Eb Fm7@6",
+          "notes": "@kita-47"
+        },
+        {
+          "chords": "Cm7 DbM7@6",
+          "notes": "@kita-48"
+        },
+        {
+          "chords": "Eb Fm7@6 Gbadd9@14",
+          "notes": "@kita-49"
+        },
+        {
+          "chords": "Eb7sus4@12",
+          "notes": "e9~+B9~+G11~+D11~+A9~:2 B9:2 G11:2 e9:2 e9~:2 B9:2 r:2 B1+G1+D1+A1+E1:2"
+        },
+        "B17+G17+D17+A17+E17:12 B1s+G1s+D1s+A1s+E1s:4",
+        {
+          "chords": "Cm7 DbM7@6",
+          "notes": "G5:2 G6:2 G5:2 G8:2 G8~:4 G8~:2 G13:2"
+        },
+        {
+          "chords": "Eb7 Fm7@6",
+          "notes": "G13~:2 G12:2 G15:2 G13:2 G13~:2 D13v:2 D13~v:4"
+        },
+        {
+          "chords": "Cm7",
+          "notes": "B16:4 B16~:4/3 B14:4/3 B13:4/3 G15v:4 G15~v:2 B13:2"
+        },
+        {
+          "chords": "Eb7 Fm7@6",
+          "notes": "B13~:2 B14:2 B13:2 G13v:2 G13~v:2 D13v:2 D13~v:4"
+        },
+        {
+          "chords": "Cm7 DbM7@6",
+          "notes": "G(13)15:2 B13:1 G15:1 G15~:1 B13:1 G(13)15:2 B13:1 G(13)15:2 B13:1 G(13)15:2 B13:2"
+        },
+        {
+          "chords": "Eb7 Fm7@6 Gbadd9@14",
+          "notes": "B16:4 B16~:2 B21sv:2 B21~:4 B21~:2 B16z:2"
+        },
+        {
+          "chords": "Eb7sus4@12",
+          "notes": "B16~:2 B14z:2 B13z:2 B14z:2 B13z:2 B11z:2 B13z:2 B11z:2"
+        },
+        {
+          "chords": "Eb7@6",
+          "notes": "B9z:2 B8z:2 B9z:2 B11:2 B11~:2 B11+G11+D11+A11+E11:2 B11~+G11~+D11~+A11~+E11~:4"
+        },
+        {
+          "chords": "DbM7 Eb7@8",
+          "notes": "r:16"
+        },
+        {
+          "chords": "Cm7 DbM7@8",
+          "notes": "r:16"
+        },
+        {
+          "chords": "DbM7 Eb@7",
+          "notes": "@bocchi-62"
+        },
+        {
+          "chords": "Cm7 DbM7@7",
+          "notes": "@bocchi-63"
+        },
+        {
+          "chords": "DbM7 Eb@7",
+          "notes": "@bocchi-62"
+        },
+        {
+          "chords": "Cm7 DbM7@7",
+          "notes": "B8+G8:2*3 B8+G8:1 B9+G8:1 B9~+G8~:1 B9+G8:1 B9+G8:2*2 B9+G8:1*2"
+        },
+        {
+          "chords": "DbM7 Eb@7",
+          "notes": "@bocchi-62"
+        },
+        {
+          "chords": "Cm7 DbM7@7",
+          "notes": "@bocchi-63"
+        },
+        {
+          "chords": "DbM7 Eb7@6 Bbm7@14",
+          "notes": "B6+G5+D6+A4:2*2 Bx+Gx+Dx+Ax:2 B8+G6+D8+A6:2 Bx+Gx+Dx+Ax:2 B8+G6+D8+A6:2 Bx+Gx+Dx+Ax:2 B9+D6:2"
+        },
+        {
+          "chords": "Cm7@2 DbM7@6 Eb7@12",
+          "notes": "Bx+Dx:2 B11+D8:2 Bx+Dx:2 B13+D10:2 Bx+Dx:2 B9+D6:2 B16+D13:4"
+        },
+        {
+          "time": "2/4",
+          "notes": "B16~+D13~:8"
+        },
+        {
+          "chords": "DbM7",
+          "time": "4/4",
+          "notes": "@kita-71"
+        },
+        {
+          "chords": "Eb7",
+          "notes": "@kita-72"
+        },
+        {
+          "chords": "Cm7",
+          "notes": "@kita-73"
+        },
+        {
+          "chords": "Fm7",
+          "notes": "@kita-74"
+        },
+        {
+          "chords": "DbM7",
+          "notes": "@kita-71"
+        },
+        {
+          "chords": "Eb7",
+          "notes": "@kita-72"
+        },
+        {
+          "chords": "Cm7 Edim@6 Fm7@14",
+          "notes": "A3:2 D1:2 G3:2 D2:2 G3:2 B2:2 r:2 G5+D6:2"
+        },
+        {
+          "chords": "Ab7@8",
+          "notes": "G5~+D6~:2 G5+D6:2 G6+D6:2 G5+D6:2 Bx+Gx:1*2 B16+G15:1 B18s+G17s:1 B16s+G15s:4"
+        },
+        {
+          "chords": "DbM7",
+          "notes": "@bocchi-79"
+        },
+        {
+          "chords": "Eb7",
+          "notes": "G8+A6:2*3 G10+A8:2 G10~+A8~:2 G8+A6:2*2 G8+A6:1*2"
+        },
+        {
+          "chords": "Cm7",
+          "notes": "G12+A10:2*3 G8+A6:2*4 G8+A6:1*2"
+        },
+        {
+          "chords": "Fm7 Em7@4 Ebm7@8 Ab7@12",
+          "notes": "B9+D6:2 Bx+Dx:1*2 B8+D5:2 Bx+Dx:1*2 B7+D4:2 Bx+Dx:1*2 G8+A6:2 Gx+Ax:1*2"
+        },
+        {
+          "chords": "Bbm7",
+          "notes": "@bocchi-79"
+        },
+        {
+          "chords": "Cm7",
+          "notes": "B9+D6:2 Bx+Dx:1*2 B9+D6:2 Bx+Dx:1*2 B8+D5:2 Bx+Dx:1*2 B9+D6:2 Bx+Dx:1*2"
+        },
+        {
+          "chords": "DbM7 Dm7(b5)@6 Eb7@14",
+          "notes": "G5+A3:2*2 Gx+Ax:1*2 G7+A5:2 G7~+A5~:2 G7+A5:2 Gx+Ax:1*2 G8+A6:2"
+        },
+        "G8~+A6~:2 G8+A6:2*4 Gx+Ax:2 G8+A6:4",
+        {
+          "chords": "DbM7 Cm7@8 Bm7@11 Bbm7@14",
+          "notes": "@bocchi-5"
+        },
+        {
+          "chords": "Db/Eb@8 Ab7@12",
+          "notes": "@bocchi-6"
+        },
+        {
+          "chords": "DbM7 Cm7@8 Bm7@11 Bbm7@14",
+          "notes": "@bocchi-7"
+        },
+        {
+          "chords": "AM7@8",
+          "notes": "@bocchi-8"
+        },
+        {
+          "chords": "AbM7",
+          "notes": "@bocchi-9"
+        },
+        "B11~:2 B(8)9-8:2 B9~:4 B9~:2 G8:2 G13s:2 B11:2",
+        "B13:8 r:8"
+      ]
+    }
+  ]
+}

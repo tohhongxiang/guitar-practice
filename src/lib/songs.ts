@@ -1,15 +1,25 @@
 import { z } from "zod";
 import loneliness from "@/songs/guitar-loneliness-blue-planet/studio.json";
 import lonelinessInfo from "@/songs/guitar-loneliness-blue-planet/metadata.json";
+import constellation from "@/songs/if-i-could-be-a-constellation/studio.json";
+import constellationInfo from "@/songs/if-i-could-be-a-constellation/metadata.json";
 import matasaburo from "@/songs/matasaburo/studio.json";
 import matasaburoInfo from "@/songs/matasaburo/metadata.json";
+import missingYou from "@/songs/officially-missing-you/studio.json";
+import missingYouInfo from "@/songs/officially-missing-you/metadata.json";
 import onBroadway from "@/songs/on-broadway/studio.json";
 import onBroadwayInfo from "@/songs/on-broadway/metadata.json";
+import payphone from "@/songs/payphone/studio.json";
+import payphoneInfo from "@/songs/payphone/metadata.json";
+import senbonzakura from "@/songs/senbonzakura/studio.json";
+import senbonzakuraInfo from "@/songs/senbonzakura/metadata.json";
 import starryNightEasy from "@/songs/starry-night/easy.json";
 import starryNight from "@/songs/starry-night/studio.json";
 import starryNightInfo from "@/songs/starry-night/metadata.json";
 import stillIntoYou from "@/songs/still-into-you/studio.json";
 import stillIntoYouInfo from "@/songs/still-into-you/metadata.json";
+import kids from "@/songs/the-kids-arent-alright/studio.json";
+import kidsInfo from "@/songs/the-kids-arent-alright/metadata.json";
 import blackParade from "@/songs/welcome-to-the-black-parade/studio.json";
 import blackParadeInfo from "@/songs/welcome-to-the-black-parade/metadata.json";
 import whatYouKnow from "@/songs/what-you-know/studio.json";
@@ -611,10 +621,15 @@ export function loadVersions(slug: string, metadata: unknown, versions: Record<s
 
 const LIBRARY = [
   loadVersions("guitar-loneliness-blue-planet", lonelinessInfo, { studio: loneliness }),
+  loadVersions("if-i-could-be-a-constellation", constellationInfo, { studio: constellation }),
   loadVersions("matasaburo", matasaburoInfo, { studio: matasaburo }),
+  loadVersions("officially-missing-you", missingYouInfo, { studio: missingYou }),
   loadVersions("on-broadway", onBroadwayInfo, { studio: onBroadway }),
+  loadVersions("payphone", payphoneInfo, { studio: payphone }),
+  loadVersions("senbonzakura", senbonzakuraInfo, { studio: senbonzakura }),
   loadVersions("starry-night", starryNightInfo, { studio: starryNight, easy: starryNightEasy }),
   loadVersions("still-into-you", stillIntoYouInfo, { studio: stillIntoYou }),
+  loadVersions("the-kids-arent-alright", kidsInfo, { studio: kids }),
   loadVersions("welcome-to-the-black-parade", blackParadeInfo, { studio: blackParade }),
   loadVersions("what-you-know", whatYouKnowInfo, { studio: whatYouKnow }),
 ];
