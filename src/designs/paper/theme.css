@@ -135,6 +135,7 @@ html[data-design="paper"] {
   --input: var(--rule-strong);
   --ring: var(--spot);
   --string: color-mix(in srgb, var(--ink) 58%, transparent);
+  --inlay: color-mix(in srgb, var(--ink) 30%, transparent); /* the dots on a fretboard */
   /* Four printing inks. Each has 4.5:1 or more against the white finger number. */
   --finger-1: #27548f;
   --finger-2: #9a5a0a;
@@ -156,7 +157,7 @@ html[data-design="paper"].dark {
   --mark: rgb(231 187 90 / 0.94);
   --on-mark: #1b2636;
   /* The band of the playhead: gold rules around a pale wash. Gold mixed into navy turns olive, so the gold stays a line. */
-  --playhead: color-mix(in srgb, var(--ink) 10%, transparent);
+  --playhead: color-mix(in srgb, var(--ink) 22%, transparent);
   --playhead-line: var(--spot);
   --playhead-blend: normal;
   --wash: color-mix(in srgb, var(--ink) 8%, transparent);
@@ -168,6 +169,7 @@ html[data-design="paper"].dark {
   --edge-shade: rgb(0 0 0 / 0.3);
   --shadow-slip: 0 0 0 1px var(--rule-strong), 0 1px 1px rgb(0 0 0 / 0.4), 0 8px 16px -6px rgb(0 0 0 / 0.6);
   --string: color-mix(in srgb, var(--ink) 52%, transparent);
+  --inlay: color-mix(in srgb, var(--ink) 50%, transparent); /* ivory thins out on navy: 4:1, not 2.3:1 */
   /* The same hues, 15% less saturated: printed inks on navy, not lit ones. Each keeps 4.5:1 against white. */
   --finger-1: #4f76b6;
   --finger-2: #95681e;
@@ -918,6 +920,7 @@ html[data-design="paper"] {
     display: block;
     margin-top: var(--space-2);
     color: var(--ink-soft);
+    transition: color var(--fast) var(--ease);
     font-size: var(--type-phone);
     line-height: 1.45;
     text-wrap: pretty;
@@ -948,6 +951,9 @@ html[data-design="paper"] {
   }
   /* Under the pointer: the name in the ballpoint ink, underlined with the same pen, and the arrow a step on. */
   @media (hover: hover) {
+    [data-slot="home-link"]:hover [data-slot="home-link-blurb"] {
+      color: var(--ink);
+    }
     [data-slot="home-link"]:hover [data-slot="home-link-label"] {
       color: var(--spot);
       text-decoration-color: var(--spot);
@@ -1156,14 +1162,19 @@ html[data-design="paper"] {
     color: var(--ink);
   }
 
+  /* Under the pointer the drawing takes the ballpoint ink, as a link does: the nut, strings, frets and marks. The finger
+     inks stay. */
   [data-slot="chord-card"] {
     width: 100%;
     max-width: var(--diagram);
     padding: var(--space-2);
     border-radius: var(--radius);
+    transition: color var(--fast) var(--ease);
     @media (hover: hover) {
       &:hover {
-        background: var(--wash);
+        background: none;
+        color: var(--spot);
+        --string: var(--spot);
       }
     }
   }
@@ -1215,6 +1226,17 @@ html[data-design="paper"] {
     max-width: none;
     padding: var(--space-8) var(--margin) var(--space-10);
   }
+  /* A typed line under the title says what to do, as "Click a shape to hear it." does on the chords. A screen reader has
+     the hint of the result. */
+  [data-slot="page-title"]:has(+ [data-slot="fretboard"])::after {
+    content: "Click a string at a fret to place a note." / "";
+    display: block;
+    margin-top: var(--space-2);
+    color: var(--ink-soft);
+    font-family: var(--font-type);
+    font-size: var(--type);
+    line-height: 1.5;
+  }
   /* The board, the actions and the result are one group, close under the title. */
   [data-slot="page"] > :has(> [data-slot="fretboard"]) {
     display: flex;
@@ -1230,10 +1252,9 @@ html[data-design="paper"] {
     border-radius: var(--radius);
     background: transparent;
 
-    /* The inlay dots: printed in the second ink, plain to see. */
-    /* A soft tint, so that a dot never reads as a placed note. */
+    /* The inlay dots: a soft tint, so that a dot never reads as a placed note, but plain to see. */
     [data-slot="inlay"] {
-      fill: color-mix(in srgb, var(--ink) 30%, transparent);
+      fill: var(--inlay);
     }
     /* The mute marks at the nut: in full ink. */
     path.opacity-50 {
@@ -1479,17 +1500,24 @@ html[data-design="paper"] {
   }
 }
 
-/* From a small tablet up: the title with its credit under it, then three fixed columns of numbers. */
+/* From a small tablet up: the title with its credit under it, then two fixed columns of numbers. */
 @media (min-width: 40rem) {
   html[data-design="paper"] {
     [data-slot="page"] .max-w-3xl {
       max-width: calc(var(--index) + 2 * var(--margin));
       margin-inline: 0;
     }
-    /* Three columns of numbers, of one width, so the gaps between them are equal. "64-89 bpm" is the longest. */
+    /* Two columns of numbers, of one width, so the right edge is the same on every row. "64-89 bpm" is the longest.
+       The parts of a song are a note on the credit line, at the end of the numbers. */
     [data-slot="song-row"] {
-      grid-template-columns: minmax(0, 1fr) repeat(3, 6rem);
+      position: relative;
+      grid-template-columns: minmax(0, 1fr) repeat(2, 6rem);
       column-gap: var(--space-6);
+    }
+    [data-slot="song-meta"] > span:first-child {
+      grid-column: -2;
+      grid-row: 2;
+      color: var(--ink-soft);
     }
     [data-slot="song-artist"] {
       grid-column: 1;
@@ -1497,6 +1525,35 @@ html[data-design="paper"] {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+  }
+}
+
+/* From a tablet up, under the pointer or the focus, a chevron in the margin after a row says it opens the song, as the
+   chevron of a phone does. */
+@media (min-width: 48rem) {
+  html[data-design="paper"] {
+    [data-slot="song-row"]::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: calc(-1 * var(--space-6));
+      width: var(--space-2);
+      height: var(--space-2);
+      border-top: var(--rule-thick) solid var(--spot);
+      border-right: var(--rule-thick) solid var(--spot);
+      opacity: 0;
+      rotate: 45deg;
+      translate: 0 -50%;
+      transition: opacity var(--fast) var(--ease);
+    }
+    [data-slot="song-row"]:focus-visible::after {
+      opacity: 1;
+    }
+    @media (hover: hover) {
+      [data-slot="song-row"]:hover::after {
+        opacity: 1;
+      }
     }
   }
 }
@@ -1759,6 +1816,7 @@ html[data-design="paper"] {
     --notehead-h: 0.875rem;
     [data-slot="slider-track"] {
       height: calc(2 * var(--rule-thick));
+      background: color-mix(in srgb, var(--ink) 50%, transparent); /* the part still to play, plain to see */
     }
   }
 
@@ -1798,9 +1856,10 @@ html[data-design="paper"] {
     }
   }
 
-  /* Room for the words under the buttons: wider gaps, and a deeper foot. */
+  /* Room for the words under the buttons: wider gaps, and a deeper foot. The words hang under their buttons: the foot
+     keeps them clear of the screen edge and of the home bar of a phone. */
   [data-slot="transport"]:not([data-folded]) {
-    padding-bottom: max(var(--space-6), calc(env(safe-area-inset-bottom) + var(--space-2)));
+    padding-bottom: max(var(--space-8), calc(env(safe-area-inset-bottom) + var(--space-6)));
   }
   [data-slot="transport"] div:not([data-slot="volume"]):has(> .icon-button[data-caption], > [data-slot="volume"]) {
     column-gap: var(--space-4);
@@ -1930,8 +1989,8 @@ html[data-design="paper"] {
     opacity: 0.4;
   }
 
-  /* The fold button of the phone is a ruled chevron, with a word under it as the other tools have: "Less" folds the
-     playbar to its seek bar and Play, "More" opens it again. The button keeps its own name for a screen reader. */
+  /* The fold button of the phone is a ruled chevron, with a word under it as the other tools have: "Hide tools" folds
+     the playbar to its seek bar and Play, "Show tools" opens it again. The button keeps its own name for a screen reader. */
   [data-slot="fold-button"][aria-expanded] {
     position: relative;
     overflow: visible;
@@ -1943,7 +2002,7 @@ html[data-design="paper"] {
       }
     }
     &::after {
-      content: "Less" / "";
+      content: "Hide tools" / "";
       position: absolute;
       top: 100%;
       left: 50%;
@@ -1952,7 +2011,7 @@ html[data-design="paper"] {
       pointer-events: none;
     }
     &[aria-expanded="false"]::after {
-      content: "More" / "";
+      content: "Show tools" / "";
     }
   }
   [data-slot="transport"][data-folded] {
@@ -2060,6 +2119,15 @@ html[data-design="paper"] {
     }
     [data-slot="transport"] div:not([data-slot="volume"]):has(> .icon-button[data-caption], > [data-slot="volume"]) {
       column-gap: var(--space-8);
+    }
+    [data-slot="transport"]:not([data-folded]) {
+      padding-bottom: var(--space-10);
+    }
+    /* The tools stand close to Play, in one row under the middle of the seek bar: a short move of the pointer from one to
+       the next. The seek bar stays longer than the row. */
+    [data-slot="transport"] .grid:has(> div > [data-caption="Restart"]) {
+      width: min(100%, 36rem);
+      margin-inline: auto;
     }
   }
 }
@@ -2325,9 +2393,13 @@ html[data-design="paper"] [data-slot="transport"] > .mx-auto {
     [data-slot="song-source"] {
       display: none;
     }
-    /* Room between two systems, so the next chord names sit clearly nearer their own staff than the tab above. */
+    /* The chord names move down to their own staff, and the next system moves up: the tab of the next bar comes into
+       view, and the names still sit clearly nearer their own staff than the tab above. */
+    [data-slot="score"] text[font-family="sans-serif"][font-size="12pt"] {
+      translate: 0 6px;
+    }
     [data-slot="score"] [data-row] + [data-row] {
-      margin-top: var(--space-8);
+      margin-top: var(--space-4);
     }
     [data-slot="song-bar"] ~ [data-slot="page-title"] {
       font-size: var(--text-xl);
