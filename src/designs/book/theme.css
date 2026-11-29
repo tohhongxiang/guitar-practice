@@ -94,6 +94,7 @@ html[data-design="book"] {
   --sup-shift: -0.6em; /* the raised part of a chord name */
   --tempo-slider: 24rem;
   --index: 60rem; /* the song index */
+  --index-wide: 72rem; /* the song index on a wide page: one line to a song */
   --fade: 6rem; /* the fade of the score under the transport: a cut system, its chord names too, fades out before the rule */
   --system-top: 58px; /* the playhead covers one system: from the top staff line less a space, */
   --system-bottom: 21px; /* to one tab space under the bottom tab line */
@@ -135,7 +136,7 @@ html[data-design="book"] {
 }
 
 /* Night mode: warm dark grey paper, off-white ink, a dim ochre highlight that does not glare.
-   Contrast on the paper: ink 12.5:1, ink-2 7.1:1, ink-3 5.7:1, rubric 7.1:1. The highlight is 2.2:1 on the paper, so a
+   Contrast on the paper: ink 12.5:1, ink-2 7.1:1, ink-3 6.5:1, rubric 7.1:1. The highlight is 2.2:1 on the paper, so a
    large mark reads as a stroke, and ink on it is 5.5:1. The line under a pressed button is one step lighter, in the same
    hue (4.1:1). The playhead is a solid amber stroke, warmer than the mark and as strong (2.2:1), so it reads as a lit
    band. It lies under the score, so every line and note of the system draws on it. Ink on it is 5.7:1. */
@@ -144,7 +145,7 @@ html[data-design="book"].dark {
   --leaf: #2a2824;
   --ink: #e6e1d6;
   --ink-2: #b1ab9f;
-  --ink-3: #9e988c;
+  --ink-3: #aaa498; /* a step up: thin italic captions at 13px fade on the dark paper */
   --rubric: #e39a85;
   --w-text: 370;
   --highlight: #665528;
@@ -308,6 +309,12 @@ html[data-design="book"] {
     svg {
       display: none;
     }
+    /* The stroke fits the words. The link takes a pointer 4px above and under it: a 40px target. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: calc(-1 * var(--space-1)) 0;
+    }
     @media (hover: hover) {
       &:hover {
         color: var(--ink);
@@ -399,6 +406,8 @@ html[data-design="book"] {
     text-wrap: pretty;
 
     a {
+      /* Padding on a run of words does not move the line: it only gives the link a target 40px tall. */
+      padding-block: var(--space-2);
       text-decoration-color: var(--rule-strong);
       @media (hover: hover) {
         &:hover {
@@ -696,6 +705,10 @@ html[data-design="book"] {
     > :last-child {
       border-radius: 0;
     }
+    /* A label goes at once. A tooltip hidden while it was open (section 12) does not show again as it closes. */
+    &[data-ending-style] {
+      display: none;
+    }
   }
 
   /* Sliders: a hairline track, an ink range, a round ink thumb. */
@@ -768,6 +781,10 @@ html[data-design="book"] {
       &:hover {
         background: var(--wash);
       }
+    }
+    /* A box under a press darkens a step, as a plain button does: a box of a table does not move. */
+    &:active:not([data-active]) {
+      background: var(--wash-strong);
     }
     /* The table clips what is outside its boxes: the focus ring is drawn inside the box. */
     &:focus-visible {
@@ -1508,23 +1525,6 @@ html[data-design="book"] {
   }
 }
 
-/* A wide page: the index spans it. One line to a song: the title, its credit, then the numbers. */
-@media (min-width: 80rem) {
-  html[data-design="book"] {
-    [data-slot="page"] .max-w-3xl {
-      max-width: none;
-    }
-    [data-slot="song-row"] {
-      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) 4.5rem 8.5rem 5.5rem;
-      column-gap: var(--space-6);
-    }
-    [data-slot="song-artist"] {
-      grid-column: 2;
-      grid-row: 1;
-    }
-  }
-}
-
 @media (min-width: 64rem) {
   html[data-design="book"] [data-slot="toolbar"] .max-w-3xl {
     display: flex;
@@ -1537,6 +1537,35 @@ html[data-design="book"] {
     > div {
       flex: 1;
       margin-top: 0;
+    }
+  }
+}
+
+/* A wide page: one line to a song, the title, its credit, then the numbers. The index keeps a measure: the numbers
+   stand close to the longest credit, so the eye does not lose the row. The bar over it is set on the same columns:
+   the search over the titles, the count over the credits, the filters over the numbers. */
+@media (min-width: 80rem) {
+  html[data-design="book"] {
+    [data-slot="page"] .max-w-3xl {
+      max-width: calc(var(--index-wide) + 2 * var(--margin));
+    }
+    [data-slot="song-row"],
+    [data-slot="toolbar"] .max-w-3xl {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) 4.5rem 7rem 5rem;
+      column-gap: var(--space-6);
+    }
+    [data-slot="song-artist"] {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    [data-slot="toolbar"] .max-w-3xl > div:not([data-slot="search"]) {
+      display: contents;
+
+      > :last-child {
+        grid-column: 3 / -1;
+        justify-self: end;
+      }
     }
   }
 }
@@ -1588,6 +1617,13 @@ html[data-design="book"] {
     /* Score text is Literata. Music glyphs (Bravura, private-use characters) keep their font and size: they are the texts
        at 30pt or 20pt, or with Bravura named on them. VexFlow measured the fret numbers in a bold sans-serif at 10.5pt:
        Literata at 13px and weight 600 is about as wide, so the tab lines still stop short of each number. */
+    /* The fret number that sounds is underlined in its rubric: at 13px a light rubric and the light ink of night mode
+       are too close to tell apart by colour alone. */
+    :is(.vf-tabnote.vf-active, .vf-active .vf-tabnote, .vf-tabnote .vf-active)
+      text:not([font-size="30pt"], [font-size="20pt"], [font-family*="Bravura"]) {
+      text-decoration: underline 1.5px;
+      text-underline-offset: 2px;
+    }
     .vf-tabnote text:not([font-size="30pt"], [font-size="20pt"], [font-family*="Bravura"]) {
       font-family: var(--font-book-serif), serif;
       font-size: 13px;
@@ -1732,11 +1768,9 @@ html[data-design="book"] {
     [data-slot="segment"] {
       height: var(--control-lg);
     }
-    /* The modes are five, the groups over them four: a wider gap makes them a table of their own, with no rules to
-       line up. */
-    div > h2:last-of-type,
-    div > nav:last-of-type {
-      margin-top: var(--space-4);
+    /* The key is one choice, the kind of scale is another: 24px between the two. The three rows of scales keep 12px. */
+    > div:last-child {
+      margin-top: var(--space-3);
     }
   }
 }
@@ -1910,6 +1944,7 @@ html[data-design="book"] {
       width: var(--icon);
       height: var(--icon);
       stroke-width: 1.5;
+      transition: scale var(--fast) var(--ease);
     }
     @media (hover: hover) {
       &:hover:not(:disabled) {
@@ -1917,8 +1952,12 @@ html[data-design="book"] {
         color: var(--ink);
       }
     }
+    /* A press sinks the icon a little, as it sinks Play: the finger feels the button take it. */
     &:active:not(:disabled) {
       background: var(--wash-strong);
+      svg {
+        scale: 0.9;
+      }
     }
     /* On: a short stroke of the marker under the icon, and the icon in full ink. */
     &[aria-pressed="true"],
@@ -2018,8 +2057,13 @@ html[data-design="book"] {
     pointer-events: auto;
     translate: -50% 0;
   }
-  /* While a slider is open over its button, the tooltip of that button would cover it: the word under the button names it. */
-  &:has([data-slot="transport"] [data-slot="volume"][data-open]) [data-slot="tooltip-content"] {
+  /* While a slider is open over its button (under the pointer or the keys), the tooltip of that button would cover it:
+     the word under the button and the name on the leaf name it. A :has() in a :has() is not valid: two selectors. */
+  &:has(
+      [data-slot="transport"] [data-slot="volume"][data-open],
+      [data-slot="transport"] [data-slot="volume"] :focus-visible
+    )
+    [data-slot="tooltip-content"] {
     display: none;
   }
   /* A tooltip that says only the word under its button is not shown. */
@@ -2047,6 +2091,11 @@ html[data-design="book"] {
     .icon-button[data-caption]::after {
       content: none;
     }
+  }
+
+  /* The speed popover clears the seek row as the volume leaf does: the times and the rule over them stay in view. */
+  [data-slot="popover-content"]:has([aria-label="Slower"]) {
+    margin-bottom: 3.25rem;
   }
 
   /* Play: a solid ink disc, the one solid on the page. */
@@ -2279,7 +2328,10 @@ html[data-design="book"] {
       margin-top: var(--space-1);
       font-size: var(--text-sm);
     }
+    /* Two lines at any weight: the name nearly fills the column, and the lighter night weight would fit it on one. */
     [data-slot="home-title"] {
+      max-inline-size: 6em;
+      margin-inline: auto;
       font-size: var(--text-2xl);
     }
     [data-slot="home-inner"] {
@@ -2544,6 +2596,19 @@ html[data-design="book"] {
   }
 }
 
+/* A phone: the first and the last tool keep to the margins, under "0:00" and the fold button. The words of the
+   three tools on each side then have even space between them, not 7px between "Restart" and "Volume". */
+@media (max-width: 25.99rem) {
+  html[data-design="book"] [data-slot="transport"] .grid:has(> [data-slot="play-button"]) {
+    > div:first-child > :first-child {
+      justify-self: start;
+    }
+    > div:last-child > :last-child {
+      justify-self: end;
+    }
+  }
+}
+
 /* A narrow phone: the four links of the running head stay on one line, and the transport buttons close up. */
 @media (max-width: 23.99rem) {
   html[data-design="book"] [data-slot="nav-links"] {
@@ -2566,6 +2631,7 @@ html[data-design="book"] {
     [data-slot="pill"],
     [class~="group/button"],
     [data-slot="slider-thumb"],
+    .icon-button svg,
     [data-slot="home-link-label"],
     [data-slot="volume"] > div:last-child {
       transition-duration: 0.01ms;
