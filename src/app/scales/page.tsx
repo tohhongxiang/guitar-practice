@@ -270,7 +270,7 @@ export default function ScalesPage() {
                 {...controls.control("volume")}
               />
               <VolumeControl
-                label="click"
+                label="Click"
                 icon={MetronomeIcon}
                 value={metronome}
                 onChange={setMetronome}
