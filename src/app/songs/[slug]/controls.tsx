@@ -286,6 +286,12 @@ export function VolumeControl({
           (open || active) && "w-24",
         )}
       >
+        {/* Hidden here; a design theme can show it on the slider's slip. The slider says its own value to a screen reader. */}
+        {caption && (
+          <span data-slot="volume-label" className="hidden" aria-hidden>
+            {caption} {Math.round(value * 100)}%
+          </span>
+        )}
         <div className="w-24 pr-4 pl-1">{slider}</div>
       </div>
     </div>
