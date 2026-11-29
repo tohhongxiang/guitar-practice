@@ -1960,8 +1960,9 @@ html[data-design="book"] {
       }
     }
     /* On: a short stroke of the marker under the icon, and the icon in full ink. */
-    &[aria-pressed="true"],
-    &[aria-pressed="true"]:hover {
+    /* A phone channel button opens a slip, so it is not a toggle: data-audible marks it while it sounds. */
+    &:is([aria-pressed="true"], [data-audible="true"]),
+    &:is([aria-pressed="true"], [data-audible="true"]):hover {
       background: var(--tex-mark-line) center bottom 5px / 60% 7px no-repeat;
       color: var(--ink);
       svg {
@@ -1993,7 +1994,7 @@ html[data-design="book"] {
   [data-slot="transport"] .icon-button[aria-label="Playback speed"][data-caption]::after {
     content: "Speed " attr(data-caption);
   }
-  .icon-button[aria-pressed="true"][data-caption]::after {
+  .icon-button:is([aria-pressed="true"], [data-audible="true"])[data-caption]::after {
     color: var(--ink);
   }
   [data-slot="volume"] {
