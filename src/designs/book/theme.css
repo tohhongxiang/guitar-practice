@@ -22,9 +22,9 @@
 
 /* 1. Tokens */
 html[data-design="book"] {
-  /* Colour roles. Contrast on the paper: ink 14.1:1, ink-2 6.8:1, ink-3 5.1:1, rubric 6.6:1, ink on highlight 11.4:1. */
-  --paper: #f3f1ec; /* e-ink paper: warm, a little grey */
-  --leaf: #fbf9f5; /* a lighter leaf over the page: menus, popovers, the drawer */
+  /* Colour roles. Contrast on the paper: ink 13.7:1, ink-2 6.6:1, ink-3 4.9:1, rubric 6.5:1, ink on highlight 11.4:1. */
+  --paper: #efeeea; /* e-ink paper: grey, only a little warm, not cream */
+  --leaf: #f8f7f4; /* a lighter leaf over the page: menus, popovers, the drawer */
   --ink: #24221e;
   --ink-2: #57534c; /* secondary: credits, labels */
   --ink-3: #6b665e; /* tertiary: captions, string names, bar numbers */
@@ -61,6 +61,7 @@ html[data-design="book"] {
   --text-5xl: 4.75rem;
   --text-6xl: 6rem;
   --text-caps: 0.8125rem; /* small caps in 16px text */
+  --w-text: 400; /* the weight of text. Night mode takes it a step lighter: light ink on dark paper looks heavier. */
   --caps: 0.06em; /* the letter space of small caps */
 
   /* Space, on a 4px grid */
@@ -93,7 +94,7 @@ html[data-design="book"] {
   --sup-shift: -0.6em; /* the raised part of a chord name */
   --tempo-slider: 24rem;
   --index: 60rem; /* the song index */
-  --fade: 1.5rem; /* the fade of the score under the transport */
+  --fade: 6rem; /* the fade of the score under the transport: a cut system, its chord names too, fades out before the rule */
   --system-top: 58px; /* the playhead covers one system: from the top staff line less a space, */
   --system-bottom: 21px; /* to one tab space under the bottom tab line */
 
@@ -124,40 +125,50 @@ html[data-design="book"] {
   --input: var(--rule-strong);
   --ring: var(--ink);
   --string: color-mix(in srgb, var(--ink) 55%, transparent);
-  /* Four printing inks, after the Okabe-Ito set for colour-blind readers. Each has 5.3:1 or more against its white number. */
-  --finger-1: #245b8f;
-  --finger-2: #9a5d00;
-  --finger-3: #95467a;
-  --finger-4: #1f7259;
+  /* Four printing inks, after the Okabe-Ito set for colour-blind readers, dulled toward the ink so they sit with it.
+     Each has 5.5:1 or more against its white number. The number names the finger: the colour only helps. */
+  --finger-1: #3e5f80;
+  --finger-2: #87612a;
+  --finger-3: #81506f;
+  --finger-4: #3f6a59;
   --font-sans: var(--font-book);
 }
 
 /* Night mode: warm dark grey paper, off-white ink, a dim ochre highlight that does not glare.
-   Contrast on the paper: ink 12.5:1, ink-2 7.1:1, ink-3 5.4:1, rubric 7.1:1, ink on highlight 7.5:1. */
+   Contrast on the paper: ink 12.5:1, ink-2 7.1:1, ink-3 5.7:1, rubric 7.1:1. The highlight is 2.2:1 on the paper, so a
+   large mark reads as a stroke, and ink on it is 5.5:1. The line under a pressed button is one step lighter, in the same
+   hue (4.1:1). The playhead is a solid amber stroke, warmer than the mark and as strong (2.2:1), so it reads as a lit
+   band. Ink on it is 5.7:1. */
 html[data-design="book"].dark {
   --paper: #22201d;
   --leaf: #2a2824;
   --ink: #e6e1d6;
   --ink-2: #b1ab9f;
-  --ink-3: #9a9488;
+  --ink-3: #9e988c;
   --rubric: #e39a85;
-  --highlight: #4f4322;
-  --tex-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%234f4322' fill-opacity='1' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
-  --tex-mark-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%23c9a14a' fill-opacity='0.95' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
-  --tex-playhead: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%23deb850' fill-opacity='0.2' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
-  --playhead-blend: normal;
+  --w-text: 370;
+  --highlight: #665528;
+  --tex-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%23665528' fill-opacity='1' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
+  --tex-mark-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%239c8238' fill-opacity='0.95' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
+  --tex-playhead: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%2370500f' fill-opacity='1' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
+  --playhead-blend: lighten; /* the band is over the score: lighten keeps each light note and line on top of it */
   --wash: color-mix(in srgb, var(--ink) 7%, transparent);
   --wash-strong: color-mix(in srgb, var(--ink) 13%, transparent);
   --rule: color-mix(in srgb, var(--ink) 17%, transparent);
   --rule-strong: color-mix(in srgb, var(--ink) 45%, transparent);
   --primary-foreground: var(--paper);
+  --ink-off: color-mix(in srgb, var(--ink) 50%, var(--paper)); /* the dark paper eats more of a faded ink */
   --string: color-mix(in srgb, var(--ink) 50%, transparent);
   /* The dots of the fingers turn light, with dark numbers (section 8), as print does in an e-reader's night mode.
-     The numbers: 5.7:1 or more. The dots on the paper: the same. */
-  --finger-1: #7ea3cf;
-  --finger-2: #c99a4a;
-  --finger-3: #c287b2;
-  --finger-4: #65ad8e;
+     The numbers: 6.1:1 or more. The dots on the paper: the same. */
+  --finger-1: #93a9c2;
+  --finger-2: #c4a370;
+  --finger-3: #bb94ad;
+  --finger-4: #86b09c;
+}
+/* The note that plays is the strongest mark in the playhead: a lighter rubric. 4.6:1 on the playhead, 10.1:1 on the paper. */
+html[data-design="book"].dark [data-slot="score"] {
+  --primary: #f6c0ae;
 }
 
 @media (min-width: 48rem) {
@@ -181,6 +192,7 @@ html[data-design="book"].dark {
 html[data-design="book"] {
   background: var(--paper);
   font-family: var(--font-book);
+  font-weight: var(--w-text);
   font-synthesis: none;
   /* Kerning and ligatures only. Figures are set by role: lining everywhere, tabular in columns and times. */
   font-feature-settings: "kern", "liga", "calt";
@@ -226,6 +238,10 @@ html[data-design="book"] {
     --tw-ring-shadow: 0 0 #0000;
     outline: var(--rule-thick) solid var(--ring);
     outline-offset: var(--rule-thick);
+  }
+  /* The running head too: the ring of the components there is ink at half strength. */
+  :is([data-slot="nav-link"], [data-slot="theme-toggle"], [data-slot="song-bar-back"]):focus-visible {
+    outline-color: var(--ring);
   }
 
   a {
@@ -282,14 +298,16 @@ html[data-design="book"] {
     border-radius: var(--radius);
     color: var(--ink-2);
     font-size: var(--text-base);
-    font-weight: 400;
+    font-weight: var(--w-text);
     line-height: 1.5;
 
     svg {
       display: none;
     }
-    &:hover {
-      color: var(--ink);
+    @media (hover: hover) {
+      &:hover {
+        color: var(--ink);
+      }
     }
     &[data-active] {
       color: var(--on-highlight);
@@ -301,6 +319,8 @@ html[data-design="book"] {
     place-items: center;
     width: var(--target);
     height: var(--target);
+    /* The moon stands at the end of the rule, as the text does: the round box reaches past it. */
+    margin-right: calc((var(--icon) - var(--target)) / 2);
     margin-left: var(--space-3);
     padding: 0;
     border-radius: 50%;
@@ -310,9 +330,11 @@ html[data-design="book"] {
       width: var(--icon);
       height: var(--icon);
     }
-    &:hover {
-      background: var(--wash);
-      color: var(--ink);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--wash);
+        color: var(--ink);
+      }
     }
     &:active {
       background: var(--wash-strong);
@@ -336,9 +358,9 @@ html[data-design="book"] {
   }
 }
 
-/* The title page has the name as its title: the running head shows the name only on the other pages. */
+/* From a tablet up, the running head has the name on every page. A phone has room for the guitar only. */
 @media (min-width: 48rem) {
-  html[data-design="book"]:not(:has([data-slot="home-title"])) [data-slot="nav-wordmark"] {
+  html[data-design="book"] [data-slot="nav-wordmark"] {
     position: static;
     width: auto;
     height: auto;
@@ -354,7 +376,7 @@ html[data-design="book"] {
   [data-slot="page-title"] {
     font-size: var(--text-2xl);
     font-variation-settings: "opsz" 72;
-    font-weight: 400;
+    font-weight: var(--w-text);
     line-height: 1.1;
     letter-spacing: -0.005em;
     text-wrap: balance;
@@ -370,9 +392,11 @@ html[data-design="book"] {
 
     a {
       text-decoration-color: var(--rule-strong);
-      &:hover {
-        color: var(--rubric);
-        text-decoration-color: currentColor;
+      @media (hover: hover) {
+        &:hover {
+          color: var(--rubric);
+          text-decoration-color: currentColor;
+        }
       }
     }
   }
@@ -393,27 +417,30 @@ html[data-design="book"] {
     font-style: normal;
   }
 
-  /* Small caps: the name in the running head, the labels of a form, the heads of popovers.
+  /* Small caps: the name in the running head only.
      The Literata of Google Fonts has no small-caps glyphs (no smcp): these are capitals cut to the height of a small
      cap (13px in 16px text), a little heavier and wider apart, so their colour matches the lower case around them. */
-  [data-slot="nav-wordmark"],
-  [data-slot="label"],
-  [data-slot="field"],
-  [data-slot="popover-content"] p.font-medium {
-    color: var(--ink-2);
+  [data-slot="nav-wordmark"] {
+    color: var(--ink);
     font-size: var(--text-caps);
     font-weight: 500;
     letter-spacing: var(--caps);
     text-transform: uppercase;
   }
-  [data-slot="nav-wordmark"] {
-    color: var(--ink);
+  /* The labels of a form and the heads of popovers: italic, the voice of the counts and the credit line. */
+  [data-slot="label"],
+  [data-slot="field"],
+  [data-slot="popover-content"] p.font-medium {
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-style: italic;
+    font-weight: var(--w-text);
+    letter-spacing: 0;
+    text-transform: none;
   }
   /* The field inside a label keeps the plain style. */
   [data-slot="field"] > * {
-    font-weight: 400;
-    letter-spacing: 0;
-    text-transform: none;
+    font-style: normal;
   }
 
   /* A count ("13 songs", "529 chords"): italic, with even figures. */
@@ -438,14 +465,19 @@ html[data-design="book"] {
   [class~="group/button"] {
     border-radius: var(--radius);
     font-size: var(--text-sm);
-    font-weight: 400;
+    font-weight: var(--w-text);
     transition-duration: var(--fast);
 
     /* The plain button: no box until the pointer is on it. */
-    &:hover:not(:disabled),
     &[aria-expanded="true"] {
       background: var(--wash);
       color: var(--ink);
+    }
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background: var(--wash);
+        color: var(--ink);
+      }
     }
     &:active:not(:disabled) {
       background: var(--wash-strong);
@@ -459,10 +491,15 @@ html[data-design="book"] {
       svg {
         color: var(--ink-2);
       }
-      &:hover:not(:disabled),
       &[aria-expanded="true"] {
         border-color: var(--ink);
         background: var(--wash);
+      }
+      @media (hover: hover) {
+        &:hover:not(:disabled) {
+          border-color: var(--ink);
+          background: var(--wash);
+        }
       }
       &[data-active] {
         border-color: var(--ink);
@@ -478,9 +515,11 @@ html[data-design="book"] {
     &.bg-secondary {
       border-color: var(--rule-strong);
       background: transparent;
-      &:hover:not(:disabled) {
-        border-color: var(--ink);
-        background: var(--wash);
+      @media (hover: hover) {
+        &:hover:not(:disabled) {
+          border-color: var(--ink);
+          background: var(--wash);
+        }
       }
     }
 
@@ -489,9 +528,11 @@ html[data-design="book"] {
       border-color: var(--ink);
       background: var(--ink);
       color: var(--paper);
-      &:hover:not(:disabled) {
-        background: color-mix(in srgb, var(--ink) 86%, var(--paper));
-        color: var(--paper);
+      @media (hover: hover) {
+        &:hover:not(:disabled) {
+          background: color-mix(in srgb, var(--ink) 86%, var(--paper));
+          color: var(--paper);
+        }
       }
     }
 
@@ -530,8 +571,10 @@ html[data-design="book"] {
       text-decoration-color: var(--rule-strong);
       text-decoration-thickness: var(--hairline);
       text-underline-offset: 0.2em;
-      &:hover:not(:disabled) {
-        text-decoration-color: currentColor;
+      @media (hover: hover) {
+        &:hover:not(:disabled) {
+          text-decoration-color: currentColor;
+        }
       }
     }
   }
@@ -547,10 +590,15 @@ html[data-design="book"] {
     font-size: var(--text-sm);
     font-style: normal;
 
-    &:hover,
     &[data-popup-open] {
       border-color: var(--ink);
       background: var(--wash);
+    }
+    @media (hover: hover) {
+      &:hover {
+        border-color: var(--ink);
+        background: var(--wash);
+      }
     }
     svg {
       color: var(--ink-2);
@@ -570,8 +618,10 @@ html[data-design="book"] {
         color: var(--ink-3);
         font-style: italic;
       }
-      &:hover {
-        border-color: var(--ink);
+      @media (hover: hover) {
+        &:hover {
+          border-color: var(--ink);
+        }
       }
     }
     > svg {
@@ -582,9 +632,11 @@ html[data-design="book"] {
   [data-slot="search-clear"] {
     border-radius: 50%;
     color: var(--ink-2);
-    &:hover {
-      background: var(--wash);
-      color: var(--ink);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--wash);
+        color: var(--ink);
+      }
     }
   }
 
@@ -614,8 +666,9 @@ html[data-design="book"] {
       background: var(--mark);
       color: var(--on-highlight);
     }
+    /* The chosen item under the pointer keeps the stroke alone: one mark to a row. */
     &[data-selected][data-highlighted] {
-      background: var(--mark), var(--wash-strong);
+      background: var(--mark);
     }
     /* The item under the keys has an ink hairline: the ring of the page would be cut off between the items. */
     &:focus-visible {
@@ -663,7 +716,6 @@ html[data-design="book"] {
       inset: calc(-1 * var(--thumb));
     }
   }
-  [data-slot="slider"]:hover,
   [data-slot="slider"]:has(:focus-visible) {
     [data-slot="slider-range"] {
       background: var(--ink);
@@ -673,13 +725,25 @@ html[data-design="book"] {
       box-shadow: 0 0 0 var(--space-1) var(--wash-strong);
     }
   }
+  @media (hover: hover) {
+    [data-slot="slider"]:hover {
+      [data-slot="slider-range"] {
+        background: var(--ink);
+      }
+      [data-slot="slider-thumb"] {
+        background: var(--ink);
+        box-shadow: 0 0 0 var(--space-1) var(--wash-strong);
+      }
+    }
+  }
 
-  /* Segmented controls: a table of hairline boxes. The highlighter marks the chosen box. */
+  /* Segmented controls: a table of hairline boxes, its frame as light as its inner rules (the words mark each box).
+     The highlighter marks the chosen box. */
   [data-slot="segmented"] {
     gap: var(--hairline);
     padding: 0;
     overflow: hidden;
-    border: var(--hairline) solid var(--rule-strong);
+    border: var(--hairline) solid var(--rule);
     border-radius: var(--radius);
     background: transparent;
   }
@@ -690,19 +754,21 @@ html[data-design="book"] {
       0 var(--hairline) 0 var(--rule);
     color: var(--ink);
     font-size: var(--text-sm);
-    font-weight: 400;
+    font-weight: var(--w-text);
 
-    &:hover {
-      background: var(--wash);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--wash);
+      }
     }
     /* The table clips what is outside its boxes: the focus ring is drawn inside the box. */
     &:focus-visible {
       outline-offset: calc(-1 * var(--rule-thick) - 1px);
     }
+    /* The marker shows the choice. No change of weight: the boxes keep their widths. */
     &[data-active] {
       background: transparent;
       color: var(--on-highlight);
-      font-weight: 600;
     }
   }
   [data-slot="segmented"] > [data-slot="pill"],
@@ -723,7 +789,7 @@ html[data-design="book"] {
     background: transparent;
     color: var(--ink);
     font-size: var(--text-md);
-    font-weight: 400;
+    font-weight: var(--w-text);
 
     &[data-root] {
       position: relative;
@@ -739,7 +805,7 @@ html[data-design="book"] {
         color: var(--ink-3);
         font-size: var(--text-xs);
         font-style: italic;
-        font-weight: 400;
+        font-weight: var(--w-text);
         line-height: 1;
       }
     }
@@ -750,7 +816,8 @@ html[data-design="book"] {
   }
 }
 
-/* 6. Home: a title page. The title, a plate (the neck with a scale), then the four parts. No tagline, caption or blurbs. */
+/* 6. Home: a title page. The title, a plate (the neck with a scale), then the contents: the four parts, each with an
+   italic line. No tagline. */
 html[data-design="book"] {
   [data-slot="home-inner"] {
     max-width: var(--measure);
@@ -766,15 +833,14 @@ html[data-design="book"] {
     clip-path: none;
     font-size: var(--text-5xl);
     font-variation-settings: "opsz" 72;
-    font-weight: 400;
+    font-weight: var(--w-text);
     line-height: 1;
     letter-spacing: -0.01em;
     text-align: center;
     white-space: normal;
   }
 
-  [data-slot="home-tagline"],
-  [data-slot="home-link-blurb"] {
+  [data-slot="home-tagline"] {
     display: none;
   }
 
@@ -795,12 +861,18 @@ html[data-design="book"] {
     [data-slot="inlay"] {
       fill: color-mix(in srgb, var(--ink) 22%, transparent);
     }
+    /* No inlay under the notes of the scale (frets 5 and 7). */
+    [data-slot="inlay"]:is([cx="370.5"], [cx="500.5"]) {
+      display: none;
+    }
     circle[data-root] {
       fill: var(--rubric);
       stroke: var(--rubric);
     }
-    /* The fret numbers. 18 units of the drawing are 12px at its full width. */
+    /* The fret numbers. 18 units of the drawing are 12px at its full width. They sit lower, clear of the notes on the
+       low string. */
     text {
+      translate: 0 8px;
       fill: var(--ink-3);
       font-family: var(--font-book);
       font-size: 18px;
@@ -808,45 +880,79 @@ html[data-design="book"] {
     }
   }
 
-  /* The contents: the four parts in one row under the plate, as the chapters of a short book. */
+  /* The caption of the plate. The words are for the eye only: the drawing has its own label. */
+  [data-slot="home-inner"]::after {
+    content: "A minor pentatonic at the fifth fret. The roots in red." / "";
+    order: 3;
+    margin-top: var(--space-3);
+    color: var(--ink-3);
+    font-size: var(--text-sm);
+    font-style: italic;
+    text-align: center;
+  }
+
+  /* The contents: the four parts in two equal columns under the plate, as the chapters of a short book. Each part has
+     a hairline over it. */
   [data-slot="home-links"] {
     order: 4;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-2) var(--space-10);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-10);
     width: min(100%, var(--plate));
-    margin: var(--space-10) auto 0;
+    margin: var(--space-8) auto 0;
+
+    > li {
+      padding-top: var(--space-4);
+      border-top: var(--hairline) solid var(--rule);
+    }
   }
 
   [data-slot="home-link"] {
     display: block;
     margin: 0;
-    padding: var(--space-2) 0;
+    padding: var(--space-1) 0;
     border-radius: 0;
     background: transparent;
 
     > svg {
       display: none;
     }
-    &:hover {
-      background: transparent;
+    @media (hover: hover) {
+      &:hover {
+        background: transparent;
+      }
     }
+  }
+
+  [data-slot="home-link-blurb"] {
+    display: block;
+    margin-top: var(--space-1);
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-style: italic;
+    line-height: 1.45;
+    text-wrap: pretty;
   }
 
   [data-slot="home-link-label"] {
     display: block;
     color: var(--ink);
     font-size: var(--text-lg);
-    font-weight: 400;
+    font-weight: var(--w-text);
     line-height: 1.3;
     letter-spacing: 0;
     text-decoration: underline var(--hairline) transparent;
     text-underline-offset: 0.2em;
-    transition: text-decoration-color var(--fast) var(--ease);
+    transition-property: color, text-decoration-color;
+    transition-duration: var(--fast);
+    transition-timing-function: var(--ease);
   }
-  [data-slot="home-link"]:hover [data-slot="home-link-label"] {
-    text-decoration-color: currentColor;
+  /* A link under the pointer: rubric, underlined. */
+  @media (hover: hover) {
+    [data-slot="home-link"]:hover [data-slot="home-link-label"] {
+      color: var(--rubric);
+      text-decoration-color: currentColor;
+    }
   }
 }
 
@@ -873,9 +979,26 @@ html[data-design="book"] {
     padding: var(--space-2);
     color: var(--ink-2);
     font-size: var(--text-sm);
-    font-weight: 400;
-    &:hover {
-      color: var(--ink);
+    font-weight: var(--w-text);
+    @media (hover: hover) {
+      &:hover {
+        color: var(--ink);
+      }
+    }
+  }
+  /* The search of the songs is a plain word, as quiet as the link back, at every width. Its words end at the page edge. */
+  [data-slot="song-search-button"].border-border {
+    padding-inline: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    @media (hover: hover) {
+      &:hover {
+        background: transparent;
+        color: var(--ink);
+      }
     }
   }
 
@@ -898,7 +1021,7 @@ html[data-design="book"] {
     h2 {
       font-size: var(--text-lg);
       font-variation-settings: "opsz" 72;
-      font-weight: 400;
+      font-weight: var(--w-text);
     }
     button {
       width: var(--target);
@@ -924,8 +1047,10 @@ html[data-design="book"] {
     line-height: 1.35;
     text-indent: calc(-1 * var(--space-4));
 
-    &:hover {
-      background: var(--wash);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--wash);
+      }
     }
     /* The open song: the highlighter on the words of its title, one stroke to each line. */
     &[aria-current="page"],
@@ -933,6 +1058,7 @@ html[data-design="book"] {
       background: transparent;
       > span:first-child {
         display: inline;
+        margin-inline-start: calc(-1 * var(--space-1));
         padding-inline: var(--space-1);
         background: var(--tex-mark) center / 100% 100% no-repeat;
         box-decoration-break: clone;
@@ -945,6 +1071,13 @@ html[data-design="book"] {
     font-size: var(--text-sm);
     font-style: italic;
     text-indent: 0;
+  }
+}
+
+/* From a tablet up, the words "All songs" start on the page margin, and the chevron hangs in the margin before them. */
+@media (min-width: 48rem) {
+  html[data-design="book"] [data-slot="song-bar"] {
+    margin-inline-start: calc(-1 * (var(--space-2) + 1rem + var(--space-1)));
   }
 }
 
@@ -964,13 +1097,13 @@ html[data-design="book"] {
   [data-slot="chord-name"] {
     font-size: var(--text-2xl);
     font-variation-settings: "opsz" 72;
-    font-weight: 400;
+    font-weight: var(--w-text);
     letter-spacing: 0;
 
     > span {
       top: var(--sup-shift);
       font-size: var(--text-md);
-      font-weight: 400;
+      font-weight: var(--w-text);
     }
   }
 
@@ -997,8 +1130,10 @@ html[data-design="book"] {
     max-width: var(--diagram);
     padding: var(--space-2);
     border-radius: var(--radius);
-    &:hover {
-      background: var(--wash);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--wash);
+      }
     }
   }
 
@@ -1057,13 +1192,14 @@ html[data-design="book"] {
     flex-direction: column;
   }
 
-  /* The fretboard: a figure in a hairline frame. */
+  /* The fretboard: a figure on the open page, as the plate of the title page and the chord diagrams are. */
   [data-slot="fretboard"] {
     position: relative;
     margin-top: var(--space-6);
     margin-left: 0;
-    border-color: var(--rule);
-    border-radius: var(--radius);
+    padding-inline: 0;
+    border: 0;
+    border-radius: 0;
     background: transparent;
 
     [data-slot="inlay"] {
@@ -1074,7 +1210,7 @@ html[data-design="book"] {
     }
     [data-slot="string-label"] {
       fill: var(--ink);
-      font-weight: 400;
+      font-weight: var(--w-text);
     }
     /* While frets are out of view: an italic note under the board, no fade over the strings. */
     [data-slot="fretboard-scroller"][data-more] {
@@ -1109,29 +1245,55 @@ html[data-design="book"] {
     }
   }
 
-  /* Play and Clear: the playbar's Play button and one of its tools, at the size of Play, in a hairline ring. */
+  /* Play and Clear: the playbar's Play button and one of its tools, in a hairline ring. They are the only actions of the
+     page, so they are a size larger than in the playbar. */
   [data-slot="finder-actions"] {
     margin-top: var(--space-6);
-    gap: var(--space-4);
+    gap: var(--space-5);
 
+    [data-slot="play-button"],
     .icon-button {
-      width: 3rem;
-      height: 3rem;
-      box-shadow: inset 0 0 0 var(--hairline) var(--rule-strong);
+      width: 3.5rem;
+      height: 3.5rem;
+    }
+    .icon-button {
+      box-shadow: inset 0 0 0 var(--hairline) var(--ink-3);
+    }
+    /* Each has its word under it, as the transport buttons do. */
+    :is([data-slot="play-button"], .icon-button) {
+      position: relative;
+      overflow: visible;
+      &::after {
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        translate: -50% var(--space-1-5);
+        color: var(--ink-2);
+        font-size: var(--text-sm);
+        font-weight: var(--w-text);
+        line-height: 1;
+      }
+    }
+    [data-slot="play-button"]::after {
+      content: "Play";
+    }
+    .icon-button::after {
+      content: "Clear";
     }
   }
 
+  /* The result starts under the buttons. Its height stays, so the page does not jump when a chord name shows. */
   [data-slot="finder-result"] {
-    margin-top: var(--space-6);
+    justify-content: flex-start;
+    margin-top: var(--space-8);
 
     ol {
       justify-content: center;
     }
   }
-  /* No chord yet: a question mark in the third ink. */
+  /* No chord yet: the italic line alone says what to do. */
   [data-slot="finder-result"][data-empty] > [data-slot="chord-symbol"] {
-    color: var(--ink-3);
-    font-style: italic;
+    display: none;
   }
   /* Nothing to list: a fine icon, with an italic line under it. */
   [data-slot="empty"] {
@@ -1163,13 +1325,13 @@ html[data-design="book"] {
   [data-slot="chord-symbol"] {
     font-size: var(--text-4xl);
     font-variation-settings: "opsz" 72;
-    font-weight: 400;
+    font-weight: var(--w-text);
     letter-spacing: 0;
 
     > span {
       top: var(--sup-shift);
       font-size: var(--text-xl);
-      font-weight: 400;
+      font-weight: var(--w-text);
     }
   }
 }
@@ -1183,17 +1345,22 @@ html[data-design="book"] {
   }
 }
 
-/* A phone: the neck is a little larger, so the strings are 40px apart for a finger. The board scrolls to the higher frets. */
+/* A phone: the board shows the open strings to the fifth fret, where most shapes sit. It runs to the right edge of the
+   screen and scrolls to the higher frets. At this size a cell is 57px wide and 32px tall. */
 @media (max-width: 47.99rem) {
   html[data-design="book"] {
     [data-slot="fretboard"] {
-      zoom: 1.1;
-      width: 100%; /* a percentage is not zoomed: the frame reaches the margin */
+      zoom: 0.88;
+      width: calc(100% + var(--margin)); /* a percentage is not zoomed */
+      max-width: none;
       margin-top: var(--space-4);
-      padding: var(--space-3);
+      padding: 0;
 
+      /* Under the fret numbers, at the right margin of the page. */
       &:has([data-more])::after {
-        font-size: calc(var(--text-sm) / 1.1);
+        right: calc(var(--margin) / 0.88);
+        margin-top: 0;
+        font-size: calc(var(--text-sm) / 0.88);
       }
     }
     [data-slot="finder-actions"] {
@@ -1245,21 +1412,34 @@ html[data-design="book"] {
     }
   }
 
+  /* The words of a row start at the page edge, with the title and the rules. A title under the pointer is a link: rubric,
+     underlined, as on the title page. A press on a touch screen still shows a wash. */
   [data-slot="song-row"] {
-    margin-inline: calc(-1 * var(--space-3));
-    padding: var(--space-3);
+    margin-inline: 0;
+    padding: var(--space-3) 0;
     border-radius: 0;
     background: transparent;
 
-    &:hover {
-      background: var(--wash);
+    &:active {
+      background: var(--wash-strong);
     }
   }
 
   [data-slot="song-title"] {
     font-size: var(--text-md);
-    font-weight: 400;
+    font-weight: var(--w-text);
     line-height: 1.3;
+    text-decoration: underline var(--hairline) transparent;
+    text-underline-offset: 0.2em;
+    transition-property: color, text-decoration-color;
+    transition-duration: var(--fast);
+    transition-timing-function: var(--ease);
+  }
+  @media (hover: hover) {
+    [data-slot="song-row"]:hover [data-slot="song-title"] {
+      color: var(--rubric);
+      text-decoration-color: currentColor;
+    }
   }
 
   [data-slot="song-artist"] {
@@ -1342,16 +1522,17 @@ html[data-design="book"] {
       background: transparent;
       color: var(--ink-2);
       font-size: var(--text-sm);
-      font-weight: 400;
+      font-weight: var(--w-text);
 
-      &:hover {
-        background: var(--wash);
-        color: var(--ink);
+      @media (hover: hover) {
+        &:hover {
+          background: var(--wash);
+          color: var(--ink);
+        }
       }
       &[aria-current="page"] {
         background: var(--mark);
         color: var(--on-highlight);
-        font-weight: 600;
       }
     }
   }
@@ -1359,7 +1540,10 @@ html[data-design="book"] {
     height: var(--space-6);
   }
 
+  /* The renderer leaves 8px before a staff for its bar number: the box starts 8px into the gutter, so the staves start
+     on the page margin, under the rules, and the bar numbers hang in the gutter. */
   [data-slot="score"] {
+    margin-inline-start: -8px;
     color: var(--ink);
 
     .vf-stave {
@@ -1384,7 +1568,7 @@ html[data-design="book"] {
     .vf-tabnote text:not([font-size]):not([font-family*="Bravura"]) {
       font-size: 11px;
       font-style: italic;
-      font-weight: 400;
+      font-weight: var(--w-text);
     }
     /* The bar numbers: the only texts that are children of the top group. They inherit Bravura from the SVG. */
     svg > g > text:not([font-size="30pt"], [font-size="20pt"]) {
@@ -1406,7 +1590,7 @@ html[data-design="book"] {
       font-family: var(--font-book-serif), serif;
       font-size: 12px;
       font-style: italic;
-      font-weight: 400;
+      font-weight: var(--w-text);
     }
     /* Dynamics: bold italic. */
     svg > text[font-family="serif"] {
@@ -1428,11 +1612,17 @@ html[data-design="book"] {
     font-variant-numeric: lining-nums;
     font-weight: 600;
     line-height: 1.2;
+    word-spacing: -0.05em; /* thin spaces around the equals sign, as an engraver sets them */
 
+    /* The crotchet of Bravura has no space at its right: it gets as much as the equals sign has at its left. */
+    &::first-letter {
+      margin-inline-end: 0.12em;
+    }
     i {
       font-family: var(--font-book);
       font-style: italic;
-      font-weight: 400;
+      font-weight: var(--w-text);
+      word-spacing: normal;
     }
   }
   /* With the notation on, the clef leaves free space over the first staff: the mark moves down into it. */
@@ -1447,6 +1637,11 @@ html[data-design="book"] {
       var(--tex-playhead) left 0 top var(--system-top) / 100% calc(100% - var(--system-top) - var(--system-bottom))
       no-repeat;
     mix-blend-mode: var(--playhead-blend);
+  }
+
+  /* The notes of a scale stand on the baseline of its title. */
+  [data-slot="scroller"] > [data-slot="page"] > div:first-child {
+    align-items: baseline;
   }
 
   /* A scale has no chord names over its staff: the staff moves up into their space. */
@@ -1484,8 +1679,10 @@ html[data-design="book"] {
     nav {
       justify-self: stretch;
     }
+    /* The boxes of a group share its width evenly: the rules of two groups of four stand in one column. */
     nav [data-slot="segment"] {
-      flex: 1 1 auto;
+      flex: 1 1 0;
+      min-width: 0;
     }
     [data-slot="segment"] {
       height: var(--control-lg);
@@ -1562,7 +1759,14 @@ html[data-design="book"] {
   /* The score scrolls on under the transport: its last lines fade into the paper. */
   main[data-slot="page"]:has(+ [data-slot="transport"]),
   [data-slot="scroller"]:has(+ [data-slot="transport"]) {
-    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent);
+    /* The fade is short, and the last 60px are clear: a row of chord names stands about 60px over the top line of its
+       staff, so the names of a system whose staff is under the rule are faded out, not left alone over it. */
+    mask-image: linear-gradient(
+      to bottom,
+      #000 calc(100% - var(--fade)),
+      rgb(0 0 0 / 0.15) calc(100% - var(--fade) * 0.8),
+      transparent calc(100% - var(--fade) * 0.62)
+    );
   }
 
   /* The times: even figures, so they do not move while they count. */
@@ -1570,6 +1774,10 @@ html[data-design="book"] {
     > span {
       width: auto;
       min-width: var(--space-10);
+    }
+    /* The time played starts on the page margin, with the staves. */
+    > span:first-child {
+      text-align: start;
     }
     color: var(--ink-2);
     font-size: var(--text-sm);
@@ -1586,9 +1794,11 @@ html[data-design="book"] {
       height: var(--icon);
       stroke-width: 1.5;
     }
-    &:hover:not(:disabled) {
-      background: var(--wash);
-      color: var(--ink);
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background: var(--wash);
+        color: var(--ink);
+      }
     }
     &:active:not(:disabled) {
       background: var(--wash-strong);
@@ -1610,22 +1820,98 @@ html[data-design="book"] {
   [data-slot="transport"] div:not([data-slot="volume"]):has(> .icon-button[data-caption], > [data-slot="volume"]) {
     column-gap: var(--space-4);
   }
-  /* The word under a transport button: small, in the third ink. */
+  /* The icons of the transport are a step larger than those of the page: they are the controls a reader looks for. */
+  [data-slot="transport"] .icon-button:not([data-slot="fold-button"]) svg {
+    width: 1.375rem;
+    height: 1.375rem;
+  }
+  /* The word under a transport button: small, in the second ink. */
   .icon-button[data-caption]::after {
     translate: -50% var(--space-1);
-    color: var(--ink-3);
+    color: var(--ink-2);
     font-family: var(--font-book);
-    font-size: 0.75rem;
-    font-weight: 400;
+    font-size: var(--text-xs);
+    font-weight: var(--w-text);
+  }
+  /* "1×" alone does not say what it counts. */
+  [data-slot="transport"] .icon-button[aria-label="Playback speed"][data-caption]::after {
+    content: "Speed " attr(data-caption);
   }
   .icon-button[aria-pressed="true"][data-caption]::after {
     color: var(--ink);
   }
   [data-slot="volume"] {
-    &:hover,
+    position: relative;
+
     &[data-open],
     &:has(:focus-visible) {
       background: var(--wash);
+    }
+    @media (hover: hover) {
+      &:hover {
+        background: var(--wash);
+      }
+    }
+  }
+  /* The slider of a volume opens on a small leaf above the seek row, so no button of the row moves and the times and
+     the seek thumb stay in view. The leaf's clear padding reaches down to the button, so the pointer stays on the
+     control on its way up. It is not hidden, only clear: the keys still reach its slider, and their focus opens it. */
+  [data-slot="transport"] [data-slot="volume"] > div:last-child {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    z-index: 1;
+    width: auto;
+    padding-bottom: 3.25rem;
+    overflow: visible;
+    opacity: 0;
+    pointer-events: none;
+    translate: -50% var(--space-1);
+    transition:
+      opacity var(--fast) var(--ease),
+      translate var(--fast) var(--ease);
+
+    > div {
+      width: 8rem;
+      padding: var(--space-3) var(--space-4);
+      border-radius: var(--radius);
+      background: var(--leaf);
+      box-shadow: 0 0 0 var(--hairline) var(--rule-strong);
+    }
+  }
+  [data-slot="transport"] [data-slot="volume"]:is([data-open], :has(:focus-visible)) > div:last-child {
+    opacity: 1;
+    pointer-events: auto;
+    translate: -50% 0;
+  }
+  /* While a slider is open over its button, the tooltip of that button would cover it: the word under the button names it. */
+  &:has([data-slot="transport"] [data-slot="volume"][data-open]) [data-slot="tooltip-content"] {
+    display: none;
+  }
+  /* A tooltip that says only the word under its button is not shown. */
+  &:has(
+      [data-slot="transport"]
+        :is([aria-label="Restart"], [aria-label="Loop"]:not([aria-pressed="true"]), [aria-label="Playback speed"]):is(
+          :hover,
+          :focus-visible
+        )
+    )
+    [data-slot="tooltip-content"],
+  &:has([data-slot="finder-actions"] :is(:hover, :focus-visible)) [data-slot="tooltip-content"] {
+    display: none;
+  }
+  /* On a touch screen the slider of a volume opens in a popover. As the leaf above, it clears the seek row (its bottom
+     margin), and it keeps to the margin of the page (its side margins, over the 5px the popover keeps from the edge). The
+     clear margins let a tap through. Its mute button has no word under it: the button under the popover has the word. */
+  :has(> [data-slot="popover-content"] > .icon-button[data-caption]) {
+    pointer-events: none;
+  }
+  [data-slot="popover-content"]:has(> .icon-button[data-caption]) {
+    margin: 0 calc(var(--margin) - 5px) 3.25rem;
+    pointer-events: auto;
+
+    .icon-button[data-caption]::after {
+      content: none;
     }
   }
 
@@ -1636,7 +1922,9 @@ html[data-design="book"] {
     background: var(--ink);
     color: var(--paper);
 
-    &:hover:not(:disabled) {
+    /* Flat print: the disc does not grow under the pointer. A press still sinks it. */
+    &:hover:not(:disabled, :active) {
+      scale: 1;
       background: var(--ink);
       color: var(--paper);
     }
@@ -1648,17 +1936,28 @@ html[data-design="book"] {
     }
   }
 
-  /* Nothing to play or clear: the same buttons, faded, with no hover. */
+  /* Nothing to play or clear: a control that cannot act, as in section 5. Faded ink and a dotted edge (2px, so the dots
+     show on the dark paper too), no fill. */
   :is([data-slot="play-button"], .icon-button):disabled {
-    opacity: 0.38;
+    opacity: 1;
     scale: 1;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink-off);
+  }
+  [data-slot="play-button"]:disabled,
+  [data-slot="finder-actions"] .icon-button:disabled {
+    outline: var(--rule-thick) dotted var(--rule-strong);
+    outline-offset: calc(-1 * var(--rule-thick));
   }
 
   [data-slot="fold-button"][aria-expanded] {
     background: transparent;
     box-shadow: inset 0 0 0 var(--hairline) var(--rule-strong);
-    &:hover {
-      background: var(--wash);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--wash);
+      }
     }
   }
   [data-slot="transport"][data-folded] {
@@ -1669,8 +1968,10 @@ html[data-design="book"] {
     border: var(--hairline) solid var(--rule-strong);
     border-radius: var(--radius);
     color: var(--ink-2);
-    &:hover {
-      border-color: var(--ink);
+    @media (hover: hover) {
+      &:hover {
+        border-color: var(--ink);
+      }
     }
   }
 
@@ -1679,7 +1980,7 @@ html[data-design="book"] {
     p.text-2xl {
       font-size: var(--text-xl);
       font-variation-settings: "opsz" 72;
-      font-weight: 400;
+      font-weight: var(--w-text);
       line-height: 1;
     }
     .rounded-full[class~="group/button"] {
@@ -1701,9 +2002,11 @@ html[data-design="book"] {
       box-shadow: var(--hairline) 0 0 var(--rule);
       font-size: var(--text-sm);
       font-variant-numeric: lining-nums tabular-nums;
-      font-weight: 400;
-      &:hover {
-        background: var(--wash);
+      font-weight: var(--w-text);
+      @media (hover: hover) {
+        &:hover {
+          background: var(--wash);
+        }
       }
       &:focus-visible {
         outline-offset: calc(-1 * var(--rule-thick) - 1px);
@@ -1711,20 +2014,52 @@ html[data-design="book"] {
       &[aria-pressed="true"] {
         background: var(--mark);
         color: var(--on-highlight);
-        font-weight: 600;
       }
     }
     /* The parts */
     li > button {
       border-radius: var(--radius);
       font-size: var(--text-sm);
-      &:hover {
-        background: var(--wash);
+      @media (hover: hover) {
+        &:hover {
+          background: var(--wash);
+        }
       }
       &[aria-pressed="true"] {
         background: var(--mark);
         color: var(--on-highlight);
       }
+    }
+  }
+}
+
+/* A wide transport: the seek row spans the rule over it, as wide as the staves. The buttons stay in the middle column,
+   and the parts sit under the seek row at the left. */
+@container (min-width: 64rem) {
+  html[data-design="book"] [data-slot="transport"] > .grid {
+    > .flex-col {
+      display: contents;
+    }
+    > .flex-col > :first-child {
+      grid-column: 1 / -1;
+    }
+    > .flex-col > :last-child {
+      grid-column: 2;
+    }
+    > [data-slot="parts-button"] {
+      grid-row: 2;
+    }
+  }
+}
+/* The scales have no parts: the seek row spans the rule, the buttons stay in a centred column. */
+@media (min-width: 48rem) {
+  html[data-design="book"] [data-slot="transport"] > .flex-col {
+    max-width: none;
+
+    > :last-child {
+      width: 100%;
+      max-width: 40rem;
+      margin-inline: auto;
     }
   }
 }
@@ -1737,24 +2072,33 @@ html[data-design="book"] {
     [data-slot="nav"] > nav {
       gap: 0;
     }
+    /* The two icons stand on the margins, their round boxes past them: the four links get the room between. */
     [data-slot="nav-links"] {
-      gap: var(--space-1);
+      gap: 0;
     }
     [data-slot="nav-link"] {
       display: flex;
       align-items: center;
-      min-height: var(--target);
-      padding-inline: var(--space-1-5);
+      min-height: 2.75rem;
+      padding-inline: var(--space-2);
       font-size: var(--text-sm);
+    }
+    /* The link is a 44px touch target: the stroke covers its words only, not its full height. */
+    [data-slot="nav-links"] > [data-slot="pill"] {
+      background-size: 100% 1.75rem;
+    }
+    [data-slot="nav-links"]:not(:has(> [data-slot="pill"])) > [data-slot="nav-link"][data-active] {
+      background-size: 100% 1.75rem;
     }
     [data-slot="nav-brand"] {
       justify-content: center;
       min-width: var(--target);
       min-height: var(--target);
+      margin-left: calc((var(--icon) - var(--target)) / 2);
       padding: 0;
     }
     [data-slot="theme-toggle"] {
-      margin-left: 0;
+      margin-left: var(--space-2);
     }
     [class~="group/button"],
     [data-slot="select-trigger"],
@@ -1792,11 +2136,13 @@ html[data-design="book"] {
     svg[data-slot="home-neck"] {
       margin-top: var(--space-6);
       text {
+        translate: 0 14px;
         font-size: 30px;
       }
     }
     [data-slot="home-links"] {
       margin-top: var(--space-6);
+      column-gap: var(--space-6);
     }
     [data-slot="home-link"] {
       padding-block: var(--space-2);
@@ -1907,6 +2253,11 @@ html[data-design="book"] {
     [data-slot="page-lede"] {
       text-wrap: balance;
     }
+    /* The word under the root starts with it, so it stays inside the margin. */
+    [data-slot="note-chip"][data-root]::after {
+      left: 0;
+      translate: 0;
+    }
 
     /* Scales: the title, the two selects, then the score, all on the first screen. */
     [data-slot="scroller"] > [data-slot="page"] {
@@ -1928,7 +2279,6 @@ html[data-design="book"] {
       }
       [data-slot="select-trigger"] {
         min-width: 0;
-        font-size: var(--text-xs);
       }
     }
     [data-slot="tempo"] {
@@ -1952,8 +2302,9 @@ html[data-design="book"] {
     [data-slot="song-source"] {
       display: none;
     }
+    /* A system already has the room of its chord names over it: no more space between two. */
     [data-slot="score"] [data-row] + [data-row] {
-      margin-top: var(--space-4);
+      margin-top: 0;
     }
     [data-slot="song-bar"] ~ [data-slot="page-title"] {
       font-size: var(--text-lg);
@@ -1991,12 +2342,6 @@ html[data-design="book"] {
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    /* The search of the songs is a plain word, as quiet as the link back. */
-    [data-slot="song-search-button"].border-border,
-    [data-slot="song-search-button"].border-border:hover {
-      border-color: transparent;
-      color: var(--ink-2);
-    }
     [data-slot="score-tempo"] {
       font-size: var(--text-sm);
     }
@@ -2009,8 +2354,19 @@ html[data-design="book"] {
     [data-slot="transport"] {
       padding-top: var(--space-3);
     }
+    [data-slot="transport"]:not([data-folded]) {
+      padding-bottom: max(var(--space-5), calc(env(safe-area-inset-bottom) + var(--space-2)));
+    }
     .icon-button[data-caption]::after {
-      font-size: 0.6875rem;
+      font-size: 0.75rem;
+    }
+    /* The speed popover keeps to the margin of the page, as the volume popover does (section 12). */
+    [data-slot="popover-content"]:has([aria-label="Slower"]) {
+      margin-inline: calc(var(--margin) - 5px);
+    }
+    /* Play keeps a clear space from the words of its neighbours. */
+    [data-slot="transport"] [data-slot="play-button"] {
+      margin-inline: var(--space-2);
     }
     main[data-slot="page"]:has(> [data-slot="song-bar"]) > .h-8 {
       height: var(--space-2);
@@ -2040,8 +2396,28 @@ html[data-design="book"] {
     [data-slot="pill"],
     [class~="group/button"],
     [data-slot="slider-thumb"],
-    [data-slot="home-link-label"] {
+    [data-slot="home-link-label"],
+    [data-slot="volume"] > div:last-child {
       transition-duration: 0.01ms;
+    }
+    /* The songs drawer fades in place: it does not slide over the page. */
+    [data-slot="drawer"] {
+      transition-property: opacity;
+    }
+    [data-slot="drawer"]:is([data-starting-style], [data-ending-style]) {
+      transform: none;
+      opacity: 0;
+    }
+    /* A popover, a list or a tooltip only fades: it does not grow or slide. */
+    [data-slot="popover-content"],
+    [data-slot="select-content"],
+    [data-slot="tooltip-content"] {
+      --tw-enter-scale: 1;
+      --tw-exit-scale: 1;
+      --tw-enter-translate-x: 0;
+      --tw-enter-translate-y: 0;
+      --tw-exit-translate-x: 0;
+      --tw-exit-translate-y: 0;
     }
   }
 }

@@ -189,7 +189,7 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
                   {...controls.control("volume")}
                 />
                 <VolumeControl
-                  label="metronome"
+                  label="click"
                   icon={MetronomeIcon}
                   value={metronome}
                   onChange={setMetronome}
@@ -203,7 +203,15 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
                 loading={state === "loading"}
                 count={count}
                 tip="Play (after a four-beat count-in)"
-                onClick={playing ? pause : () => start(pos >= total ? 0 : pos)}
+                onClick={
+                  playing
+                    ? pause
+                    : () => {
+                        start(pos >= total ? 0 : pos);
+                        // On a phone the music needs the room: the transport folds. Its chevron opens it again.
+                        if (matchMedia("(max-width: 47.99rem)").matches) setFolded(true);
+                      }
+                }
               />
 
               <div className="flex items-center justify-end gap-3">

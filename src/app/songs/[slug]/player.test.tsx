@@ -35,6 +35,26 @@ test("Play counts in four beats, then plays every part with a metronome beat to 
   expect(screen.getByRole("button", { name: "Pause" }).textContent).toBe("1");
 });
 
+test("on a phone, Play folds the transport, and the chevron opens it again", async () => {
+  const matchMedia = window.matchMedia;
+  window.matchMedia = ((q: string) => ({
+    matches: q === "(max-width: 47.99rem)",
+    addEventListener() {},
+    removeEventListener() {},
+  })) as unknown as typeof matchMedia;
+  try {
+    await renderSettled(<Player slug={song.slug} />);
+    const fold = screen.getByRole("button", { name: "All player controls" });
+    expect(fold.getAttribute("aria-expanded")).toBe("true");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Play" })));
+    expect(fold.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(fold);
+    expect(fold.getAttribute("aria-expanded")).toBe("true");
+  } finally {
+    window.matchMedia = matchMedia;
+  }
+});
+
 test("Pause stops the sound and shows Play again", async () => {
   await renderSettled(<Player slug={song.slug} />);
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Play" })));
@@ -72,7 +92,7 @@ test("a play overtaken by a pause or another play leaves the player as that one 
 test("muting the shown part sets its level to zero", async () => {
   await renderSettled(<Player slug={song.slug} />);
   audio.setVolume.mockClear();
-  fireEvent.click(screen.getByRole("button", { name: `Mute ${song.parts[0].name}` }));
+  fireEvent.click(screen.getByRole("button", { name: `Volume: Mute ${song.parts[0].name}` }));
   expect(audio.setVolume.mock.calls).toEqual([
     [0, 0],
     [1, 1],
@@ -93,5 +113,5 @@ test("the URL picks the shown part, and picking a part writes it to the URL", as
 test("a part the song lacks shows the first one", async () => {
   route.search = "part=banjo";
   await renderSettled(<Player slug={song.slug} />);
-  expect(screen.getByRole("button", { name: `Mute ${song.parts[0].name}` })).toBeTruthy();
+  expect(screen.getByRole("button", { name: `Volume: Mute ${song.parts[0].name}` })).toBeTruthy();
 });

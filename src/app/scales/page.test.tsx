@@ -113,8 +113,8 @@ test("the tempo slider and the speed menu set how fast the scale plays", async (
 test("the playbar mutes the guitar, turns the metronome on and hides the notation", async () => {
   await renderSettled(<ScalesPage />);
   audio.setVolume.mockClear();
-  await press("Mute Guitar");
-  await press("Unmute metronome");
+  await press("Volume: Mute Guitar");
+  await press("Unmute click");
   expect(audio.setVolume.mock.calls).toEqual([
     [0, 0],
     [1, "metronome"],

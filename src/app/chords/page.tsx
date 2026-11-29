@@ -112,7 +112,7 @@ export default function ChordsPage() {
             Chords
           </h1>
           <p data-slot="page-lede" className="mt-2 text-muted-foreground">
-            Click a shape to hear it.
+            Choose a shape to hear it.
           </p>
         </header>
         <div ref={list} data-slot="chord-list" className="max-md:order-3 max-md:px-6 max-md:pb-24">
