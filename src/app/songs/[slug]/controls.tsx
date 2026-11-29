@@ -118,7 +118,7 @@ export function SeekBar({
           wasPlaying.current = false;
         }}
       />
-      <span className="w-9">-{clock(remaining)}</span>
+      <span className="w-9">−{clock(remaining)}</span>
     </div>
   );
 }
@@ -218,11 +218,14 @@ export function VolumeControl({
   const touch = useTouch();
   const Icon = icon ?? (value === 0 ? VolumeXIcon : value < 0.5 ? Volume1Icon : Volume2Icon);
   const muteLabel = `${value === 0 ? "Unmute" : "Mute"} ${label}`;
+  // A name starts with the word under its button, so a speech command can say what the eye reads (WCAG 2.5.3).
+  const named = (name: string) =>
+    caption && !name.toLowerCase().includes(caption.toLowerCase()) ? `${caption}: ${name}` : name;
   const mute = (
     <Button
       variant="ghost"
       size="icon"
-      aria-label={muteLabel}
+      aria-label={named(muteLabel)}
       aria-pressed={icon ? value > 0 : undefined}
       data-caption={caption}
       className={ICON_BUTTON}
@@ -255,7 +258,7 @@ export function VolumeControl({
             <Button
               variant="ghost"
               size="icon"
-              aria-label={`${label} volume`}
+              aria-label={named(`${label} volume`)}
               aria-pressed={icon ? value > 0 : undefined}
               data-slot="volume"
               data-caption={caption}

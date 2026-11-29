@@ -135,7 +135,8 @@ html[data-design="book"] {
 
 /* Night mode: warm dark grey paper, off-white ink, a dim ochre highlight that does not glare.
    Contrast on the paper: ink 12.5:1, ink-2 7.1:1, ink-3 5.4:1, rubric 7.1:1. The highlight is 2.2:1 on the paper, so a
-   large mark reads as a stroke, and ink on it is 5.5:1. */
+   large mark reads as a stroke, and ink on it is 5.5:1. The line under a pressed button is one step lighter, in the same
+   hue (4.1:1). The playhead is fainter than the mark (1.8:1), so the notes on it keep their contrast. */
 html[data-design="book"].dark {
   --paper: #22201d;
   --leaf: #2a2824;
@@ -145,8 +146,8 @@ html[data-design="book"].dark {
   --rubric: #e39a85;
   --highlight: #665528;
   --tex-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%23665528' fill-opacity='1' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
-  --tex-mark-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%23c9a14a' fill-opacity='0.95' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
-  --tex-playhead: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%23deb850' fill-opacity='0.38' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
+  --tex-mark-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%239c8238' fill-opacity='0.95' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
+  --tex-playhead: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%23deb850' fill-opacity='0.26' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
   --playhead-blend: normal;
   --wash: color-mix(in srgb, var(--ink) 7%, transparent);
   --wash-strong: color-mix(in srgb, var(--ink) 13%, transparent);
@@ -161,6 +162,10 @@ html[data-design="book"].dark {
   --finger-2: #c4a370;
   --finger-3: #bb94ad;
   --finger-4: #86b09c;
+}
+/* The note that plays is the strongest mark in the playhead: a lighter rubric. 5.1:1 on the playhead, 9.2:1 on the paper. */
+html[data-design="book"].dark [data-slot="score"] {
+  --primary: #f2b4a2;
 }
 
 @media (min-width: 48rem) {
@@ -230,6 +235,10 @@ html[data-design="book"] {
     outline: var(--rule-thick) solid var(--ring);
     outline-offset: var(--rule-thick);
   }
+  /* The running head too: the ring of the components there is ink at half strength. */
+  :is([data-slot="nav-link"], [data-slot="theme-toggle"], [data-slot="song-bar-back"]):focus-visible {
+    outline-color: var(--ring);
+  }
 
   a {
     text-decoration-thickness: var(--hairline);
@@ -291,8 +300,10 @@ html[data-design="book"] {
     svg {
       display: none;
     }
-    &:hover {
-      color: var(--ink);
+    @media (hover: hover) {
+      &:hover {
+        color: var(--ink);
+      }
     }
     &[data-active] {
       color: var(--on-highlight);
@@ -315,9 +326,11 @@ html[data-design="book"] {
       width: var(--icon);
       height: var(--icon);
     }
-    &:hover {
-      background: var(--wash);
-      color: var(--ink);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--wash);
+        color: var(--ink);
+      }
     }
     &:active {
       background: var(--wash-strong);
@@ -375,9 +388,11 @@ html[data-design="book"] {
 
     a {
       text-decoration-color: var(--rule-strong);
-      &:hover {
-        color: var(--rubric);
-        text-decoration-color: currentColor;
+      @media (hover: hover) {
+        &:hover {
+          color: var(--rubric);
+          text-decoration-color: currentColor;
+        }
       }
     }
   }
@@ -450,10 +465,15 @@ html[data-design="book"] {
     transition-duration: var(--fast);
 
     /* The plain button: no box until the pointer is on it. */
-    &:hover:not(:disabled),
     &[aria-expanded="true"] {
       background: var(--wash);
       color: var(--ink);
+    }
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background: var(--wash);
+        color: var(--ink);
+      }
     }
     &:active:not(:disabled) {
       background: var(--wash-strong);
@@ -467,10 +487,15 @@ html[data-design="book"] {
       svg {
         color: var(--ink-2);
       }
-      &:hover:not(:disabled),
       &[aria-expanded="true"] {
         border-color: var(--ink);
         background: var(--wash);
+      }
+      @media (hover: hover) {
+        &:hover:not(:disabled) {
+          border-color: var(--ink);
+          background: var(--wash);
+        }
       }
       &[data-active] {
         border-color: var(--ink);
@@ -486,9 +511,11 @@ html[data-design="book"] {
     &.bg-secondary {
       border-color: var(--rule-strong);
       background: transparent;
-      &:hover:not(:disabled) {
-        border-color: var(--ink);
-        background: var(--wash);
+      @media (hover: hover) {
+        &:hover:not(:disabled) {
+          border-color: var(--ink);
+          background: var(--wash);
+        }
       }
     }
 
@@ -497,9 +524,11 @@ html[data-design="book"] {
       border-color: var(--ink);
       background: var(--ink);
       color: var(--paper);
-      &:hover:not(:disabled) {
-        background: color-mix(in srgb, var(--ink) 86%, var(--paper));
-        color: var(--paper);
+      @media (hover: hover) {
+        &:hover:not(:disabled) {
+          background: color-mix(in srgb, var(--ink) 86%, var(--paper));
+          color: var(--paper);
+        }
       }
     }
 
@@ -538,8 +567,10 @@ html[data-design="book"] {
       text-decoration-color: var(--rule-strong);
       text-decoration-thickness: var(--hairline);
       text-underline-offset: 0.2em;
-      &:hover:not(:disabled) {
-        text-decoration-color: currentColor;
+      @media (hover: hover) {
+        &:hover:not(:disabled) {
+          text-decoration-color: currentColor;
+        }
       }
     }
   }
@@ -555,10 +586,15 @@ html[data-design="book"] {
     font-size: var(--text-sm);
     font-style: normal;
 
-    &:hover,
     &[data-popup-open] {
       border-color: var(--ink);
       background: var(--wash);
+    }
+    @media (hover: hover) {
+      &:hover {
+        border-color: var(--ink);
+        background: var(--wash);
+      }
     }
     svg {
       color: var(--ink-2);
@@ -578,8 +614,10 @@ html[data-design="book"] {
         color: var(--ink-3);
         font-style: italic;
       }
-      &:hover {
-        border-color: var(--ink);
+      @media (hover: hover) {
+        &:hover {
+          border-color: var(--ink);
+        }
       }
     }
     > svg {
@@ -590,9 +628,11 @@ html[data-design="book"] {
   [data-slot="search-clear"] {
     border-radius: 50%;
     color: var(--ink-2);
-    &:hover {
-      background: var(--wash);
-      color: var(--ink);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--wash);
+        color: var(--ink);
+      }
     }
   }
 
@@ -672,7 +712,6 @@ html[data-design="book"] {
       inset: calc(-1 * var(--thumb));
     }
   }
-  [data-slot="slider"]:hover,
   [data-slot="slider"]:has(:focus-visible) {
     [data-slot="slider-range"] {
       background: var(--ink);
@@ -680,6 +719,17 @@ html[data-design="book"] {
     [data-slot="slider-thumb"] {
       background: var(--ink);
       box-shadow: 0 0 0 var(--space-1) var(--wash-strong);
+    }
+  }
+  @media (hover: hover) {
+    [data-slot="slider"]:hover {
+      [data-slot="slider-range"] {
+        background: var(--ink);
+      }
+      [data-slot="slider-thumb"] {
+        background: var(--ink);
+        box-shadow: 0 0 0 var(--space-1) var(--wash-strong);
+      }
     }
   }
 
@@ -702,8 +752,10 @@ html[data-design="book"] {
     font-size: var(--text-sm);
     font-weight: 400;
 
-    &:hover {
-      background: var(--wash);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--wash);
+      }
     }
     /* The table clips what is outside its boxes: the focus ring is drawn inside the box. */
     &:focus-visible {
@@ -813,8 +865,10 @@ html[data-design="book"] {
       fill: var(--rubric);
       stroke: var(--rubric);
     }
-    /* The fret numbers. 18 units of the drawing are 12px at its full width. */
+    /* The fret numbers. 18 units of the drawing are 12px at its full width. They sit lower, clear of the notes on the
+       low string. */
     text {
+      translate: 0 8px;
       fill: var(--ink-3);
       font-family: var(--font-book);
       font-size: 18px;
@@ -859,8 +913,10 @@ html[data-design="book"] {
     > svg {
       display: none;
     }
-    &:hover {
-      background: transparent;
+    @media (hover: hover) {
+      &:hover {
+        background: transparent;
+      }
     }
   }
 
@@ -888,9 +944,11 @@ html[data-design="book"] {
     transition-timing-function: var(--ease);
   }
   /* A link under the pointer: rubric, underlined. */
-  [data-slot="home-link"]:hover [data-slot="home-link-label"] {
-    color: var(--rubric);
-    text-decoration-color: currentColor;
+  @media (hover: hover) {
+    [data-slot="home-link"]:hover [data-slot="home-link-label"] {
+      color: var(--rubric);
+      text-decoration-color: currentColor;
+    }
   }
 }
 
@@ -918,8 +976,10 @@ html[data-design="book"] {
     color: var(--ink-2);
     font-size: var(--text-sm);
     font-weight: 400;
-    &:hover {
-      color: var(--ink);
+    @media (hover: hover) {
+      &:hover {
+        color: var(--ink);
+      }
     }
   }
 
@@ -968,8 +1028,10 @@ html[data-design="book"] {
     line-height: 1.35;
     text-indent: calc(-1 * var(--space-4));
 
-    &:hover {
-      background: var(--wash);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--wash);
+      }
     }
     /* The open song: the highlighter on the words of its title, one stroke to each line. */
     &[aria-current="page"],
@@ -1041,8 +1103,10 @@ html[data-design="book"] {
     max-width: var(--diagram);
     padding: var(--space-2);
     border-radius: var(--radius);
-    &:hover {
-      background: var(--wash);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--wash);
+      }
     }
   }
 
@@ -1154,14 +1218,18 @@ html[data-design="book"] {
     }
   }
 
-  /* Play and Clear: the playbar's Play button and one of its tools, at the size of Play, in a hairline ring. */
+  /* Play and Clear: the playbar's Play button and one of its tools, in a hairline ring. They are the only actions of the
+     page, so they are a size larger than in the playbar. */
   [data-slot="finder-actions"] {
     margin-top: var(--space-6);
-    gap: var(--space-4);
+    gap: var(--space-5);
 
+    [data-slot="play-button"],
     .icon-button {
-      width: 3rem;
-      height: 3rem;
+      width: 3.5rem;
+      height: 3.5rem;
+    }
+    .icon-button {
       box-shadow: inset 0 0 0 var(--hairline) var(--ink-3);
     }
     /* Each has its word under it, as the transport buttons do. */
@@ -1172,9 +1240,9 @@ html[data-design="book"] {
         position: absolute;
         top: 100%;
         left: 50%;
-        translate: -50% var(--space-1);
+        translate: -50% var(--space-1-5);
         color: var(--ink-2);
-        font-size: var(--text-xs);
+        font-size: var(--text-sm);
         font-weight: 400;
         line-height: 1;
       }
@@ -1324,8 +1392,10 @@ html[data-design="book"] {
     border-radius: 0;
     background: transparent;
 
-    &:hover {
-      background: var(--wash);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--wash);
+      }
     }
     &:active {
       background: var(--wash-strong);
@@ -1420,9 +1490,11 @@ html[data-design="book"] {
       font-size: var(--text-sm);
       font-weight: 400;
 
-      &:hover {
-        background: var(--wash);
-        color: var(--ink);
+      @media (hover: hover) {
+        &:hover {
+          background: var(--wash);
+          color: var(--ink);
+        }
       }
       &[aria-current="page"] {
         background: var(--mark);
@@ -1674,9 +1746,11 @@ html[data-design="book"] {
       height: var(--icon);
       stroke-width: 1.5;
     }
-    &:hover:not(:disabled) {
-      background: var(--wash);
-      color: var(--ink);
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background: var(--wash);
+        color: var(--ink);
+      }
     }
     &:active:not(:disabled) {
       background: var(--wash-strong);
@@ -1716,10 +1790,14 @@ html[data-design="book"] {
   [data-slot="volume"] {
     position: relative;
 
-    &:hover,
     &[data-open],
     &:has(:focus-visible) {
       background: var(--wash);
+    }
+    @media (hover: hover) {
+      &:hover {
+        background: var(--wash);
+      }
     }
   }
   /* The slider of a volume opens on a small leaf above the seek row, so no button of the row moves and the times and
@@ -1757,6 +1835,32 @@ html[data-design="book"] {
   &:has([data-slot="transport"] [data-slot="volume"][data-open]) [data-slot="tooltip-content"] {
     display: none;
   }
+  /* A tooltip that says only the word under its button is not shown. */
+  &:has(
+      [data-slot="transport"]
+        :is([aria-label="Restart"], [aria-label="Loop"]:not([aria-pressed="true"]), [aria-label="Playback speed"]):is(
+          :hover,
+          :focus-visible
+        )
+    )
+    [data-slot="tooltip-content"],
+  &:has([data-slot="finder-actions"] :is(:hover, :focus-visible)) [data-slot="tooltip-content"] {
+    display: none;
+  }
+  /* On a touch screen the slider of a volume opens in a popover. As the leaf above, it clears the seek row (its bottom
+     margin), and it keeps to the margin of the page (its side margins, over the 5px the popover keeps from the edge). The
+     clear margins let a tap through. Its mute button has no word under it: the button under the popover has the word. */
+  :has(> [data-slot="popover-content"] > .icon-button[data-caption]) {
+    pointer-events: none;
+  }
+  [data-slot="popover-content"]:has(> .icon-button[data-caption]) {
+    margin: 0 calc(var(--margin) - 5px) 3.25rem;
+    pointer-events: auto;
+
+    .icon-button[data-caption]::after {
+      content: none;
+    }
+  }
 
   /* Play: a solid ink disc, the one solid on the page. */
   [data-slot="play-button"] {
@@ -1779,7 +1883,8 @@ html[data-design="book"] {
     }
   }
 
-  /* Nothing to play or clear: a control that cannot act, as in section 5. Faded ink and a dotted edge, no fill. */
+  /* Nothing to play or clear: a control that cannot act, as in section 5. Faded ink and a dotted edge (2px, so the dots
+     show on the dark paper too), no fill. */
   :is([data-slot="play-button"], .icon-button):disabled {
     opacity: 1;
     scale: 1;
@@ -1789,15 +1894,17 @@ html[data-design="book"] {
   }
   [data-slot="play-button"]:disabled,
   [data-slot="finder-actions"] .icon-button:disabled {
-    outline: var(--hairline) dotted var(--ink-off);
-    outline-offset: calc(-1 * var(--hairline));
+    outline: var(--rule-thick) dotted var(--rule-strong);
+    outline-offset: calc(-1 * var(--rule-thick));
   }
 
   [data-slot="fold-button"][aria-expanded] {
     background: transparent;
     box-shadow: inset 0 0 0 var(--hairline) var(--rule-strong);
-    &:hover {
-      background: var(--wash);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--wash);
+      }
     }
   }
   [data-slot="transport"][data-folded] {
@@ -1808,8 +1915,10 @@ html[data-design="book"] {
     border: var(--hairline) solid var(--rule-strong);
     border-radius: var(--radius);
     color: var(--ink-2);
-    &:hover {
-      border-color: var(--ink);
+    @media (hover: hover) {
+      &:hover {
+        border-color: var(--ink);
+      }
     }
   }
 
@@ -1841,8 +1950,10 @@ html[data-design="book"] {
       font-size: var(--text-sm);
       font-variant-numeric: lining-nums tabular-nums;
       font-weight: 400;
-      &:hover {
-        background: var(--wash);
+      @media (hover: hover) {
+        &:hover {
+          background: var(--wash);
+        }
       }
       &:focus-visible {
         outline-offset: calc(-1 * var(--rule-thick) - 1px);
@@ -1857,8 +1968,10 @@ html[data-design="book"] {
     li > button {
       border-radius: var(--radius);
       font-size: var(--text-sm);
-      &:hover {
-        background: var(--wash);
+      @media (hover: hover) {
+        &:hover {
+          background: var(--wash);
+        }
       }
       &[aria-pressed="true"] {
         background: var(--mark);
@@ -1940,6 +2053,7 @@ html[data-design="book"] {
     svg[data-slot="home-neck"] {
       margin-top: var(--space-6);
       text {
+        translate: 0 14px;
         font-size: 30px;
       }
     }
@@ -2196,20 +2310,6 @@ html[data-design="book"] {
   }
 }
 
-/* A touch screen keeps the hover of the last tap: there the wash shows only while a finger presses. */
-@media (hover: none) {
-  html[data-design="book"] {
-    .icon-button:hover:not(:disabled, :active, [aria-pressed="true"]),
-    [data-slot="volume"]:hover:not([data-open], :has(:focus-visible)),
-    [data-slot="theme-toggle"]:hover:not(:active),
-    [data-slot="song-row"]:hover:not(:active),
-    [data-slot="chord-card"]:hover:not(:active),
-    [data-slot="segment"]:hover:not(:active) {
-      background: transparent;
-    }
-  }
-}
-
 /* 14. Less motion */
 @media (prefers-reduced-motion: reduce) {
   html[data-design="book"] {
@@ -2219,6 +2319,17 @@ html[data-design="book"] {
     [data-slot="home-link-label"],
     [data-slot="volume"] > div:last-child {
       transition-duration: 0.01ms;
+    }
+    /* A popover, a list or a tooltip only fades: it does not grow or slide. */
+    [data-slot="popover-content"],
+    [data-slot="select-content"],
+    [data-slot="tooltip-content"] {
+      --tw-enter-scale: 1;
+      --tw-exit-scale: 1;
+      --tw-enter-translate-x: 0;
+      --tw-enter-translate-y: 0;
+      --tw-exit-translate-x: 0;
+      --tw-exit-translate-y: 0;
     }
   }
 }
