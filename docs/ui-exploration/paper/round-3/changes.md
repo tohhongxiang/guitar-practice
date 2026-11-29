@@ -1,0 +1,49 @@
+# Paper, round 3: changes
+
+Commit `12d3e21` on `feat/ui-paper`. Most changes are in `src/designs/paper/theme.css`. One shared file changed: `src/app/songs/[slug]/controls.tsx` adds a `volume-label` span with the class `hidden`, so the book design does not show it (`book-volume-*.png` in the scratchpad probe is the same as before).
+
+## What visibly changed
+
+- Dark mode: the focus ring is a light ballpoint blue (`#9fb6f2`, 7.6:1 on navy). A focused box no longer looks like a box with the gold marker. Play, the playhead and the marker stay gold.
+- Volume and Click slips (1440): each slip shows its word and level, for example "Volume 100%". A dashed line goes from the slip down to its button. The hover bridge is only as wide as the button, so the seek bar beside it takes a click.
+- Playbar (1440, songs and scales): the middle column is 52rem. The seek bar is about 770px, not 520px. The two tool groups stand at the ends of the seek bar, not in a bunch at the centre.
+- Phone song page: the nav says "Finder" and has 8px padding with 4px gaps. The credit wraps and is not cut. The tool captions are 12px. The fold button is a quiet typed "Less ⌄" / "More ⌃" at the end of the seek row, with no ring and no caption under it. The speed slip spans the page between the 16px margins.
+- Phone finder: a narrow typed column names the strings (e B G D A E). It lies over the empty left edge of the open-string column, so no fret width is lost. It stays in view while the board scrolls. A mute × stands next to its string name.
+- Note names: one treatment on /scales and /finder, in the hand at 22px with a typed "root" at 15px. On /scales they are a line of their own under the title.
+- Home (from 64rem): the contents are two rows of two. A typed line runs to about 40 letters. Each entry name has a pencilled arrow that moves one step and turns blue under the pointer.
+- Chords: the "5fr" label is 3px further left, clear of the round end of a barre.
+- Dark chords: the four finger inks are 15% less saturated, with the same hues. Each keeps 4.5:1 against the white number.
+
+Probe screenshots: `volume-*.png`, `speed-*.png`, `keyfocus-*.png`, `m-speed-*.png`, `m-finder-*.png`.
+
+## Addressed
+
+| Judge  | Pri | Issue                                                     | Change                                                                                                                                                                                                                        |
+| ------ | --- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| opus   | P1  | Dark: gold focus ring on a gold marker                    | `.dark { --ring: #9fb6f2 }`. The header comment of theme.css says why.                                                                                                                                                        |
+| opus   | P2  | Volume slip has no word and nothing ties it to its button | `volume-label` span ("Volume 80%", "Click 100%": the button's word, not the part name, so slip and button share one word) typed at `--type-xs` in `--ink-soft`. Dashed `--rule-strong` line from the slip down to the button. |
+| opus   | P2  | Phone finder: no string names                             | Typed names in a 10px sticky column over the open-string column (`fretboard::before`). `scroll-padding-inline: --space-4 --space-6` on the scroller.                                                                          |
+| opus   | P2  | Phone speed slip 5px from the screen edge                 | Under 48rem the slip is `100vw - 2 * --margin` wide and moves `--margin - 5px` right. Measured: x 16 to 374.                                                                                                                  |
+| opus   | P2  | Note names: two looks                                     | The hand at `--text-lg`, gap `--space-4`, typed "root" at `--type-sm` on the base `note-chip` rule. On /scales the list has `flex-basis: 100%`.                                                                               |
+| opus   | P3  | Seek bar short (520px)                                    | Container query from 64rem: `grid-template-columns: 1fr minmax(0, 52rem) 1fr`. The scales playbar is `max-width: 52rem`.                                                                                                      |
+| opus   | P3  | Hover bridge covers the seek bar                          | The bridge is `--tool` wide and centred on the button.                                                                                                                                                                        |
+| opus   | P3  | Barre touches the "5fr" label                             | `text[text-anchor="end"]` in a diagram moves 3px left.                                                                                                                                                                        |
+| opus   | P3  | Home: 22-character lines                                  | Two rows of two from 64rem, `column-gap: --space-10`, blurbs at `--type-sm`.                                                                                                                                                  |
+| sonnet | P1  | Phone nav packed                                          | "Chord finder" shows as "Finder" (the full name stays the accessible name). Padding `--space-2`, gap `--space-1`, links 44px high.                                                                                            |
+| sonnet | P1  | Phone playbar: 11px labels, orphaned Less button          | Captions at `--type-xs` (12px). The fold button is a quiet typed toggle, word then chevron, in `--ink-soft`.                                                                                                                  |
+| sonnet | P1  | Phone credit cut off                                      | The credit wraps, with `overflow-wrap: anywhere`.                                                                                                                                                                             |
+| sonnet | P2  | Home: entries do not look like links                      | Pencilled arrow after each name. Blurbs at `--type-sm` from 64rem. The wordmark and the extra button are declined below.                                                                                                      |
+| sonnet | P2  | Song 1440: controls bunched at the centre                 | The wider middle column (opus P3) moves the tool groups out to the ends of the seek bar.                                                                                                                                      |
+| sonnet | P2  | Finder 390: cut at fret 5                                 | Partly: the string names and the scroll padding above. The fret count is declined below.                                                                                                                                      |
+| sonnet | P3  | Dark finger inks too saturated                            | Saturation 85% of before: `#4f76b6`, `#95681e`, `#be5247`, `#327c59`.                                                                                                                                                         |
+
+## Declined
+
+| Judge  | Pri | Issue                                                                | Reason                                                                                                                                                                                                |
+| ------ | --- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| opus   | P3  | Remove "187 bpm" from the song's meta line                           | The tempo is one text node in shared `player.tsx`. A song with tempo changes shows a range there ("64–89 bpm"), and the pencilled ♩ mark shows only the first tempo. Hiding the meta loses the range. |
+| sonnet | P2  | Show the wordmark on home, add an "Open a song" button               | Declined in round 2 for the stated intent: the title page has the name as its title. The contents already have a Songs entry with an arrow.                                                           |
+| sonnet | P2  | Restructure the song playbar (restart and play left of the seek bar) | The layout is in shared `player.tsx` and the book design uses it. The wider column already spreads the tools.                                                                                         |
+| sonnet | P2  | Finder 390: about 7 frets with smaller cells                         | Seven frets in 340px make each cell about 45px and each note 15px across: under the touch-target size. Round 2 removed the zoom for this reason.                                                      |
+| sonnet | P2  | Finder dark: dashed circles read as disabled                         | They are disabled: no note is placed in that screenshot. With notes, Play is a filled stamp and Clear has a solid ring (`m-finder-*.png`).                                                            |
+| sonnet | P3  | Songs list: parts column not fixed; wash and arrow on hover          | The parts column is fixed (6rem): bpm and bars line up in the round-2 screenshot. The hover of a link in this design is the ballpoint ink on its name, as on home. A wash is the hover of a control.  |
