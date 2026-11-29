@@ -136,8 +136,9 @@ html[data-design="paper"] {
   --ring: var(--spot);
   --string: color-mix(in srgb, var(--ink) 58%, transparent);
   --inlay: color-mix(in srgb, var(--ink) 30%, transparent); /* the dots on a fretboard */
-  /* Four printing inks. Each has 4.5:1 or more against the white finger number. */
-  --finger-1: #27548f;
+  /* Four printing inks. Each has 4.5:1 or more against the white finger number. The index finger is plum (8.2:1), not
+     blue: blue is the spot ink alone, so a diagram under the pointer never takes the colour of a finger. */
+  --finger-1: #6a3d7c;
   --finger-2: #9a5a0a;
   --finger-3: #a4281d;
   --finger-4: #2c6e4f;
@@ -171,7 +172,7 @@ html[data-design="paper"].dark {
   --string: color-mix(in srgb, var(--ink) 52%, transparent);
   --inlay: color-mix(in srgb, var(--ink) 50%, transparent); /* ivory thins out on navy: 4:1, not 2.3:1 */
   /* The same hues, 15% less saturated: printed inks on navy, not lit ones. Each keeps 4.5:1 against white. */
-  --finger-1: #4f76b6;
+  --finger-1: #8e5eaa; /* plum, 4.7:1 against white */
   --finger-2: #95681e;
   --finger-3: #be5247;
   --finger-4: #327c59;
@@ -795,11 +796,12 @@ html[data-design="paper"] {
         content: "root";
         position: absolute;
         top: 100%;
-        left: 0;
+        left: 50%;
         margin-top: var(--space-1);
+        translate: -50% 0;
         color: var(--ink-soft);
         font-family: var(--font-type);
-        font-size: var(--type-sm);
+        font-size: var(--type-xs);
         font-weight: 400;
         line-height: 1;
         text-decoration: none;
@@ -939,17 +941,7 @@ html[data-design="paper"] {
       color var(--fast) var(--ease),
       text-decoration-color var(--fast) var(--ease);
   }
-  /* A pencilled arrow after the name says that the entry leads to a page, as "more frets" does on the finder. */
-  [data-slot="home-link-label"]::after {
-    content: "\2192" / "";
-    display: inline-block;
-    margin-left: var(--space-2);
-    color: var(--graphite);
-    transition:
-      color var(--fast) var(--ease),
-      translate var(--fast) var(--ease);
-  }
-  /* Under the pointer: the name in the ballpoint ink, underlined with the same pen, and the arrow a step on. */
+  /* Under the pointer: the name in the ballpoint ink, underlined with the same pen. */
   @media (hover: hover) {
     [data-slot="home-link"]:hover [data-slot="home-link-blurb"] {
       color: var(--ink);
@@ -957,9 +949,25 @@ html[data-design="paper"] {
     [data-slot="home-link"]:hover [data-slot="home-link-label"] {
       color: var(--spot);
       text-decoration-color: var(--spot);
-      &::after {
-        color: var(--spot);
-        translate: var(--space-1) 0;
+    }
+  }
+}
+
+/* A phone: the neck is cut to frets 3 to 10, around the box of the scale (frets 5 to 8), so its cells are about twice
+   as wide. 536 of its 840 units are in view, from unit 170: the drawing is wider than the sheet, and moves left. */
+@media (max-width: 47.99rem) {
+  html[data-design="paper"] {
+    [data-slot="home-inner"] {
+      overflow-x: clip;
+    }
+    svg[data-slot="home-neck"] {
+      width: calc(100% * 840 / 536);
+      max-width: none;
+      margin-inline: calc(-100% * 170 / 536) 0;
+      clip-path: inset(0 calc(100% * 134 / 840) 0 calc(100% * 170 / 840));
+
+      text {
+        font-size: 22px;
       }
     }
   }
@@ -1304,6 +1312,32 @@ html[data-design="paper"] {
       height: 3rem;
       box-shadow: inset 0 0 0 var(--hairline) var(--rule-strong);
     }
+    /* A typed word under each button says what its icon means, as under the tools of the playbar. The button keeps its
+       own name for a screen reader. */
+    padding-bottom: var(--space-6);
+
+    :is([data-slot="play-button"], .icon-button) {
+      position: relative;
+      overflow: visible;
+
+      &::after {
+        content: "Play" / "";
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        translate: -50% var(--space-1-5);
+        color: var(--ink);
+        font: var(--type-sm) / 1 var(--font-type);
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      &:disabled::after {
+        color: var(--ink-off);
+      }
+    }
+    .icon-button:not([data-slot="play-button"])::after {
+      content: "Clear" / "";
+    }
   }
 
   /* The result is the head of the page: the chord name, large, close under the buttons. It starts at the top of its
@@ -1507,16 +1541,16 @@ html[data-design="paper"] {
       max-width: calc(var(--index) + 2 * var(--margin));
       margin-inline: 0;
     }
-    /* Two columns of numbers, of one width, so the right edge is the same on every row. "64-89 bpm" is the longest.
-       The parts of a song are a note on the credit line, at the end of the numbers. */
+    /* Three columns of numbers on the line of the title, each of one width, so every row has one height and one edge:
+       bpm, bars, then the parts of a song that has more than one. "64-89 bpm" is the longest. */
     [data-slot="song-row"] {
       position: relative;
-      grid-template-columns: minmax(0, 1fr) repeat(2, 6rem);
+      grid-template-columns: minmax(0, 1fr) repeat(2, 6rem) 4.5rem;
       column-gap: var(--space-6);
     }
     [data-slot="song-meta"] > span:first-child {
       grid-column: -2;
-      grid-row: 2;
+      grid-row: 1;
       color: var(--ink-soft);
     }
     [data-slot="song-artist"] {
@@ -1571,7 +1605,12 @@ html[data-design="paper"] {
     column-gap: var(--space-1-5);
     color: var(--ink-soft); /* under the credit, not louder than it */
 
-    > span:not(:empty) ~ span:not(:empty)::before {
+    /* One order at every width: bpm, bars, then the parts. */
+    > span:first-child {
+      order: 1;
+    }
+    > span:nth-child(3)::before,
+    > span:first-child:not(:empty)::before {
       content: "· ";
       color: var(--ink-soft);
     }
@@ -1814,9 +1853,15 @@ html[data-design="paper"] {
     /* The seek bar is the main line of the playbar: a heavier rule, and a larger notehead to take. */
     --notehead-w: 1.125rem;
     --notehead-h: 0.875rem;
+    /* The part played is the heavy rule in full ink. The part still to play is a thinner rule in the second ink
+       (6.1:1 on the sheet): plain to see, and still apart from the played part. */
     [data-slot="slider-track"] {
       height: calc(2 * var(--rule-thick));
-      background: color-mix(in srgb, var(--ink) 50%, transparent); /* the part still to play, plain to see */
+      background: linear-gradient(var(--ink-soft), var(--ink-soft)) center / 100% var(--rule-thick) no-repeat;
+    }
+    /* A ring of the sheet cuts the notehead out of the rule under it. */
+    [data-slot="slider-thumb"] {
+      box-shadow: 0 0 0 var(--rule-thick) var(--paper);
     }
   }
 
@@ -1861,8 +1906,23 @@ html[data-design="paper"] {
   [data-slot="transport"]:not([data-folded]) {
     padding-bottom: max(var(--space-8), calc(env(safe-area-inset-bottom) + var(--space-6)));
   }
-  [data-slot="transport"] div:not([data-slot="volume"]):has(> .icon-button[data-caption], > [data-slot="volume"]) {
+  /* The row of tools is one gap wide from end to end: the gap from a tool to Play is the gap between two tools, so Play
+     is one more step of the row. The tools stand close to Play on both sides, also when one side has fewer of them. */
+  [data-slot="transport"]
+    div:not([data-slot="volume"]):has(
+      > .icon-button[data-caption],
+      > [data-slot="volume"],
+      > div > [data-caption="Restart"]
+    ) {
     column-gap: var(--space-4);
+  }
+  [data-slot="transport"] .grid:has(> div > [data-caption="Restart"]) {
+    > div:first-child {
+      justify-content: flex-end;
+    }
+    > div:last-child {
+      justify-content: flex-start;
+    }
   }
   /* The word under a transport button: typed, small, in full ink. It says what the icon means. */
   .icon-button[data-caption]::after,
@@ -1972,6 +2032,13 @@ html[data-design="paper"] {
         color: var(--paper);
       }
     }
+  }
+
+  /* The stamp has a blue ring at rest: in light mode its focus ring is ink, further out, so focus reads as a change.
+     In dark mode the light blue ring is already apart from the gold stamp. */
+  &:not(.dark) [data-slot="play-button"]:focus-visible {
+    outline-color: var(--ink);
+    outline-offset: 4px;
   }
 
   /* Nothing to play or clear: a blank stamp, as the other controls that cannot act. A faded stamp is muddy: blue on
@@ -2117,7 +2184,12 @@ html[data-design="paper"] {
     [data-slot="transport"] .icon-button[data-caption]::after {
       font-size: var(--type-sm);
     }
-    [data-slot="transport"] div:not([data-slot="volume"]):has(> .icon-button[data-caption], > [data-slot="volume"]) {
+    [data-slot="transport"]
+      div:not([data-slot="volume"]):has(
+        > .icon-button[data-caption],
+        > [data-slot="volume"],
+        > div > [data-caption="Restart"]
+      ) {
       column-gap: var(--space-8);
     }
     [data-slot="transport"]:not([data-folded]) {
@@ -2476,7 +2548,12 @@ html[data-design="paper"] [data-slot="transport"] > .mx-auto {
     [data-slot="transport"] .grid:has(> div > [data-caption="Restart"]) {
       padding-inline: var(--space-1);
     }
-    [data-slot="transport"] div:not([data-slot="volume"]):has(> .icon-button[data-caption], > [data-slot="volume"]) {
+    [data-slot="transport"]
+      div:not([data-slot="volume"]):has(
+        > .icon-button[data-caption],
+        > [data-slot="volume"],
+        > div > [data-caption="Restart"]
+      ) {
       column-gap: var(--space-3);
     }
     /* A scale has no chord names: the next system moves up into their space. */
@@ -2519,7 +2596,11 @@ html[data-design="paper"] [data-slot="transport"] > .mx-auto {
   }
   html[data-design="paper"]
     [data-slot="transport"]
-    div:not([data-slot="volume"]):has(> .icon-button[data-caption], > [data-slot="volume"]) {
+    div:not([data-slot="volume"]):has(
+      > .icon-button[data-caption],
+      > [data-slot="volume"],
+      > div > [data-caption="Restart"]
+    ) {
     column-gap: var(--space-2);
   }
   html[data-design="paper"] [data-slot="nav-link"] {

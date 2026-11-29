@@ -92,7 +92,7 @@ test("a play overtaken by a pause or another play leaves the player as that one 
 test("muting the shown part sets its level to zero", async () => {
   await renderSettled(<Player slug={song.slug} />);
   audio.setVolume.mockClear();
-  fireEvent.click(screen.getByRole("button", { name: `Volume: Mute ${song.parts[0].name}` }));
+  fireEvent.click(screen.getByRole("button", { name: `Guitar: ${song.parts[0].name}` }));
   expect(audio.setVolume.mock.calls).toEqual([
     [0, 0],
     [1, 1],
@@ -113,5 +113,5 @@ test("the URL picks the shown part, and picking a part writes it to the URL", as
 test("a part the song lacks shows the first one", async () => {
   route.search = "part=banjo";
   await renderSettled(<Player slug={song.slug} />);
-  expect(screen.getByRole("button", { name: `Volume: Mute ${song.parts[0].name}` })).toBeTruthy();
+  expect(screen.getByRole("button", { name: `Guitar: ${song.parts[0].name}` })).toBeTruthy();
 });

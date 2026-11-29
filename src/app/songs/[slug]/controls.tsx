@@ -221,12 +221,14 @@ export function VolumeControl({
   // A name starts with the word under its button, so a speech command can say what the eye reads (WCAG 2.5.3).
   const named = (name: string) =>
     caption && !name.toLowerCase().includes(caption.toLowerCase()) ? `${caption}: ${name}` : name;
+  // In the transport the button is the on/off switch of a channel, as Loop is: its name is the channel, pressed when it sounds.
+  const channel = caption && (caption.toLowerCase() === label.toLowerCase() ? caption : `${caption}: ${label}`);
   const mute = (
     <Button
       variant="ghost"
       size="icon"
-      aria-label={named(muteLabel)}
-      aria-pressed={icon ? value > 0 : undefined}
+      aria-label={channel || muteLabel}
+      aria-pressed={caption ? value > 0 : undefined}
       data-caption={caption}
       className={ICON_BUTTON}
       onClick={() => {
@@ -259,7 +261,7 @@ export function VolumeControl({
               variant="ghost"
               size="icon"
               aria-label={named(`${label} volume`)}
-              aria-pressed={icon ? value > 0 : undefined}
+              aria-pressed={caption ? value > 0 : undefined}
               data-slot="volume"
               data-caption={caption}
               className={ICON_BUTTON}

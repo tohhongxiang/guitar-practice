@@ -95,7 +95,7 @@ test("the scale stops at its end, or starts again with Loop on", async () => {
   expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
 });
 
-test("the tempo slider and the speed menu set how fast the scale plays", async () => {
+test("the tempo slider sets how fast the scale plays, even while it plays", async () => {
   await renderSettled(<ScalesPage />);
   fireEvent.change(screen.getByLabelText("Tempo"), { target: { value: "60" } });
   expect(screen.getByText("60")).toBeTruthy();
@@ -103,9 +103,8 @@ test("the tempo slider and the speed menu set how fast the scale plays", async (
   // Half the written tempo: a quarter note lasts one second, after four seconds of count-in.
   expect(audio.playHits.mock.calls[0][0].slice(0, 2).map((h) => h.at)).toEqual([4, 5]);
 
-  // Twice the speed while it plays: it starts again from where it is, at half a second a note.
-  await press("Playback speed");
-  await act(async () => fireEvent.click(await screen.findByRole("button", { name: "2" })));
+  // Twice the tempo while it plays: it starts again from where it is, at half a second a note.
+  await act(async () => fireEvent.change(screen.getByLabelText("Tempo"), { target: { value: "120" } }));
   const [hits] = audio.playHits.mock.calls.at(-1)!;
   expect(hits[1].at - hits[0].at).toBe(0.5);
 });
@@ -113,8 +112,8 @@ test("the tempo slider and the speed menu set how fast the scale plays", async (
 test("the playbar mutes the guitar, turns the metronome on and hides the notation", async () => {
   await renderSettled(<ScalesPage />);
   audio.setVolume.mockClear();
-  await press("Volume: Mute Guitar");
-  await press("Unmute click");
+  await press("Guitar");
+  await press("Click");
   expect(audio.setVolume.mock.calls).toEqual([
     [0, 0],
     [1, "metronome"],
