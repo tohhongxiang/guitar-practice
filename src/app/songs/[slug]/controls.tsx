@@ -35,6 +35,8 @@ const SPEED_MIN = SPEEDS[0];
 const SPEED_MAX = SPEEDS[SPEEDS.length - 1];
 const SPEED_STEP = 0.05;
 
+/** A speed as it is written everywhere: "1×", "0.75×". */
+const times = (s: number) => `${Number(s.toFixed(2))}×`;
 const clampSpeed = (s: number) => Math.round(Math.min(SPEED_MAX, Math.max(SPEED_MIN, s)) * 100) / 100;
 
 /** Links between a song's versions, the first being the default; nothing for a song with only one. */
@@ -218,9 +220,6 @@ export function VolumeControl({
   const touch = useTouch();
   const Icon = icon ?? (value === 0 ? VolumeXIcon : value < 0.5 ? Volume1Icon : Volume2Icon);
   const muteLabel = `${value === 0 ? "Unmute" : "Mute"} ${label}`;
-  // A name starts with the word under its button, so a speech command can say what the eye reads (WCAG 2.5.3).
-  const named = (name: string) =>
-    caption && !name.toLowerCase().includes(caption.toLowerCase()) ? `${caption}: ${name}` : name;
   // In the transport the button is the on/off switch of a channel, as Loop is: its name is the channel, pressed when it sounds.
   const channel = caption && (caption.toLowerCase() === label.toLowerCase() ? caption : `${caption}: ${label}`);
   const mute = (
@@ -260,8 +259,10 @@ export function VolumeControl({
             <Button
               variant="ghost"
               size="icon"
-              aria-label={named(`${label} volume`)}
-              aria-pressed={caption ? value > 0 : undefined}
+              // It opens a slip, so it is not a toggle: the mute button on the slip is. The name starts with the word
+              // under the button, so a speech command can say what the eye reads (WCAG 2.5.3).
+              aria-label={`${channel || label} volume`}
+              data-audible={caption ? value > 0 : undefined}
               data-slot="volume"
               data-caption={caption}
               className={ICON_BUTTON}
@@ -272,6 +273,11 @@ export function VolumeControl({
         />
         <PopoverContent side="top" className="w-64 flex-row items-center gap-2 p-2 pr-4">
           {mute}
+          {caption && (
+            <span data-slot="volume-label" className="hidden" aria-hidden>
+              {caption} {Math.round(value * 100)}%
+            </span>
+          )}
           <div className="flex-1">{slider}</div>
         </PopoverContent>
       </Popover>
@@ -386,7 +392,7 @@ export function SpeedMenu({
   const change = (s: number) => onChange(clampSpeed(s));
   return (
     <Popover>
-      <Tip label={`Playback speed (${speed}×)`}>
+      <Tip label={`Playback speed (${times(speed)})`}>
         <PopoverTrigger
           render={
             <Button
@@ -394,7 +400,7 @@ export function SpeedMenu({
               size="icon"
               aria-label="Playback speed"
               aria-pressed={speed !== 1}
-              data-caption={`${speed}×`}
+              data-caption={times(speed)}
               className={ICON_BUTTON}
             >
               <GaugeIcon />
@@ -404,7 +410,7 @@ export function SpeedMenu({
       </Tip>
       <PopoverContent side="top" align="end" className="w-80 gap-4 p-4">
         <p className="text-sm font-medium">Playback speed</p>
-        <p className="text-center text-2xl font-semibold tabular-nums">{speed.toFixed(2)}×</p>
+        <p className="text-center text-2xl font-semibold tabular-nums">{times(speed)}</p>
         <div className="flex items-center gap-3">
           <Button
             variant="secondary"
@@ -443,7 +449,7 @@ export function SpeedMenu({
               aria-pressed={speed === s}
               className="flex flex-col items-center rounded-full bg-muted py-1.5 text-xs font-medium transition-colors hover:bg-foreground/15 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-pressed:bg-foreground aria-pressed:text-background"
             >
-              {s}
+              {times(s)}
             </button>
           ))}
         </div>
