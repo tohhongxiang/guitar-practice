@@ -138,7 +138,7 @@ html[data-design="book"] {
    Contrast on the paper: ink 12.5:1, ink-2 7.1:1, ink-3 5.7:1, rubric 7.1:1. The highlight is 2.2:1 on the paper, so a
    large mark reads as a stroke, and ink on it is 5.5:1. The line under a pressed button is one step lighter, in the same
    hue (4.1:1). The playhead is a solid amber stroke, warmer than the mark and as strong (2.2:1), so it reads as a lit
-   band. Ink on it is 5.7:1. */
+   band. It lies under the score, so every line and note of the system draws on it. Ink on it is 5.7:1. */
 html[data-design="book"].dark {
   --paper: #22201d;
   --leaf: #2a2824;
@@ -151,7 +151,7 @@ html[data-design="book"].dark {
   --tex-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%23665528' fill-opacity='1' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
   --tex-mark-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%239c8238' fill-opacity='0.95' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
   --tex-playhead: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%2370500f' fill-opacity='1' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
-  --playhead-blend: lighten; /* the band is over the score: lighten keeps each light note and line on top of it */
+  --playhead-blend: normal;
   --wash: color-mix(in srgb, var(--ink) 7%, transparent);
   --wash-strong: color-mix(in srgb, var(--ink) 13%, transparent);
   --rule: color-mix(in srgb, var(--ink) 17%, transparent);
@@ -169,6 +169,10 @@ html[data-design="book"].dark {
 /* The note that plays is the strongest mark in the playhead: a lighter rubric. 4.6:1 on the playhead, 10.1:1 on the paper. */
 html[data-design="book"].dark [data-slot="score"] {
   --primary: #f6c0ae;
+}
+/* The dark paper eats a faint dot: the inlays of the finder's board are a step stronger (3:1). */
+html[data-design="book"].dark [data-slot="fretboard"] [data-slot="inlay"] {
+  fill: color-mix(in srgb, var(--ink) 34%, transparent);
 }
 
 @media (min-width: 48rem) {
@@ -368,6 +372,10 @@ html[data-design="book"] {
     overflow: visible;
     clip-path: none;
     white-space: nowrap;
+  }
+  /* A title page has no running head: the name is the title under it. The guitar stays as the link home. */
+  html[data-design="book"]:has(main[data-slot="home"]) [data-slot="nav-wordmark"] {
+    visibility: hidden;
   }
 }
 
@@ -1135,6 +1143,10 @@ html[data-design="book"] {
         background: var(--wash);
       }
     }
+    /* The shape last played with the pointer keeps the marker until the focus moves on. */
+    &:focus:not(:focus-visible) {
+      background: var(--mark);
+    }
   }
 
   [data-slot="chord-diagram"] {
@@ -1321,6 +1333,24 @@ html[data-design="book"] {
     font-size: var(--text-base);
     font-style: italic;
     text-wrap: balance;
+  }
+  /* What to do is the italic line under the title, as on the chords page. Under the buttons is the room of the result:
+     the hint shows there only when the notes make no chord. The words are the hint of the page. */
+  [data-slot="page"] > :has(> [data-slot="fretboard"]) {
+    > [data-slot="page-title"] {
+      order: -2;
+    }
+    &::before {
+      content: "Place at least two notes to name a chord.";
+      order: -1;
+      margin-top: var(--space-2);
+      color: var(--ink-2);
+      font-size: var(--text-base);
+      font-style: italic;
+    }
+  }
+  [data-slot="finder-result"]:not(:has(li + li)) > [data-slot="finder-hint"] {
+    display: none;
   }
 
   [data-slot="chord-symbol"] {
@@ -1645,6 +1675,14 @@ html[data-design="book"] {
       no-repeat;
     mix-blend-mode: var(--playhead-blend);
   }
+  /* The band lies under the staves, as a stroke of the marker under print: the score is drawn on top of it. */
+  [data-slot="score"] > [data-slot="playhead"] {
+    z-index: 0;
+  }
+  [data-slot="score"] > div:last-child {
+    position: relative;
+    z-index: 1;
+  }
 
   /* The notes of a scale stand on the baseline of its title. */
   [data-slot="scroller"] > [data-slot="page"] > div:first-child {
@@ -1762,13 +1800,35 @@ html[data-design="book"] {
 }
 
 /* 12. The transport bar */
-/* The fade over the foot of the page, tied to the scroll: on at the top, slid down off the box at the end. */
+/* The two fades of the score, tied to its scroll. Each is a mask layer one fade taller than the box, moved by one of
+   these: at 100% the head fade is above the box and the foot fade shows. At 0% the head fade shows and the foot fade
+   is under the box. */
+@property --book-head {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+@property --book-foot {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+/* The foot: on at the top, slid down off the box at the end. */
 @keyframes book-fade-foot {
   from {
-    mask-position: 0 100%;
+    --book-foot: 100%;
   }
   to {
-    mask-position: 0 0;
+    --book-foot: 0%;
+  }
+}
+/* The head: off at the top, slid in over the first 24px of the scroll. */
+@keyframes book-fade-head {
+  from {
+    --book-head: 100%;
+  }
+  to {
+    --book-head: 0%;
   }
 }
 html[data-design="book"] {
@@ -1781,37 +1841,44 @@ html[data-design="book"] {
   /* The score scrolls on under the transport: its last lines fade into the paper. */
   main[data-slot="page"]:has(+ [data-slot="transport"]),
   [data-slot="scroller"]:has(+ [data-slot="transport"]) {
-    /* The fade is short, and the last 60px are clear: a row of chord names stands about 60px over the top line of its
-       staff, so the names of a system whose staff is under the rule are faded out, not left alone over it. */
-    mask-image: linear-gradient(
-      to bottom,
-      #000 calc(100% - var(--fade)),
-      rgb(0 0 0 / 0.15) calc(100% - var(--fade) * 0.8),
-      transparent calc(100% - var(--fade) * 0.62)
-    );
-    /* The mask is one fade taller than the box. At its bottom edge the fade shows. At its top edge the fade is under
-       the box, and nothing fades. */
-    mask-size: 100% calc(100% + var(--fade));
+    /* The foot fade is 24px, and the 72px under it are clear: a row of chord names stands about 60px over the top line
+       of its staff, so the names of a system whose staff is under the rule are out of view, not left alone over it.
+       The head fade is 24px too: a system that scrolls up under the running head goes into the paper, not against
+       its rule. */
+    mask-image:
+      linear-gradient(to bottom, transparent, #000 var(--space-6)),
+      linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent calc(100% - var(--fade) * 0.75));
+    mask-size:
+      100% calc(100% + var(--space-6)),
+      100% calc(100% + var(--fade));
     mask-repeat: no-repeat;
-    mask-position: 0 100%;
+    mask-position:
+      0 var(--book-head),
+      0 var(--book-foot);
+    mask-composite: intersect;
 
     /* A browser that cannot tie the fade to the scroll: room at the end, so the last line can scroll clear of it. */
     &::after {
       content: "";
       display: block;
       flex: none;
-      height: calc(var(--fade) * 0.62);
+      height: calc(var(--fade) * 0.75);
     }
   }
-  /* The fade shows only where the page can scroll on. It goes in the last 6rem of the scroll, so the last system and
-     the Modes row stand clear at the end. A page that does not scroll has no fade. */
+  /* The foot fade shows only where the page can scroll on. It goes in the last 6rem of the scroll, so the last system
+     and the Modes row stand clear at the end. The head fade comes in over the first 24px. A page that does not
+     scroll has no fade. */
   @supports (animation-timeline: scroll()) {
     main[data-slot="page"]:has(+ [data-slot="transport"]),
     [data-slot="scroller"]:has(+ [data-slot="transport"]) {
-      mask-position: 0 0;
-      animation: book-fade-foot linear both;
-      animation-timeline: scroll(self);
-      animation-range: calc(100% - var(--fade)) 100%;
+      --book-foot: 0%;
+      animation:
+        book-fade-head linear both,
+        book-fade-foot linear both;
+      animation-timeline: scroll(self), scroll(self);
+      animation-range:
+        0 var(--space-6),
+        calc(100% - var(--fade)) 100%;
 
       &::after {
         content: none;
@@ -1921,13 +1988,30 @@ html[data-design="book"] {
       opacity var(--fast) var(--ease),
       translate var(--fast) var(--ease);
 
-    > div {
-      width: 8rem;
-      padding: var(--space-3) var(--space-4);
+    /* The leaf: behind the name and the slider, not under the clear padding. */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 3.25rem;
+      z-index: -1;
       border-radius: var(--radius);
       background: var(--leaf);
       box-shadow: 0 0 0 var(--hairline) var(--rule-strong);
     }
+    > div {
+      width: 8rem;
+      padding: var(--space-1) var(--space-4) var(--space-3);
+    }
+  }
+  /* The name of the slider and its value, on the leaf over it, as the speed popover has its heading. */
+  [data-slot="transport"] [data-slot="volume-label"] {
+    display: block;
+    padding: var(--space-2) var(--space-4) 0;
+    color: var(--ink-2);
+    font-size: var(--text-xs);
+    font-style: italic;
+    font-variant-numeric: lining-nums tabular-nums;
+    white-space: nowrap;
   }
   [data-slot="transport"] [data-slot="volume"]:is([data-open], :has(:focus-visible)) > div:last-child {
     opacity: 1;
@@ -1972,10 +2056,10 @@ html[data-design="book"] {
     background: var(--ink);
     color: var(--paper);
 
-    /* Flat print: the disc does not grow under the pointer. A press still sinks it. */
+    /* Flat print: the disc does not grow under the pointer. Its ink goes a step lighter. A press still sinks it. */
     &:hover:not(:disabled, :active) {
       scale: 1;
-      background: var(--ink);
+      background: color-mix(in srgb, var(--ink) 86%, var(--paper));
       color: var(--paper);
     }
     /* The count-in. */
@@ -1997,7 +2081,7 @@ html[data-design="book"] {
   }
   [data-slot="play-button"]:disabled,
   [data-slot="finder-actions"] .icon-button:disabled {
-    outline: var(--rule-thick) dotted var(--rule-strong);
+    outline: var(--rule-thick) dotted var(--ink-3);
     outline-offset: calc(-1 * var(--rule-thick));
   }
 
@@ -2190,7 +2274,8 @@ html[data-design="book"] {
     [data-slot="page-title"] {
       font-size: var(--text-xl);
     }
-    [data-slot="page-lede"] {
+    [data-slot="page-lede"],
+    [data-slot="page"] > :has(> [data-slot="fretboard"])::before {
       margin-top: var(--space-1);
       font-size: var(--text-sm);
     }
@@ -2424,9 +2509,6 @@ html[data-design="book"] {
     [data-slot="versions"] {
       margin-top: var(--space-2);
     }
-    [data-slot="versions"] + .h-8 {
-      height: var(--space-2);
-    }
     [data-slot="transport"] {
       padding-top: var(--space-3);
     }
@@ -2444,8 +2526,20 @@ html[data-design="book"] {
     [data-slot="transport"] [data-slot="play-button"] {
       margin-inline: var(--space-2);
     }
+    /* The six tools share the row evenly, three each side of Play: the row keeps to both margins, and Play is in the
+       middle, under the middle of the seek bar. */
+    [data-slot="transport"] .grid:has(> [data-slot="play-button"]) {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) auto repeat(3, minmax(0, 1fr));
+      justify-items: center;
+
+      > div {
+        display: contents;
+      }
+    }
+    /* The head of the song and the score are two parts: as on a wide page, 26px of paper between the numbers and the
+       tempo mark. */
     main[data-slot="page"]:has(> [data-slot="song-bar"]) > .h-8 {
-      height: var(--space-2);
+      height: var(--space-8);
     }
   }
 }
