@@ -164,7 +164,11 @@ export function Score({
     });
     playhead.hidden = false;
     if (moved && (follow ? d.row !== followed.current : !inView(d.row)))
-      d.row.scrollIntoView({ block: "start", behavior: "smooth" });
+      // Chrome ignores reduced motion for a smooth scroll: the jump is chosen here.
+      d.row.scrollIntoView({
+        block: "start",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      });
     followed.current = follow ? d.row : null;
   }, [active, version, follow]);
 
