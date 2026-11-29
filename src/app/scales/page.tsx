@@ -17,7 +17,6 @@ import {
   ICON_BUTTON,
   PlayButton,
   SeekBar,
-  SpeedMenu,
   Tip,
   useOpenControl,
   VolumeControl,
@@ -26,7 +25,7 @@ import { useTransport } from "../songs/[slug]/use-transport";
 
 const STRINGS = "EADGBe";
 const PER_BAR = 4;
-// The tempo the scale is written at. The tempo slider and the speed menu play it faster or slower.
+// The tempo the scale is written at. The tempo slider plays it faster or slower: it is the one tempo control of the page.
 const BPM = 120;
 
 /** The scale as a song of quarter notes, so the score and the transport of the song page can show and play it. */
@@ -54,7 +53,6 @@ export default function ScalesPage() {
   const [scale, setScale] = useState(SCALE_GROUPS[0].scales[0]);
   const [loop, setLoop] = useState(false);
   const [bpm, setBpm] = useState(BPM);
-  const [times, setTimes] = useState(1);
   const [level, setLevel] = useState(1);
   const [metronome, setMetronome] = useState(0);
   const [notation, setNotation] = useState(true);
@@ -69,8 +67,8 @@ export default function ScalesPage() {
   const events = useMemo(() => timeline(bars), [bars]);
   const active = events.findLastIndex((e) => e.start <= pos);
   const rootLabel = pretty(root.label);
-  // The tempo and the speed menu together set how fast the transport plays the scale.
-  const rate = (tempo: number, speed: number) => (tempo / BPM) * speed;
+  // How fast the transport plays the scale, at a tempo.
+  const rate = (tempo: number) => tempo / BPM;
 
   // A scale counts in four beats first, as a song does.
   const play = (from: number) => start(from);
@@ -125,9 +123,9 @@ export default function ScalesPage() {
                 valueText={(v) => `${v} bpm`}
                 onValueChange={(v) => {
                   setBpm(v);
-                  transport.setSpeed(rate(v, times));
+                  transport.setSpeed(rate(v));
                 }}
-                onValueCommitted={(v) => transport.changeSpeed(rate(v, times))}
+                onValueCommitted={(v) => transport.changeSpeed(rate(v))}
               />
             </div>
           </div>
@@ -268,11 +266,11 @@ export default function ScalesPage() {
                 label="Guitar"
                 value={level}
                 onChange={setLevel}
-                caption="Volume"
+                caption="Guitar"
                 {...controls.control("volume")}
               />
               <VolumeControl
-                label="click"
+                label="Click"
                 icon={MetronomeIcon}
                 value={metronome}
                 onChange={setMetronome}
@@ -301,17 +299,6 @@ export default function ScalesPage() {
                   <RepeatIcon />
                 </Button>
               </Tip>
-              <SpeedMenu
-                speed={times}
-                onSlide={(x) => {
-                  setTimes(x);
-                  transport.setSpeed(rate(bpm, x));
-                }}
-                onChange={(x) => {
-                  setTimes(x);
-                  transport.changeSpeed(rate(bpm, x));
-                }}
-              />
               <Tip label={notation ? "Hide notation" : "Show notation"}>
                 <Button
                   variant="ghost"

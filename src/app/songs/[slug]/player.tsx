@@ -185,11 +185,11 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
                   label={song.parts[part].name}
                   value={volumes[part]}
                   onChange={(v) => changeVolume(part, v)}
-                  caption="Volume"
+                  caption="Guitar"
                   {...controls.control("volume")}
                 />
                 <VolumeControl
-                  label="click"
+                  label="Click"
                   icon={MetronomeIcon}
                   value={metronome}
                   onChange={setMetronome}
