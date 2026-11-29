@@ -11,9 +11,20 @@ beforeEach(() => {
 const fret = (string: string, f: number) =>
   screen.getByRole("button", { name: `${string} string, ${f === 0 ? "open" : `fret ${f}`}` });
 const chordName = () => screen.queryByRole("heading", { level: 2 })?.textContent;
+// Dm7 at the fifth fret: A5 D7 G5 B6 e5.
+const placeDm7 = () =>
+  [fret("A", 5), fret("D", 7), fret("G", 5), fret("B", 6), fret("e", 5)].forEach((b) => fireEvent.click(b));
 
-test("starts on Dm7 and lists its other names", () => {
+test("starts empty and asks for notes", () => {
   render(<FinderPage />);
+  expect(chordName()).toBeUndefined();
+  expect(screen.getByText("Place at least two notes to name a chord.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: /Play/ }).hasAttribute("disabled")).toBe(true);
+});
+
+test("placed notes name the chord and list its other names", () => {
+  render(<FinderPage />);
+  placeDm7();
   expect(chordName()).toBe("Dm7");
   expect(screen.getByText(/Also called/).textContent).toBe("Also called F6/D");
   expect(fret("A", 5).getAttribute("aria-pressed")).toBe("true");
@@ -21,6 +32,7 @@ test("starts on Dm7 and lists its other names", () => {
 
 test("clicking a fret moves the string's note, clicking it again mutes the string", () => {
   render(<FinderPage />);
+  placeDm7();
   fireEvent.click(fret("A", 3));
   expect(fret("A", 3).getAttribute("aria-pressed")).toBe("true");
   expect(fret("A", 5).getAttribute("aria-pressed")).toBe("false");
@@ -39,6 +51,7 @@ test("Enter and Space toggle a fret from the keyboard", () => {
 
 test("Play strums the placed notes low to high; Clear empties the board", () => {
   render(<FinderPage />);
+  placeDm7();
   fireEvent.click(screen.getByRole("button", { name: /Play/ }));
   expect(audio.strum.mock.calls).toEqual([[[50, 57, 60, 65, 69]]]);
 
@@ -50,7 +63,6 @@ test("Play strums the placed notes low to high; Clear empties the board", () => 
 
 test("notes that make no chord say so", () => {
   render(<FinderPage />);
-  fireEvent.click(screen.getByRole("button", { name: "Clear" }));
   fireEvent.click(fret("E", 0));
   fireEvent.click(fret("A", 1));
   expect(screen.getByText("These notes don't make a named chord.")).toBeTruthy();

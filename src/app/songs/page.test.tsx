@@ -55,3 +55,13 @@ test("writes the filters to the URL, so a refresh keeps them", async () => {
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
   await waitFor(() => expect(window.location.search).toBe(""));
 });
+
+test("the X empties the search, and Clear filters resets search, tempo and sort", () => {
+  route.search = "?q=zzz&bpm=80-130&sort=fast";
+  render(<SongsPage />);
+  fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+  expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("");
+  fireEvent.click(screen.getByRole("button", { name: /Clear filters/ }));
+  expect(titles()).toEqual(byTitle);
+  expect(screen.queryByRole("button", { name: /Clear filters/ })).toBeNull();
+});

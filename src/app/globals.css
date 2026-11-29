@@ -158,6 +158,97 @@
   h1 {
     text-wrap: balance;
   }
+  /* data-opt: content that only some designs show. data-only: an element of one design. */
+  [data-opt],
+  [data-only] {
+    display: none;
+  }
+}
+
+/* TEMPORARY: the design switch (src/components/design-switch.tsx). It has its own colours, outside every design. */
+.design-switch {
+  position: fixed;
+  top: 50%;
+  right: 0;
+  z-index: 100;
+  translate: 0 -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font:
+    600 11px / 1 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+}
+html[data-shot] nextjs-portal,
+html[data-shot] .design-switch {
+  display: none;
+}
+.design-switch button {
+  display: flex;
+  align-items: center;
+  height: 26px;
+  border-radius: 6px 0 0 6px;
+  background: #111;
+  color: #fff;
+  opacity: 0.55;
+  box-shadow: 0 0 0 1px #fff3;
+}
+.design-switch b {
+  width: 24px;
+  text-align: center;
+}
+.design-switch span {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: max-width 150ms var(--ease);
+}
+.design-switch:hover span,
+.design-switch:focus-within span {
+  max-width: 90px;
+  padding-right: 8px;
+}
+.design-switch:hover button,
+.design-switch button:focus-visible {
+  opacity: 1;
+}
+html[data-design="paper"] .design-switch [data-pick="paper"],
+html[data-design="wild"] .design-switch [data-pick="wild"],
+html[data-design="book"] .design-switch [data-pick="book"] {
+  background: #fff;
+  color: #000;
+  opacity: 1;
+  box-shadow: 0 0 0 1px #0006;
+}
+.design-switch small {
+  padding: 3px 4px 0 0;
+  color: #888;
+  font-weight: 500;
+}
+
+/* The label under a transport button. A touch screen shows no tooltip, so the label is always in view.
+   It hangs below the button, so the round button keeps its size. */
+.icon-button[data-caption] {
+  position: relative;
+  overflow: visible;
+}
+.icon-button[data-caption]::after {
+  content: attr(data-caption);
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% 1px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  pointer-events: none;
 }
 
 @keyframes rise {

@@ -1,0 +1,2255 @@
+/* The "wild" design: a screen-printed gig poster. Every rule in this file starts with html[data-design="wild"].
+   Three inks on cream stock. Key ink for type, rules and hard shadows. Hot pink for the action and the second
+   plate. Yellow for control panels, the highlighter and "on". Shapes are square or round, with nothing between.
+   The music is printed on an insert of its own paper, framed, so the notation fonts sit inside the poster.
+
+   Two marks of state, and no more:
+   - Place (the open page in the nav): a paper sticker, a little rotated.
+   - Chosen value (a segment, a version, a song in the list, a pressed toggle): a plate in the contrast ink of
+     its surface, with a pink plate out of register at its lower right, inside its own box. */
+
+/* The two faces have no sharp, flat or natural. These faces supply them: Noto Sans Symbols (SIL Open Font
+   License), each glyph fitted to the cap height and the width of the face it sits next to. */
+@font-face {
+  font-family: "wild-accidentals-display";
+  src: url("./accidentals-display.woff2") format("woff2");
+  unicode-range: U+266D-266F;
+  font-display: swap;
+}
+@font-face {
+  font-family: "wild-accidentals";
+  src: url("./accidentals.woff2") format("woff2");
+  unicode-range: U+266D-266F;
+  font-display: swap;
+}
+
+/* ---------- 1. Tokens ---------- */
+/* Palette. Light: cream stock, key ink, one hot pink, one yellow. Text pairs are 4.5:1 or more:
+   key on stock 16.5, pink-text on stock 6.0 and on yellow 5.1, key on pink 6.4, key on yellow 14. */
+html[data-design="wild"] {
+  --w-stock: #f7f1e3;
+  --w-paper: #fffcf3;
+  --w-key: #141311;
+  --w-pink: #ff5aa5;
+  --w-pink-text: #b5005e;
+  --w-yellow: #ffe03d;
+  --w-black: #141311;
+  --w-quiet: #4a443a;
+
+  /* Surfaces. A bar is the chrome (nav, transport). A panel holds controls (sidebars, pickers, the line-up). */
+  --w-bar: var(--w-key);
+  --w-bar-ink: var(--w-stock);
+  --w-bar-quiet: #bdb6a6;
+  --w-bar-line: #8a8476;
+  --w-panel: var(--w-yellow);
+  --w-panel-ink: var(--w-black);
+  --w-panel-quiet: #4f4a2c;
+  --w-panel-hi: #fff6c4;
+  --w-panel-hi-ink: var(--w-black);
+  --w-panel-field: #fff9d6;
+  --w-panel-ring: var(--w-pink-text);
+  --w-panel-pink-text: var(--w-pink-text);
+  --w-field: var(--w-stock);
+  /* The score's playhead: a highlighter stroke. */
+  --w-playhead: color-mix(in srgb, var(--w-yellow) 75%, transparent);
+
+  /* States. hi = hover fill. sel = the chosen plate. reg = how far the pink plate is out of register. */
+  --w-hi: var(--w-yellow);
+  --w-hi-ink: var(--w-black);
+  --w-sel: var(--w-black);
+  --w-sel-ink: var(--w-yellow);
+  --w-place: var(--w-paper);
+  --w-plate: var(--w-pink);
+  --w-plate-ink: var(--w-black);
+  --w-reg: 5px;
+
+
+  /* Type. Display: League Gothic, one weight, 20px or more. Text: Libre Franklin. */
+  --w-display:
+    "wild-accidentals-display", var(--font-wild-display), "Arial Narrow", Impact, "Segoe UI Symbol", sans-serif;
+  --w-text: "wild-accidentals", var(--font-wild-text), "Franklin Gothic Medium", Arial, "Segoe UI Symbol", sans-serif;
+  --w-t-1: 12px;
+  --w-t-2: 14px;
+  --w-t-3: 16px;
+  --w-t-4: 22px;
+  --w-t-5: 30px;
+  --w-t-6: 44px;
+  --w-t-7: 64px;
+  --w-t-song: clamp(40px, 4vw, 58px);
+  --w-t-8: clamp(52px, 6.4vw, 92px);
+  --w-t-9: clamp(120px, 13vw, 200px);
+  --w-track: 0.03em;
+
+  /* Space, on a 4px grid. The gutter is the one left edge of every page. */
+  --w-s-1: 4px;
+  --w-s-2: 8px;
+  --w-s-3: 12px;
+  --w-s-4: 16px;
+  --w-s-5: 24px;
+  --w-s-6: 32px;
+  --w-s-7: 48px;
+  --w-gutter: var(--w-s-7);
+  --w-side: 16rem;
+
+  /* Line and offset. line = key line of a control, frame = key line of a box and the focus ring, rule = divider. */
+  --w-line: 2px;
+  --w-frame: 3px;
+  --w-rule: 4px;
+  --w-off: 3px;
+  --w-off-lg: 6px;
+
+  /* Size */
+  --w-hit: 40px;
+  --w-ctl: 36px;
+  --w-ctl-field: 44px;
+  --w-ctl-lg: 48px;
+  --w-icon: 22px;
+  --w-tool: 44px;
+  --w-thumb: 16px;
+  --w-play: 60px;
+  --w-sticker: 56px;
+  --w-bar-h: 56px;
+  --w-edge: 20px;
+  --w-chord: 168px;
+  --w-board: 1103px;
+
+  /* Motion */
+  --w-press: 80ms;
+  --w-move: 160ms;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /* The shadcn tokens */
+  --background: var(--w-stock);
+  --foreground: var(--w-key);
+  --card: var(--w-stock);
+  --card-foreground: var(--w-key);
+  --popover: var(--w-stock);
+  --popover-foreground: var(--w-key);
+  --primary: var(--w-pink);
+  --primary-foreground: var(--w-black);
+  --secondary: var(--w-yellow);
+  --secondary-foreground: var(--w-black);
+  --muted: #e9e2d0;
+  --muted-foreground: var(--w-quiet);
+  --accent: var(--w-yellow);
+  --accent-foreground: var(--w-black);
+  --border: var(--w-key);
+  --input: var(--w-key);
+  --ring: var(--w-pink-text);
+  --radius: 0px;
+  --string: #6f695c;
+  /* Four inks for the four fingers, the same in both modes, from the palette plus a teal. They differ in
+     lightness too, so they stay apart for colour-blind eyes. Numerals: cream on black 18.6, black on pink 6.4,
+     white on teal 6.4, black on yellow 14.1. */
+  --finger-1: #141311;
+  --finger-2: #ff5aa5;
+  --finger-3: #006b63;
+  --finger-4: #ffe03d;
+  --font-sans: var(--w-text);
+
+  font-family: var(--w-text);
+  scrollbar-color: color-mix(in srgb, var(--w-key) 50%, transparent) transparent;
+  caret-color: var(--w-pink-text);
+}
+
+/* Black stock, as a black page with a pink accent. The bars and the panels are one dark plate, quieter than
+   the content, so in a dim room the music is the brightest thing. The pink and the yellow print darker here,
+   so a large disc of either does not glare. Yellow is left for the chosen value and "on".
+   Key on stock 16.6, pink-text on paper 8.2, key on pink 5.4, black on yellow 9.8. */
+html[data-design="wild"].dark {
+  --w-stock: #111010;
+  --w-paper: #1a1917;
+  --w-key: #f6efdf;
+  --w-pink: #e0559a;
+  --w-pink-text: #ff8cc2;
+  --w-yellow: #d9b83a;
+  --w-black: #111010;
+  --w-quiet: #c4c0b4;
+
+  --w-bar: #23211e;
+  --w-bar-ink: #f6efdf;
+  --w-bar-quiet: #b7b2a6;
+  --w-bar-line: #8a8579;
+  --w-panel: #23211e;
+  --w-panel-ink: #f6efdf;
+  --w-panel-quiet: #b7b2a6;
+  --w-panel-hi: #38352f;
+  --w-panel-hi-ink: #f6efdf;
+  --w-panel-field: #1a1917;
+  --w-panel-ring: var(--w-yellow);
+  --w-panel-pink-text: var(--w-pink-text);
+  --w-playhead: color-mix(in srgb, var(--w-yellow) 25%, transparent);
+  --w-place: #f6efdf;
+  --w-sel: var(--w-yellow);
+  --w-sel-ink: var(--w-black);
+  /* A hover is a quiet raised tone here. Yellow is kept for what is chosen. */
+  --w-hi: var(--w-panel-hi);
+  --w-hi-ink: var(--w-panel-hi-ink);
+
+  --muted: #2a2825;
+  --ring: var(--w-yellow);
+  --string: #8f8a7e;
+}
+
+/* A bar and a panel set the tokens again, so each component follows the surface below it. */
+html[data-design="wild"] :is([data-slot="nav"], [data-slot="transport"]) {
+  --background: var(--w-bar);
+  --foreground: var(--w-bar-ink);
+  --muted-foreground: var(--w-bar-quiet);
+  --border: var(--w-bar-ink);
+  --ring: var(--w-yellow);
+  --w-field: transparent;
+  scrollbar-color: var(--w-bar-line) transparent;
+  color: var(--w-bar-ink);
+}
+html[data-design="wild"]
+  :is([data-slot="sidebar"], [data-slot="drawer"], [data-slot="pickers"], [data-slot="home-links"]) {
+  --background: var(--w-panel);
+  --foreground: var(--w-panel-ink);
+  --muted-foreground: var(--w-panel-quiet);
+  --border: var(--w-panel-ink);
+  --ring: var(--w-panel-ring);
+  --w-hi: var(--w-panel-hi);
+  --w-hi-ink: var(--w-panel-hi-ink);
+  --w-field: var(--w-panel-field);
+  --w-pink-text: var(--w-panel-pink-text);
+  scrollbar-color: color-mix(in srgb, var(--w-black) 45%, transparent) transparent;
+  background: var(--w-panel);
+  color: var(--w-panel-ink);
+}
+
+/* ---------- 2. Base ---------- */
+html[data-design="wild"] {
+  & body {
+    background: var(--w-stock);
+    color: var(--w-key);
+    font-family: var(--w-text);
+    font-weight: 500;
+  }
+  & * {
+    scrollbar-width: thin;
+  }
+  & ::selection {
+    background: var(--w-yellow);
+    color: var(--w-black);
+  }
+
+  /* One focus ring everywhere: a solid outline in the second ink. */
+  & :focus-visible {
+    --tw-ring-shadow: 0 0 #0000;
+    outline: var(--w-frame) solid var(--ring);
+    outline-offset: 2px;
+  }
+  & [data-slot="slider-thumb"]:has(:focus-visible) {
+    outline: var(--w-frame) solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* Poster lettering: display face, capitals. Chord and note names keep their case. */
+  &
+    :is(
+      [data-slot="page-title"],
+      [data-slot="home-title"],
+      [data-slot="nav-link"],
+      [data-slot="nav-wordmark"],
+      [data-slot="label"],
+      [data-slot="field"],
+      [data-slot="count"],
+      [data-slot="home-link-label"],
+      [data-slot="song-title"],
+      [data-slot="song-nav-link"] > :first-child,
+      [data-slot="song-bar-back"],
+      [data-slot="drawer-head"] h2,
+      [data-slot="versions"] a
+    ) {
+    font-family: var(--w-display);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: var(--w-track);
+  }
+
+  /* ---------- 3. The sticker: a fill in its key line, on a hard shadow in the key line's ink ---------- */
+  /* The fill, the line and the label move as one. The shadow stays put: hover lifts the sticker off it,
+     a press puts it down on it. lift = how far the sticker is off its rest place. */
+  &
+    :is(
+      button[class*="group/button"][class*="bg-primary"],
+      button[class*="group/button"][class~="bg-secondary"]
+    ) {
+    --w-lift: 0px;
+    border: var(--w-line) solid var(--foreground);
+    border-radius: 0;
+    background: var(--w-plate);
+    box-shadow: calc(var(--w-off) + var(--w-lift)) calc(var(--w-off) + var(--w-lift)) 0 var(--foreground);
+    color: var(--w-plate-ink);
+    scale: 1;
+    translate: calc(var(--w-lift) * -1) calc(var(--w-lift) * -1);
+    transition:
+      translate var(--w-press) var(--ease),
+      box-shadow var(--w-press) var(--ease);
+  }
+  & button[class*="group/button"][class~="bg-secondary"] {
+    --w-plate: var(--w-yellow);
+  }
+  & button[class*="group/button"]:is([class*="bg-primary"], [class~="bg-secondary"]):hover:not(:disabled) {
+    --w-lift: 2px;
+  }
+  & button[class*="group/button"]:is([class*="bg-primary"], [class~="bg-secondary"]):active:not(:disabled) {
+    --w-lift: calc(var(--w-off) * -1);
+  }
+
+  /* ---------- 4. Buttons ---------- */
+  & button[class*="group/button"] {
+    min-height: var(--w-ctl);
+    border-radius: 0;
+    padding-inline: var(--w-s-3);
+    font-family: var(--w-display);
+    font-size: var(--w-t-4);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: var(--w-track);
+    text-transform: uppercase;
+    transition-duration: var(--w-press);
+  }
+  & button[class*="group/button"][class*="h-9"] {
+    min-height: var(--w-ctl-lg);
+    padding-inline: var(--w-s-5);
+    font-size: var(--w-t-5);
+    gap: var(--w-s-2);
+  }
+  & button[class*="group/button"][class*="h-9"] svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 2.5;
+  }
+  /* Outline: a key line on the field colour. */
+  & button[class*="group/button"][class~="border-border"] {
+    border: var(--w-line) solid var(--foreground);
+    background: var(--w-field);
+    color: var(--foreground);
+  }
+  & button[class*="group/button"][class~="border-border"]:is(:hover, [aria-expanded="true"]) {
+    background: var(--w-hi);
+    color: var(--w-hi-ink);
+  }
+  /* Ghost: lettering with a thick underline. */
+  &
+    button[class*="group/button"][class*="dark:hover:bg-muted/50"]:not(
+      .icon-button,
+      [class~="size-9"],
+      [class~="size-8"],
+      [data-slot="parts-button"]
+    ) {
+    background: transparent;
+    color: var(--foreground);
+    text-decoration: underline;
+    text-decoration-thickness: var(--w-line);
+    text-underline-offset: 4px;
+  }
+  &
+    button[class*="group/button"][class*="dark:hover:bg-muted/50"]:not(
+      .icon-button,
+      [class~="size-9"],
+      [class~="size-8"],
+      [data-slot="parts-button"]
+    ):hover {
+    background: var(--w-hi);
+    color: var(--w-hi-ink);
+  }
+  /* Play and the round tools fade instead, as one piece (finder actions). */
+  & button[class*="group/button"]:disabled:not([data-slot="play-button"], .icon-button) {
+    border-style: dashed;
+    box-shadow: none;
+    background: transparent;
+    color: var(--muted-foreground);
+    opacity: 1;
+  }
+  /* Icon buttons: a round key line, a yellow disc when on. */
+  &
+    button[class*="group/button"]:is(
+      [class~="size-6"],
+      [class~="size-7"],
+      [class~="size-8"],
+      [class~="size-9"],
+      [class~="size-10"]
+    ) {
+    width: var(--w-hit);
+    height: var(--w-hit);
+    min-height: var(--w-hit);
+    padding: 0;
+    border-radius: 50%;
+    border: var(--w-line) solid transparent;
+    background: transparent;
+    color: var(--foreground);
+    text-decoration: none;
+    scale: 1;
+    transition:
+      background-color var(--w-press) var(--ease),
+      border-color var(--w-press) var(--ease),
+      scale var(--w-press) var(--ease);
+  }
+  &
+    button[class*="group/button"]:is(
+      [class~="size-6"],
+      [class~="size-7"],
+      [class~="size-8"],
+      [class~="size-9"],
+      [class~="size-10"]
+    ):hover {
+    border-color: var(--foreground);
+    background: var(--w-hi);
+    color: var(--w-hi-ink);
+  }
+  &
+    button[class*="group/button"]:is(
+      [class~="size-6"],
+      [class~="size-7"],
+      [class~="size-8"],
+      [class~="size-9"],
+      [class~="size-10"]
+    ):active:not(:disabled) {
+    scale: 0.92;
+  }
+  &
+    button[class*="group/button"]:is(
+      [class~="size-6"],
+      [class~="size-7"],
+      [class~="size-8"],
+      [class~="size-9"],
+      [class~="size-10"]
+    )
+    svg {
+    stroke-width: 2.25;
+  }
+  & button[class*="group/button"][class~="bg-secondary"][class~="size-8"] {
+    border-color: var(--foreground);
+    background: var(--w-yellow);
+    box-shadow: none;
+    color: var(--w-black);
+    translate: none;
+  }
+  & button[class*="group/button"][class~="bg-secondary"][class~="size-8"]:hover {
+    background: var(--w-key);
+    color: var(--w-stock);
+  }
+  /* A value button (the tempo filter) reads as a field, like the select next to it. */
+  & [data-slot="toolbar"] button[class*="group/button"],
+  & [data-slot="select-trigger"] {
+    height: var(--w-hit);
+    min-height: var(--w-hit);
+    border: var(--w-line) solid var(--foreground);
+    border-radius: 0;
+    padding-inline: var(--w-s-3);
+    background: var(--w-field);
+    color: var(--foreground);
+    font-family: var(--w-text);
+    font-size: var(--w-t-2);
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+    transition: background-color var(--w-press) var(--ease);
+  }
+  & [data-slot="toolbar"] button[class*="group/button"] svg,
+  & [data-slot="select-trigger"] svg {
+    color: inherit;
+    stroke-width: 2.5;
+  }
+  & [data-slot="toolbar"] button[class*="group/button"]:is(:hover, [aria-expanded="true"]),
+  & [data-slot="select-trigger"]:is(:hover, [aria-expanded="true"], [data-popup-open]) {
+    background: var(--w-hi);
+    color: var(--w-hi-ink);
+  }
+  /* The filter buttons wrap inside a narrow column. Clear filters is a plain underlined action, not a field. */
+  & [data-slot="toolbar"] > div > div:last-child > div {
+    flex-wrap: wrap;
+  }
+  & [data-slot="toolbar"] button[data-slot="clear-filters"] {
+    border-color: transparent;
+    padding-inline: var(--w-s-1);
+    background: transparent;
+    text-decoration: underline;
+    text-decoration-thickness: var(--w-line);
+    text-underline-offset: 4px;
+  }
+  & [data-slot="toolbar"] button[data-slot="clear-filters"]:hover {
+    background: var(--w-hi);
+    color: var(--w-hi-ink);
+  }
+  & [data-slot="toolbar"] button[data-active]:is(:hover, [aria-expanded="true"]) {
+    background: var(--w-sel);
+    color: var(--w-sel-ink);
+  }
+
+  /* ---------- 5. Menus, popovers, tooltips ---------- */
+  & :is([data-slot="popover-content"], [data-slot="select-content"]) {
+    border: var(--w-frame) solid var(--w-key);
+    border-radius: 0;
+    background: var(--w-paper);
+    color: var(--w-key);
+    box-shadow: var(--w-off-lg) var(--w-off-lg) 0 var(--w-pink);
+  }
+  & [data-slot="select-item"] {
+    min-height: var(--w-hit);
+    border-radius: 0;
+    padding: var(--w-s-2) 36px var(--w-s-2) var(--w-s-3);
+    font-size: var(--w-t-2);
+    font-weight: 600;
+  }
+  & [data-slot="select-item"]:is(:hover, [data-highlighted]) {
+    background: var(--w-hi);
+    color: var(--w-hi-ink);
+  }
+  & [data-slot="select-item"][data-selected] {
+    font-weight: 800;
+  }
+  & [data-slot="select-item"] svg {
+    stroke-width: 3;
+  }
+  & [data-slot="tooltip-content"] {
+    border-radius: 0;
+    padding: 6px 10px;
+    background: var(--w-key);
+    color: var(--w-stock);
+    font-size: var(--w-t-1);
+    font-weight: 700;
+  }
+  & [data-slot="tooltip-content"] > :last-child:not(:only-child) {
+    border-radius: 0;
+    background: var(--w-key);
+    fill: var(--w-key);
+  }
+  /* Inside a popover: a title in poster lettering, a value as a big numeral. */
+  & [data-slot="popover-content"] > p:first-child,
+  & [data-slot="popover-content"] > div:first-child > p:first-child {
+    font-family: var(--w-display);
+    font-size: var(--w-t-4);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: var(--w-track);
+    text-transform: uppercase;
+  }
+  & [data-slot="popover-content"] > p.text-2xl {
+    font-family: var(--w-display);
+    font-size: var(--w-t-7);
+    font-weight: 400;
+    line-height: 0.9;
+  }
+  & [data-slot="popover-content"] p.text-muted-foreground {
+    color: var(--w-key);
+    font-weight: 700;
+  }
+  /* The speed steps and the part rows. */
+  & [data-slot="popover-content"] button.rounded-full.bg-muted {
+    min-height: var(--w-hit);
+    border: var(--w-line) solid var(--w-key);
+    border-radius: 0;
+    background: transparent;
+    font-size: var(--w-t-2);
+    font-weight: 700;
+    justify-content: center;
+  }
+  & [data-slot="popover-content"] button.rounded-full.bg-muted:hover {
+    background: var(--w-hi);
+    color: var(--w-hi-ink);
+  }
+  & [data-slot="popover-content"] button.rounded-full.bg-muted[aria-pressed="true"] {
+    --w-reg: 4px;
+  }
+  & [data-slot="popover-content"] li > button {
+    min-height: var(--w-hit);
+    border-radius: 0;
+    font-size: var(--w-t-2);
+    font-weight: 600;
+  }
+  & [data-slot="popover-content"] li > button:hover {
+    background: var(--w-hi);
+    color: var(--w-hi-ink);
+  }
+  & [data-slot="popover-content"] li > button[aria-pressed="true"] {
+    font-weight: 800;
+  }
+
+  /* ---------- 6. Slider ---------- */
+  & [data-slot="slider"] {
+    color: var(--foreground);
+  }
+  & [data-slot="slider-track"] {
+    height: var(--w-rule);
+    border-radius: 0;
+    background: color-mix(in srgb, currentColor 30%, transparent);
+  }
+  & [data-slot="slider-range"] {
+    background: var(--w-pink);
+  }
+  & [data-slot="slider-thumb"] {
+    width: var(--w-thumb);
+    height: var(--w-thumb);
+    border: 0;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: none;
+    transition: box-shadow var(--w-press) var(--ease);
+  }
+  & [data-slot="slider-thumb"]::after {
+    inset: -12px;
+  }
+  & [data-slot="slider"]:hover [data-slot="slider-thumb"] {
+    box-shadow: 2px 2px 0 var(--w-pink);
+  }
+
+  /* ---------- 7. Segmented control: a ruled grid, the chosen cell a plate ---------- */
+  & [data-slot="segmented"] {
+    gap: 0;
+    padding: 0;
+    border-radius: 0;
+    border-top: var(--w-line) solid var(--foreground);
+    border-left: var(--w-line) solid var(--foreground);
+    background: transparent;
+  }
+  & [data-slot="segment"] {
+    height: var(--w-hit);
+    border-radius: 0;
+    border-right: var(--w-line) solid var(--foreground);
+    border-bottom: var(--w-line) solid var(--foreground);
+    padding-inline: var(--w-s-3);
+    color: var(--foreground);
+    font-size: var(--w-t-2);
+    font-weight: 700;
+    transition: color var(--w-press) var(--ease);
+  }
+  /* The focus ring is drawn over the next cell's rule, not under it. */
+  & [data-slot="segment"]:focus-visible {
+    z-index: 1;
+  }
+  & [data-slot="segment"]:hover:not([data-active]) {
+    background: var(--w-hi);
+    color: var(--w-hi-ink);
+  }
+  & [data-slot="segment"][data-active] {
+    background: transparent;
+    color: var(--w-sel-ink);
+  }
+  & [data-slot="pill"] {
+    transition-duration: var(--w-move);
+  }
+
+  /* ---------- 8. Notes, counts, labels, fields ---------- */
+  /* The notes of a scale or a chord are a printed line of names, not controls. The root is in pink, underlined. */
+  & ol:has(> [data-slot="note-chip"]) {
+    gap: var(--w-s-1) var(--w-s-3);
+  }
+  & [data-slot="note-chip"] {
+    border-radius: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--foreground);
+    font-family: var(--w-display);
+    font-size: var(--w-t-5);
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: var(--w-track);
+  }
+  & [data-slot="note-chip"][data-root] {
+    color: var(--w-pink-text);
+    text-decoration: underline;
+    text-decoration-thickness: var(--w-rule);
+    text-underline-offset: 5px;
+  }
+  & [data-slot="count"] {
+    color: var(--foreground);
+    font-size: var(--w-t-5);
+    line-height: 1;
+  }
+  /* "44 chords" stays on one line. Clear filters goes under it when the two do not fit. */
+  & [data-slot="sidebar"] :has(> [data-slot="count"]) {
+    flex-wrap: wrap;
+    gap: var(--w-s-2) var(--w-s-4);
+  }
+  & [data-slot="count"] {
+    white-space: nowrap;
+  }
+  & :is([data-slot="label"], [data-slot="field"]) {
+    color: var(--foreground);
+    font-size: var(--w-t-4);
+    line-height: 1;
+  }
+  & [data-slot="search"] input {
+    height: var(--w-ctl-field);
+    border: var(--w-line) solid var(--foreground);
+    border-radius: 0;
+    padding-left: 40px;
+    background: var(--w-field);
+    color: var(--foreground);
+    font-size: var(--w-t-2);
+    font-weight: 600;
+  }
+  & [data-slot="search"] input::placeholder {
+    color: var(--muted-foreground);
+    opacity: 1;
+  }
+  & [data-slot="search"] svg {
+    left: var(--w-s-3);
+    width: 18px;
+    height: 18px;
+    color: var(--foreground);
+    stroke-width: 2.5;
+  }
+  & [data-slot="search-clear"] {
+    border-radius: 0;
+    color: var(--foreground);
+  }
+  & [data-slot="search-clear"]:hover {
+    background: var(--w-hi);
+    color: var(--w-hi-ink);
+  }
+  & [data-slot="search-clear"] svg {
+    stroke-width: 2.5;
+  }
+  & [data-slot="highlight"] {
+    border-radius: 0;
+    background: var(--w-yellow);
+    color: var(--w-black);
+  }
+
+  /* ---------- 9. Nav: a bar with a sticker on the open page ---------- */
+  /* The bar ends in halftone dots printed in the bar's ink over the page: the page shows between the dots.
+     So every page starts its content one edge lower, and scrolls up under the dots. */
+  & [data-slot="nav"] {
+    position: relative;
+    z-index: 30;
+    border: 0;
+    background: var(--w-bar);
+    /* Its own layer in a page change, above the page that fades, so the dots stay on. */
+    view-transition-name: wild-nav;
+  }
+  & [data-slot="nav"]::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    height: var(--w-edge);
+    background: var(--w-bar);
+    mask: url("./halftone-edge.svg") repeat-x 0 0 / calc(var(--w-edge) * 0.455) var(--w-edge);
+    pointer-events: none;
+  }
+  & [data-slot="nav"] > nav {
+    height: var(--w-bar-h);
+    gap: var(--w-s-1);
+    padding-inline: 0 var(--w-s-5);
+    overflow-y: hidden;
+  }
+  /* The brand is lettering in the bar, after a mark: the pink sound hole of the poster, with its ring. */
+  & [data-slot="nav-brand"] {
+    display: flex;
+    align-items: center;
+    gap: var(--w-s-3);
+    align-self: stretch;
+    border-radius: 0;
+    margin-right: var(--w-s-3);
+    padding: 0 var(--w-s-2) 0 var(--w-s-5);
+    color: var(--w-bar-ink);
+    outline-offset: -4px;
+  }
+  & [data-slot="nav-brand"] svg {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    margin: 5px;
+    border-radius: 50%;
+    padding: 5px;
+    background: var(--w-pink);
+    box-shadow:
+      0 0 0 3px var(--w-bar),
+      0 0 0 5px var(--w-bar-ink);
+    color: var(--w-black);
+    stroke-width: 2.5;
+    transition: box-shadow var(--w-press) var(--ease);
+  }
+  & [data-slot="nav-brand"]:hover svg {
+    box-shadow:
+      0 0 0 3px var(--w-bar),
+      0 0 0 5px var(--w-pink);
+  }
+  & [data-slot="nav-brand"]:hover [data-slot="nav-wordmark"] {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-decoration-color: var(--w-pink);
+    text-underline-offset: 5px;
+  }
+  & [data-slot="nav-links"] {
+    gap: var(--w-s-2);
+  }
+  & [data-slot="nav-link"] {
+    min-height: var(--w-hit);
+    border-radius: 0;
+    padding: 2px var(--w-s-3) 0;
+    color: var(--w-bar-ink);
+    font-size: 25px;
+    line-height: 1;
+    white-space: nowrap;
+    transition: color var(--w-press) var(--ease);
+  }
+  & [data-slot="nav-link"] svg {
+    display: none;
+  }
+  & [data-slot="nav-link"]:hover:not([data-active]) {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-decoration-color: var(--w-pink);
+    text-underline-offset: 5px;
+  }
+  & [data-slot="nav-link"][data-active] {
+    color: var(--w-black);
+  }
+  /* The sticker. Before the pill is measured, the link carries it, so the open page always reads. */
+  & [data-slot="nav-links"] [data-slot="pill"],
+  & [data-slot="nav-links"]:not(:has([data-slot="pill"])) [data-slot="nav-link"][data-active] {
+    border-radius: 0;
+    background: var(--w-place);
+    box-shadow: none;
+    rotate: -2deg;
+  }
+  & [data-slot="theme-toggle"] {
+    display: grid;
+    place-items: center;
+    width: var(--w-hit);
+    height: var(--w-hit);
+    border: var(--w-line) solid var(--w-bar-line);
+    border-radius: 50%;
+    padding: 0;
+    color: var(--w-bar-ink);
+    transition:
+      background-color var(--w-press) var(--ease),
+      border-color var(--w-press) var(--ease);
+  }
+  & [data-slot="theme-toggle"]:hover {
+    border-color: var(--w-yellow);
+    background: var(--w-yellow);
+    color: var(--w-black);
+  }
+  & [data-slot="theme-toggle"] svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 2.25;
+  }
+
+  /* ---------- 10. Pages: one grid ---------- */
+  /* Every page starts its title at the gutter: x = gutter without a sidebar, x = sidebar + gutter with one.
+     The pink plate is out of register on a title of 64px or more. On a smaller title it reads as a blur. */
+  & [data-slot="page-title"] {
+    font-size: var(--w-t-8);
+    line-height: 0.86;
+    text-shadow: 0.035em 0.035em 0 var(--w-pink);
+  }
+  /* A song title is long, and the score below it comes first. */
+  & [data-slot="page"]:has([data-slot="versions"]) [data-slot="page-title"],
+  & [data-slot="scroller"] [data-slot="page-title"] {
+    font-size: var(--w-t-song);
+    line-height: 0.9;
+    text-shadow: none;
+  }
+  & [data-slot="page-lede"] {
+    max-width: 62ch;
+    margin-top: var(--w-s-3);
+    color: var(--w-quiet);
+    font-size: var(--w-t-3);
+    font-weight: 600;
+  }
+  & [data-slot="page-lede"] a {
+    color: var(--w-key);
+    text-decoration-thickness: var(--w-line);
+  }
+  & [data-slot="page-lede"] a:hover {
+    background: var(--w-hi);
+    color: var(--w-hi-ink);
+  }
+
+  /* Panels: sidebars and pickers. A thick rule divides a panel from the page. */
+  & :is([data-slot="sidebar"], [data-slot="drawer"], [data-slot="pickers"]) {
+    border-color: var(--w-black);
+  }
+  & [data-slot="sidebar"] {
+    border-bottom-width: var(--w-rule);
+    padding: var(--w-s-6) var(--w-s-5) var(--w-s-5);
+  }
+  & [data-slot="sidebar"] > div.border-t {
+    border-top-width: var(--w-line);
+  }
+  & [data-slot="finger-legend"] {
+    gap: var(--w-s-2) var(--w-s-4);
+    color: var(--foreground);
+    font-size: var(--w-t-2);
+    font-weight: 700;
+  }
+  & [data-slot="finger-legend"] li > span {
+    width: 22px;
+    height: 22px;
+    font-size: var(--w-t-1);
+    /* Every finger mark has a key line, so the black and the yellow show on any stock. */
+    box-shadow: 0 0 0 1.5px var(--w-key);
+  }
+  & [data-slot="finger-legend"] li:is(:nth-child(2), :nth-child(4)) > span {
+    color: #141311;
+  }
+  & [data-slot="chord-diagram"] [fill^="var(--finger-"] {
+    stroke: var(--w-key);
+    stroke-width: 1.5;
+  }
+  & [data-slot="chord-diagram"] :is([fill="var(--finger-2)"], [fill="var(--finger-4)"]) + text {
+    fill: #141311;
+  }
+
+  /* ---------- 11. Chords ---------- */
+  & [data-slot="chord-row"] {
+    border-top: var(--w-rule) solid var(--w-key);
+    border-bottom: 0;
+    margin-top: var(--w-s-5);
+    padding-block: 0 var(--w-s-2);
+  }
+  & [data-slot="chord-list"] > [data-slot="chord-row"]:first-child {
+    margin-top: 0;
+  }
+  /* The chord name hangs from the rule as a tag in key ink. */
+  & [data-slot="chord-name"] {
+    display: inline-block;
+    min-width: 88px;
+    padding: var(--w-s-3) var(--w-s-3) var(--w-s-2);
+    background: var(--w-key);
+    color: var(--w-stock);
+    font-family: var(--w-display);
+    font-size: var(--w-t-7);
+    font-weight: 400;
+    line-height: 0.9;
+    letter-spacing: 0.01em;
+  }
+  & :is([data-slot="chord-name"], [data-slot="chord-symbol"]) > span {
+    top: -0.62em;
+    margin-left: 0.05em;
+    font-size: 0.48em;
+    font-weight: 400;
+  }
+  & [data-slot="chord-meta"] {
+    margin-top: var(--w-s-3);
+    color: var(--w-key);
+    font-size: var(--w-t-2);
+    font-weight: 700;
+  }
+  /* The voicings fill the row, four to a row. */
+  & [data-slot="chord-row"] > ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, var(--w-chord));
+    justify-content: space-between;
+    gap: var(--w-s-4) var(--w-s-5);
+  }
+  & [data-slot="chord-card"] {
+    display: block;
+    width: 100%;
+    border-radius: 0;
+    padding: var(--w-s-1);
+    background: linear-gradient(var(--w-hi), var(--w-hi)) var(--w-off) var(--w-off) / 0 0 no-repeat border-box;
+    scale: 1;
+    transition: box-shadow var(--w-press) var(--ease);
+  }
+  & [data-slot="chord-card"]:hover:not(:focus-visible) {
+    outline: var(--w-line) solid var(--w-key);
+    outline-offset: calc(var(--w-line) * -1);
+  }
+  & [data-slot="chord-card"]:hover {
+    background-size: 100% 100%;
+    box-shadow: var(--w-off) var(--w-off) 0 var(--w-pink);
+    color: var(--w-hi-ink);
+  }
+  & [data-slot="chord-card"]:active {
+    --w-off: 0px;
+  }
+  & [data-slot="chord-diagram"] {
+    width: 100%;
+    height: auto;
+  }
+  & [data-slot="chord-diagram"] text {
+    font-family: var(--w-text);
+    font-weight: 700;
+  }
+  /* String names and the fret number: 11px in the drawing, 12px or more on screen. */
+  & [data-slot="chord-diagram"] text.fill-muted-foreground {
+    font-size: 11px;
+    fill: var(--w-key);
+  }
+
+  /* ---------- 12. Chord finder: the fretboard is a black board, so the notes carry the colour ---------- */
+  & [data-slot="fretboard"] {
+    --foreground: var(--w-bar-ink);
+    --muted-foreground: var(--w-bar-ink);
+    --string: var(--w-bar-ink);
+    --muted: #34312b;
+    --ring: var(--w-yellow);
+    border: var(--w-frame) solid var(--w-key);
+    border-radius: 0;
+    margin: var(--w-s-5) 0 0;
+    padding: var(--w-s-4) var(--w-s-4) var(--w-s-2) var(--w-s-2);
+    background: var(--w-bar);
+    color: var(--w-bar-ink);
+    scrollbar-color: var(--w-bar-quiet) transparent;
+  }
+  & [data-slot="fretboard"] svg text {
+    font-family: var(--w-text);
+    font-weight: 700;
+  }
+  /* Frets and strings in full cream ink; the muted-string cross too. */
+  & [data-slot="fretboard"] line[stroke="var(--string)"] {
+    stroke-width: 2;
+  }
+  & [data-slot="fretboard"] path.opacity-50 {
+    opacity: 0.7;
+    stroke: var(--w-bar-ink);
+    stroke-width: 2;
+  }
+  /* More frets at the right: a label in the frame padding under the board, never over the strings. */
+  & [data-slot="fretboard"] {
+    position: relative;
+  }
+  & [data-slot="fretboard-scroller"][data-more] {
+    mask-image: none;
+  }
+  & [data-slot="fretboard"]:has([data-more]) {
+    padding-bottom: var(--w-s-7);
+  }
+  & [data-slot="fretboard"]:has([data-more])::after {
+    content: "More frets \2192";
+    position: absolute;
+    right: var(--w-s-4);
+    bottom: var(--w-s-3);
+    color: var(--w-bar-ink);
+    font: 700 var(--w-t-3) / 1 var(--w-text);
+    pointer-events: none;
+  }
+  & [data-slot="fretboard"] text.fill-muted-foreground {
+    fill: var(--w-bar-ink);
+  }
+  /* A placed note is a yellow sticker. The root is pink with a thicker key line. */
+  & [data-slot="fretboard"] g[class*="origin-center"] circle {
+    fill: var(--w-yellow);
+    stroke: var(--w-black);
+    stroke-width: 2;
+  }
+  & [data-slot="fretboard"] g[class*="origin-center"] circle.fill-foreground {
+    fill: var(--w-pink);
+    stroke-width: 3.5;
+  }
+  & [data-slot="fretboard"] g[class*="origin-center"] text {
+    fill: var(--w-black);
+    font-weight: 800;
+  }
+  & [data-slot="fretboard"] rect[role="button"]:focus-visible {
+    fill: color-mix(in srgb, var(--w-yellow) 45%, transparent);
+    outline: none;
+  }
+  /* The result: the chord name as a poster numeral, its other names and notes beside it, then the actions. */
+  /* Hover: a faint sticker where a click would place the note. */
+  & [data-slot="ghost-note"] circle {
+    fill: var(--w-yellow);
+    stroke: var(--w-black);
+    stroke-width: 2;
+  }
+  & [data-slot="ghost-note"] text {
+    fill: var(--w-black);
+    font-weight: 800;
+  }
+  /* The strings named in poster lettering, the inlays as pearl dots. */
+  & [data-slot="fretboard"] text[data-slot="string-label"] {
+    font-family: var(--w-display);
+    font-size: 24px;
+    font-weight: 400;
+    letter-spacing: var(--w-track);
+    fill: var(--w-bar-ink);
+  }
+  & [data-slot="fretboard"] circle[data-slot="inlay"] {
+    r: 5px;
+    fill: var(--w-bar-ink);
+    opacity: 0.7;
+  }
+  & [data-slot="fretboard"] svg[aria-label="Fretboard"] > line[stroke="currentColor"] {
+    stroke-width: 8;
+  }
+  /* Under the board: Play and Clear, centred, as in the transport. Then the result, the focus of the page. */
+  & [data-slot="finder-actions"] {
+    gap: var(--w-s-6);
+    margin-top: var(--w-s-6);
+  }
+  /* Clear is a tool of the playbar (as Restart) at the size of Play, drawn in the page's ink instead of the bar's. */
+  & [data-slot="finder-actions"] button.icon-button {
+    width: var(--w-play);
+    height: var(--w-play);
+    min-height: var(--w-play);
+    border-color: var(--w-quiet);
+    color: var(--foreground);
+  }
+  & [data-slot="finder-actions"] button.icon-button svg {
+    width: var(--w-icon);
+    height: var(--w-icon);
+    stroke-width: 2.25;
+  }
+  & [data-slot="finder-actions"] button.icon-button:hover:not(:disabled) {
+    border-color: var(--foreground);
+    background: transparent;
+  }
+  /* Disabled: the same buttons, faded. */
+  & [data-slot="finder-actions"] button:disabled {
+    opacity: 0.4;
+  }
+  /* The result sits on the page under the actions: the hint while it is empty, the chord name after. */
+  & [data-slot="finder-result"] {
+    justify-content: center;
+    margin-top: var(--w-s-5);
+  }
+  & [data-slot="chord-symbol"] {
+    font-family: var(--w-display);
+    font-size: var(--w-t-9);
+    font-weight: 400;
+    line-height: 0.82;
+    letter-spacing: 0.01em;
+    text-shadow: 0.035em 0.035em 0 var(--w-pink);
+  }
+  /* No chord yet: a key-line "?" with its pink plate, the size of a chord name, and the hint in poster lettering. */
+  & [data-slot="finder-result"][data-empty] [data-slot="chord-symbol"] {
+    color: transparent;
+    -webkit-text-stroke: var(--w-frame) var(--w-key);
+  }
+  & [data-slot="finder-hint"] {
+    margin-top: var(--w-s-3);
+    color: var(--w-key);
+    font-family: var(--w-display);
+    font-size: var(--w-t-5);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: var(--w-track);
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  & [data-slot="finder-result"] > h2 + p {
+    color: var(--w-quiet);
+    font-size: var(--w-t-3);
+    font-weight: 600;
+  }
+  & [data-slot="finder-result"] p span.font-medium {
+    color: var(--w-key);
+    font-weight: 800;
+  }
+
+  /* Nothing to show: the icon in key line with its pink plate out of register, as the finder's "?". */
+  & [data-slot="empty"] {
+    gap: var(--w-s-4);
+    color: var(--foreground);
+  }
+  & [data-slot="empty-icon"] {
+    width: 88px;
+    height: 88px;
+    color: var(--foreground);
+    stroke-width: 1.75;
+    opacity: 1;
+    filter: drop-shadow(4px 4px 0 var(--w-pink));
+  }
+  & [data-slot="empty"] > p {
+    max-width: 24ch;
+    font-family: var(--w-display);
+    font-size: var(--w-t-5);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: var(--w-track);
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  & [data-slot="drawer"] [data-slot="empty"] > p {
+    font-size: var(--w-t-4);
+  }
+
+  /* ---------- 13. Scales ---------- */
+  & [data-slot="scroller"] > [data-slot="page"] {
+    padding: calc(var(--w-s-5) + var(--w-edge)) var(--w-gutter) var(--w-s-5);
+  }
+  & [data-slot="scroller"] > [data-slot="page"] > div:first-child {
+    align-items: flex-end;
+    gap: var(--w-s-3) var(--w-s-6);
+  }
+  & [data-slot="scroller"] > [data-slot="page"] > div.h-6 {
+    height: var(--w-s-4);
+  }
+  & [data-slot="tempo"] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--w-s-4);
+    /* A long slider: 60 to 300 bpm needs room for fine steps. */
+    width: min(30rem, 100%);
+  }
+  & [data-slot="tempo"] p {
+    text-align: left;
+    white-space: nowrap;
+  }
+  & [data-slot="tempo"] p > span:first-child {
+    font-family: var(--w-display);
+    font-size: var(--w-t-6);
+    font-weight: 400;
+    line-height: 0.8;
+  }
+  & [data-slot="tempo"] p > span:last-child {
+    color: var(--w-key);
+    font-family: var(--w-display);
+    font-size: var(--w-t-4);
+    letter-spacing: var(--w-track);
+  }
+  & [data-slot="tempo"] [data-slot="slider"] {
+    margin: 0;
+  }
+  /* The strip runs down to the transport, with no band of stock between them. */
+  & [data-slot="pickers"] {
+    flex-grow: 1;
+    align-content: center;
+    gap: var(--w-s-2) var(--w-s-6);
+    border-top: var(--w-rule) solid var(--w-black);
+    padding: var(--w-s-5) var(--w-gutter);
+  }
+  & [data-slot="pickers"] > div.relative:not([data-slot]) {
+    gap: var(--w-s-2) var(--w-s-6);
+  }
+  & [data-slot="pickers"] [data-slot="label"] {
+    min-width: 9rem;
+  }
+
+  /* ---------- 14. Score: a printed insert on its own paper ---------- */
+  & [data-slot="score"] {
+    --background: var(--w-paper);
+    --w-insert: var(--w-s-5);
+    border: var(--w-frame) solid var(--w-key);
+    padding: var(--w-s-3) var(--w-insert) var(--w-s-4);
+    background: var(--w-paper);
+    color: var(--w-key);
+  }
+  /* The playhead is placed from the left of the box; the insert's margin moves it to the music. */
+  & [data-slot="playhead"] {
+    margin-left: var(--w-insert);
+    border-radius: 0;
+    background: var(--w-playhead);
+    mix-blend-mode: multiply;
+  }
+  & [data-slot="score"] svg {
+    overflow: visible;
+  }
+  /* Chord names are poster lettering, like the chord tags. Narrower than the face they were measured in. */
+  & [data-slot="score"] text[font-family="sans-serif"] {
+    font-family: var(--w-display);
+    font-size: 21px;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+  }
+  & [data-slot="score"] .vf-active text {
+    fill: var(--w-pink-text);
+  }
+  & [data-slot="score-tempo"] {
+    margin-bottom: 0;
+    font-family: var(--w-text);
+    font-size: var(--w-t-2);
+    font-weight: 700;
+  }
+
+  /* ---------- 15. Songs ---------- */
+  & [data-slot="page"]:has(> [data-slot="toolbar"]) {
+    & > [data-slot="page-title"],
+    & > [data-slot="toolbar"] > div,
+    & > div:last-child {
+      max-width: 62rem;
+      margin-inline: 0;
+      padding-inline: var(--w-gutter);
+    }
+    & > [data-slot="page-title"] {
+      padding-top: calc(var(--w-s-6) + var(--w-edge));
+    }
+  }
+  & [data-slot="toolbar"] {
+    padding: var(--w-s-5) 0 0;
+    background: var(--w-stock);
+  }
+  & [data-slot="toolbar"] > div > div:last-child {
+    margin-top: var(--w-s-3);
+    border-bottom: var(--w-rule) solid var(--w-key);
+    padding-bottom: var(--w-s-4);
+  }
+  & [data-slot="song-list"] > li {
+    border-bottom: var(--w-line) solid var(--w-key);
+  }
+  & [data-slot="song-row"] {
+    margin-inline: 0;
+    border-radius: 0;
+    padding: var(--w-s-3);
+    transition: none;
+  }
+  & [data-slot="song-row"]:hover {
+    background: var(--w-hi);
+    color: var(--w-hi-ink);
+  }
+  & [data-slot="song-row"]:hover :is([data-slot="song-artist"], [data-slot="song-meta"]) {
+    color: var(--w-hi-ink);
+  }
+  & [data-slot="song-row"]:active {
+    background: var(--w-key);
+    color: var(--w-stock);
+  }
+  & [data-slot="song-row"]:active :is([data-slot="song-artist"], [data-slot="song-meta"]) {
+    color: var(--w-stock);
+  }
+  /* A song title is read, not shouted: the display face in the title's own case. */
+  & :is([data-slot="song-title"], [data-slot="song-nav-link"] > :first-child) {
+    text-transform: none;
+    letter-spacing: 0.01em;
+  }
+  & [data-slot="song-title"] {
+    font-size: var(--w-t-5);
+    line-height: 1;
+  }
+  & [data-slot="song-artist"] {
+    color: var(--w-quiet);
+    line-height: 1.35;
+    font-size: var(--w-t-2);
+    font-weight: 600;
+  }
+  & [data-slot="song-meta"] {
+    color: var(--w-quiet);
+    font-size: var(--w-t-2);
+    font-weight: 600;
+  }
+
+  /* The song bar: back to all songs at the left, the search drawer at the right. */
+  & [data-slot="song-bar"] {
+    margin: 0 0 var(--w-s-3);
+  }
+  & [data-slot="song-bar-back"] {
+    min-height: var(--w-hit);
+    gap: var(--w-s-1);
+    border-radius: 0;
+    padding: 2px var(--w-s-2) 0 0;
+    color: var(--w-key);
+    font-size: var(--w-t-4);
+    line-height: 1;
+  }
+  & [data-slot="song-bar-back"]:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-decoration-color: var(--w-pink);
+    text-underline-offset: 5px;
+  }
+  & [data-slot="song-bar-back"] svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 3;
+  }
+  & [data-slot="song-search-button"] svg {
+    width: 18px;
+    height: 18px;
+    stroke-width: 2.5;
+  }
+  /* The drawer: a panel that slides in from the left. */
+  & [data-slot="drawer-backdrop"] {
+    background: color-mix(in srgb, var(--w-black) 45%, transparent);
+  }
+  & [data-slot="drawer"] {
+    border-right: var(--w-rule) solid var(--w-key);
+  }
+  & [data-slot="drawer-head"] {
+    padding: var(--w-s-5) var(--w-s-4) var(--w-s-3) var(--w-s-5);
+  }
+  & [data-slot="drawer-head"] h2 {
+    font-size: var(--w-t-6);
+    line-height: 0.9;
+  }
+  & [data-slot="drawer-head"] + div {
+    padding-inline: var(--w-s-5);
+  }
+  & [data-slot="song-nav"] {
+    padding-inline: var(--w-s-4);
+  }
+  & [data-slot="song-nav-artist"] {
+    margin-top: 2px;
+    color: var(--muted-foreground);
+    font-size: var(--w-t-1);
+    font-weight: 600;
+  }
+  & [data-slot="song-nav-link"][aria-current="page"] [data-slot="song-nav-artist"] {
+    color: inherit;
+  }
+  & [data-slot="song-nav-link"] {
+    border-radius: 0;
+    padding: var(--w-s-2);
+    line-height: 1.05;
+    transition: none;
+  }
+  & [data-slot="song-nav-link"] > :first-child {
+    font-size: var(--w-t-4);
+  }
+  & [data-slot="song-nav-link"]:hover:not([aria-current="page"]) {
+    background: var(--w-hi);
+    color: var(--w-hi-ink);
+  }
+  & [data-slot="song-nav-link"][aria-current="page"] {
+    padding-right: calc(var(--w-s-2) + var(--w-reg));
+  }
+  /* Versions of a song: joined tabs, the open one the chosen plate. */
+  & [data-slot="versions"] {
+    gap: 0;
+    margin-top: var(--w-s-3);
+  }
+  & [data-slot="versions"] a {
+    display: grid;
+    place-items: center;
+    min-height: var(--w-hit);
+    margin-right: calc(var(--w-line) * -1);
+    border: var(--w-line) solid var(--w-key);
+    border-radius: 0;
+    padding: 2px var(--w-s-4) 0;
+    font-size: var(--w-t-4);
+    font-weight: 400;
+    line-height: 1;
+    transition: none;
+  }
+  & [data-slot="versions"] a:hover:not([aria-current="page"]) {
+    background: var(--w-hi);
+    color: var(--w-hi-ink);
+  }
+  & [data-slot="versions"] a[aria-current="page"] {
+    position: relative;
+  }
+  & [data-slot="page"]:has([data-slot="versions"]) > div.h-8 {
+    height: var(--w-s-4);
+  }
+
+  /* ---------- 16. Transport: a bar, with the play button as a round pink sticker ---------- */
+  & [data-slot="transport"] {
+    position: relative;
+    z-index: 5;
+    border: 0;
+    padding-top: var(--w-s-3);
+    background: var(--w-bar);
+  }
+  & [data-slot="transport"]::after {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    right: 0;
+    left: 0;
+    height: var(--w-edge);
+    background: var(--w-bar);
+    mask: url("./halftone-edge.svg") repeat-x 0 0 / calc(var(--w-edge) * 0.455) var(--w-edge);
+    scale: 1 -1;
+    pointer-events: none;
+  }
+  & [data-slot="transport"] :is(.flex.flex-col.gap-3, .grid.gap-3) {
+    gap: var(--w-s-2);
+  }
+  /* The caption under a tool, in the small print. The bar keeps room for it below the row. */
+  & [data-slot="transport"]:not([data-folded]) {
+    padding-bottom: calc(max(var(--w-s-3), env(safe-area-inset-bottom)) + var(--w-s-4));
+  }
+  & [data-slot="transport"] .icon-button[data-caption]::after {
+    translate: -50% 5px;
+    color: var(--w-bar-quiet);
+    font-family: var(--w-text);
+    font-size: var(--w-t-1);
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  & [data-slot="transport"] .icon-button[data-caption]:is([aria-pressed="true"], :hover)::after {
+    color: var(--w-bar-ink);
+  }
+  & [data-slot="seek"] {
+    color: var(--foreground);
+    font-size: var(--w-t-2);
+    font-weight: 700;
+  }
+  /* Tools: a key-line ring and a 22px icon. On is a yellow disc with the pink plate inside it. */
+  & [data-slot="transport"] button.icon-button {
+    width: var(--w-tool);
+    height: var(--w-tool);
+    min-height: var(--w-tool);
+    border-color: var(--w-bar-line);
+    color: var(--w-bar-ink);
+  }
+  & [data-slot="transport"] button.icon-button svg {
+    width: var(--w-icon);
+    height: var(--w-icon);
+    stroke-width: 2.25;
+  }
+  & [data-slot="transport"] button.icon-button:hover {
+    border-color: var(--w-bar-ink);
+    background: transparent;
+    color: var(--w-bar-ink);
+  }
+  & [data-slot="transport"] button.icon-button[aria-pressed="true"] {
+    border-color: var(--w-yellow);
+    background: var(--w-black);
+    box-shadow: inset -4px -4px 0 var(--w-pink);
+    color: var(--w-yellow);
+  }
+  & [data-slot="transport"] button.icon-button[aria-pressed="true"] svg {
+    stroke-width: 2.5;
+  }
+  & [data-slot="transport"] button.icon-button[aria-expanded="true"]:not([data-slot="fold-button"]) {
+    border-color: var(--w-yellow);
+    color: var(--w-yellow);
+  }
+  & button[class*="group/button"][data-slot="play-button"] {
+    padding: 0;
+    width: var(--w-play);
+    height: var(--w-play);
+    /* A round sticker: it lifts and presses as the square ones in section 3 do. */
+    border: var(--w-frame) solid var(--foreground);
+    border-radius: 50%;
+    color: var(--w-black);
+  }
+  & button[class*="group/button"][data-slot="play-button"]:is(:hover, :active) {
+    scale: 1;
+  }
+  /* Play moves as little as the tools beside it: hover lightens the fill, a press sets it down 1px. */
+  & button[class*="group/button"][data-slot="play-button"]:hover:not(:disabled) {
+    --w-lift: 0px;
+    --w-plate: color-mix(in srgb, var(--w-pink) 82%, white);
+  }
+  & button[class*="group/button"][data-slot="play-button"]:active:not(:disabled) {
+    --w-lift: -1px;
+  }
+  & button[class*="group/button"][data-slot="play-button"] svg {
+    width: 26px;
+    height: 26px;
+  }
+  & button[class*="group/button"][data-slot="play-button"] span {
+    font-family: var(--w-display);
+    font-size: var(--w-t-6);
+    font-weight: 400;
+    line-height: 1;
+  }
+  & [data-slot="volume"] {
+    border-radius: 24px;
+    background: transparent;
+  }
+  & button[class*="group/button"][data-slot="parts-button"] {
+    min-height: var(--w-hit);
+    border: var(--w-line) solid var(--w-bar-line);
+    border-radius: 0;
+    padding-inline: var(--w-s-3);
+    background: transparent;
+    color: var(--foreground);
+    scale: 1;
+  }
+  & button[class*="group/button"][data-slot="parts-button"] span {
+    color: inherit;
+  }
+  & button[class*="group/button"][data-slot="parts-button"]:is(:hover, [aria-expanded="true"]) {
+    border-color: var(--w-yellow);
+    background: var(--w-yellow);
+    color: var(--w-black);
+  }
+
+  /* ---------- 17. Home: the poster ---------- */
+  & [data-slot="home"] {
+    position: relative;
+    background: var(--w-stock);
+  }
+  & [data-slot="home-inner"] {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    max-width: none;
+    padding: 0;
+    overflow: hidden;
+  }
+  & [data-slot="home-mark"] {
+    display: none;
+  }
+  /* The title size sets the art: the disc sits right of "THX", above the end of "GUITAR". */
+  & [data-slot="home-inner"] {
+    --w-home-t: clamp(120px, min(15vw, 24vh), 280px);
+    --w-disc: calc(var(--w-home-t) * 1.1);
+    --w-home-col: 56.52%;
+  }
+  /* The sound hole: a pink disc with a key-ink rosette line, at the top right of the title column. */
+  & [data-slot="home-inner"]::before {
+    content: "";
+    position: absolute;
+    top: calc(var(--w-s-5) + var(--w-edge));
+    left: calc(var(--w-home-col) - var(--w-disc) - var(--w-gutter));
+    width: var(--w-disc);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+      url("./halftone-shade.svg") right center / auto 18px repeat-y,
+      var(--w-pink);
+    outline: 5px solid var(--w-key);
+    outline-offset: 12px;
+  }
+  /* Six strings, low E at the top, from after "THX" over the sound hole to the nut (the rule of the line-up). */
+  & [data-slot="home-inner"]::after {
+    content: "";
+    position: absolute;
+    top: calc(var(--w-s-5) + var(--w-edge) + var(--w-disc) / 2 - var(--w-home-t) * 0.22);
+    left: calc(var(--w-gutter) + var(--w-home-t) * 1.12 + var(--w-s-5));
+    width: calc(var(--w-home-col) - var(--w-gutter) - var(--w-home-t) * 1.12 - var(--w-s-5));
+    height: calc(var(--w-home-t) * 0.44);
+    background:
+      linear-gradient(var(--w-key), var(--w-key)) 0 0 / 100% 6px,
+      linear-gradient(var(--w-key), var(--w-key)) 0 20% / 100% 5px,
+      linear-gradient(var(--w-key), var(--w-key)) 0 40% / 100% 4px,
+      linear-gradient(var(--w-key), var(--w-key)) 0 60% / 100% 3px,
+      linear-gradient(var(--w-key), var(--w-key)) 0 80% / 100% 2px,
+      linear-gradient(var(--w-key), var(--w-key)) 0 100% / 100% 1.5px;
+    background-repeat: no-repeat;
+  }
+  & [data-slot="home-title"] {
+    position: relative;
+    z-index: 1;
+    grid-area: 1 / 1;
+    align-self: start;
+    width: min-content;
+    height: auto;
+    margin: 0;
+    padding: calc(var(--w-s-5) + var(--w-edge)) 0 0 var(--w-gutter);
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    font-size: var(--w-home-t);
+    line-height: 0.84;
+    letter-spacing: 0;
+  }
+  /* The tagline is the bottom line of the poster, under a thick rule. */
+  & [data-slot="home-tagline"] {
+    position: relative;
+    z-index: 1;
+    display: block;
+    grid-area: 2 / 1;
+    margin: var(--w-s-5) var(--w-gutter) var(--w-s-7);
+    border-top: var(--w-rule) solid var(--w-key);
+    padding-top: var(--w-s-4);
+    font-size: var(--w-t-5);
+    font-weight: 700;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  /* The line-up: one band for each page. */
+  & [data-slot="home-links"] {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-area: 1 / 2 / 3 / 3;
+    grid-auto-rows: 1fr;
+    margin: 0;
+    border-left: var(--w-rule) solid var(--w-black);
+  }
+  & [data-slot="home-links"] > li {
+    display: grid;
+  }
+  & [data-slot="home-links"] > li + li {
+    border-top: var(--w-rule) solid var(--w-black);
+  }
+  & [data-slot="home-link"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    align-items: center;
+    gap: var(--w-s-2) var(--w-s-5);
+    margin: 0;
+    border-radius: 0;
+    padding: var(--w-s-4) var(--w-gutter) var(--w-s-4) var(--w-s-6);
+    transition: none;
+  }
+  & [data-slot="home-link"] > svg:first-child {
+    display: none;
+  }
+  & [data-slot="home-link-label"] {
+    grid-area: 1 / 1;
+    color: var(--foreground);
+    font-size: clamp(56px, 6.4vw, 96px);
+    line-height: 0.86;
+    letter-spacing: 0.01em;
+  }
+  & [data-slot="home-link-blurb"] {
+    display: block;
+    grid-area: 2 / 1;
+    color: var(--foreground);
+    font-size: var(--w-t-3);
+    font-weight: 600;
+  }
+  & [data-slot="home-link"] > svg:last-child {
+    grid-area: 1 / 2 / 3 / 3;
+    width: var(--w-sticker);
+    height: var(--w-sticker);
+    margin: 0;
+    border: var(--w-line) solid var(--foreground);
+    border-radius: 50%;
+    padding: 14px;
+    background: var(--w-pink);
+    color: var(--w-black);
+    stroke-width: 2.5;
+    translate: none;
+    transition: translate var(--w-press) var(--ease);
+  }
+  & [data-slot="home-link"]:hover {
+    background: var(--w-hi);
+    color: var(--w-hi-ink);
+  }
+  & [data-slot="home-link"]:hover :is([data-slot="home-link-label"], [data-slot="home-link-blurb"]) {
+    color: var(--w-hi-ink);
+  }
+  & [data-slot="home-link"]:hover > svg:last-child {
+    color: var(--w-black);
+    translate: var(--w-s-1) 0;
+  }
+  & [data-slot="home-link"]:active > svg:last-child {
+    translate: none;
+  }
+
+  /* The chosen plate: one treatment for every chosen value. The pink plate sits inside the box.
+     Last in the file, so it wins over each component's own fill. Until the box's sliding pill is measured
+     (its hidden marker is there first), the chosen segment carries the plate itself. */
+  & [data-slot="pill"],
+  & [data-slot="versions"] a[aria-current="page"],
+  & [data-slot="song-nav-link"][aria-current="page"],
+  & [data-slot="toolbar"] button[data-active],
+  & [data-slot="popover-content"] button.rounded-full.bg-muted[aria-pressed="true"],
+  & :has(> span[hidden]):not(:has(> [data-slot="pill"])) [data-slot="segment"][data-active] {
+    border-radius: 0;
+    background: var(--w-sel);
+    box-shadow: inset calc(var(--w-reg) * -1) calc(var(--w-reg) * -1) 0 var(--w-pink);
+    color: var(--w-sel-ink);
+  }
+  & [data-slot="nav-links"] [data-slot="pill"] {
+    background: var(--w-place);
+    box-shadow: none;
+  }
+}
+
+/* The nav's own page-change layer shows its new state at once, so its sticker slides live. */
+html[data-design="wild"]::view-transition-old(wild-nav) {
+  display: none;
+}
+html[data-design="wild"]::view-transition-new(wild-nav) {
+  animation: none;
+}
+
+/* ---------- 18. Black stock ---------- */
+html[data-design="wild"].dark {
+  /* On black stock the highlighter prints light, so the notes stay in light ink. */
+  & [data-slot="playhead"] {
+    mix-blend-mode: screen;
+  }
+}
+
+/* ---------- 19. Wide screens ---------- */
+@media (min-width: 48rem) {
+  html[data-design="wild"] {
+    & [data-slot="nav-wordmark"] {
+      position: static;
+      width: auto;
+      height: auto;
+      margin: 0;
+      padding-top: 2px;
+      overflow: visible;
+      clip-path: none;
+      font-size: 28px;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    /* The links start near the sidebar's edge, on the page's gutter line. */
+    & [data-slot="nav-brand"] {
+      margin-right: var(--w-s-6);
+    }
+    & [data-slot="sidebar"] {
+      border-right-width: var(--w-rule);
+      border-bottom-width: 0;
+    }
+    & [data-slot="sidebar"] {
+      position: sticky;
+      top: 0;
+      align-self: flex-start;
+      width: calc(var(--w-side) - var(--w-s-5));
+      margin: calc(var(--w-s-6) + var(--w-edge)) 0 var(--w-s-6) var(--w-s-5);
+      border: var(--w-frame) solid var(--w-key);
+      padding: var(--w-s-5) var(--w-s-4);
+    }
+    & [data-slot="sidebar"] [data-slot="select-trigger"] {
+      background: transparent;
+    }
+    & [data-slot="pickers"] [data-slot="segment"] {
+      height: var(--w-ctl);
+    }
+    /* Pages with a sidebar: the page box starts after the sidebar, then the gutter. */
+    & [data-slot="split"] > [data-slot="page"] {
+      padding: calc(var(--w-s-6) + var(--w-edge)) var(--w-gutter) 96px;
+    }
+    & [data-slot="split"] [data-slot="page-head"] {
+      margin-bottom: var(--w-s-6);
+    }
+    & [data-slot="page"]:has([data-slot="versions"]) {
+      padding: calc(var(--w-s-4) + var(--w-edge)) var(--w-gutter) var(--w-s-6);
+    }
+    /* Chord finder: the frame spans the grid, edge to edge with the title, and the board sits in its centre. */
+    & [data-slot="page"] > div:has(> [data-slot="fretboard"]) {
+      max-width: none;
+      margin: 0;
+      padding: calc(var(--w-s-6) + var(--w-edge)) var(--w-gutter) var(--w-s-7);
+    }
+    & [data-slot="fretboard"] {
+      justify-content: center;
+      width: auto;
+      margin-left: 0;
+    }
+    & [data-slot="fretboard-scroller"] {
+      flex: 0 1 auto;
+    }
+  }
+}
+@media (min-width: 64rem) {
+  html[data-design="wild"] {
+    --w-chord: 196px;
+    /* The tag column holds the longest chord name. */
+    & [data-slot="chord-row"] {
+      grid-template-columns: 8rem minmax(0, 1fr);
+      gap: var(--w-s-2);
+    }
+    & [data-slot="chord-name"] {
+      min-width: 104px;
+      font-size: 72px;
+    }
+    & [data-slot="chord-meta"] {
+      font-size: var(--w-t-3);
+    }
+    & [data-slot="chord-row"] > ul {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      justify-content: start;
+      gap: var(--w-s-4) var(--w-s-5);
+      padding-top: var(--w-s-4);
+    }
+    /* Scales: each picker row is a full-width ruled strip of equal cells, so the rows line up as a table. */
+    & [data-slot="pickers"] nav {
+      justify-self: stretch;
+    }
+    & [data-slot="pickers"] nav > [data-slot="segmented"] {
+      display: grid;
+      grid-auto-columns: minmax(0, 1fr);
+      grid-auto-flow: column;
+    }
+    & [data-slot="pickers"] [data-slot="segment"] {
+      font-size: 15px;
+    }
+    & [data-slot="pickers"] [data-slot="label"] {
+      font-size: 26px;
+    }
+    /* The song list: the title and the filters are one yellow band, the list runs below at full width. */
+    & [data-slot="page"]:has(> [data-slot="toolbar"]) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      align-content: start;
+      padding: calc(var(--w-s-6) + var(--w-edge)) var(--w-gutter) 0;
+      & > [data-slot="page-title"],
+      & > [data-slot="toolbar"] {
+        --foreground: var(--w-panel-ink);
+        --muted-foreground: var(--w-panel-quiet);
+        --w-hi: var(--w-panel-hi);
+        --w-hi-ink: var(--w-panel-hi-ink);
+        --w-field: var(--w-panel-field);
+        --ring: var(--w-panel-ring);
+        border: var(--w-frame) solid var(--w-key);
+        background: var(--w-panel);
+        color: var(--w-panel-ink);
+      }
+      & > [data-slot="page-title"] {
+        grid-area: 1 / 1;
+        max-width: none;
+        margin: 0;
+        border-right: 0;
+        padding: var(--w-s-5) var(--w-s-6) var(--w-s-4) var(--w-s-5);
+      }
+      & > [data-slot="toolbar"] {
+        position: static;
+        display: flex;
+        grid-area: 1 / 2;
+        align-items: center;
+        border-left: 0;
+        padding: var(--w-s-4) var(--w-s-5);
+      }
+      & > [data-slot="toolbar"] > div {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--w-s-3) var(--w-s-5);
+        max-width: none;
+        margin: 0;
+        padding: 0;
+      }
+      & > [data-slot="toolbar"] [data-slot="search"] {
+        flex: 1 1 18rem;
+      }
+      & > [data-slot="toolbar"] > div > div:last-child {
+        flex: none;
+        gap: var(--w-s-5);
+        margin: 0;
+        border: 0;
+        padding: 0;
+      }
+      & > div:last-child {
+        grid-area: 2 / 1 / 3 / 3;
+        max-width: none;
+        padding: var(--w-s-6) 0 96px;
+      }
+      & [data-slot="song-list"] {
+        border-top: var(--w-rule) solid var(--w-key);
+      }
+      & [data-slot="song-row"] {
+        grid-template-columns: minmax(0, 1fr) 4rem 6.5rem 5rem;
+        padding-block: var(--w-s-4);
+      }
+      & [data-slot="song-title"] {
+        font-size: 34px;
+      }
+    }
+  }
+}
+
+/* ---------- 20. Phones ---------- */
+@media (max-width: 47.99rem) {
+  html[data-design="wild"] {
+    --w-t-8: 52px;
+    --w-t-song: 32px;
+    --w-t-7: 44px;
+    --w-t-9: 96px;
+    --w-gutter: var(--w-s-5);
+    --w-bar-h: 52px;
+    --w-edge: 14px;
+    --w-sticker: 48px;
+    --w-thumb: 20px;
+    --w-tool: 42px;
+    --w-play: 56px;
+    --w-chord: minmax(0, 1fr);
+
+    & [data-slot="nav"] > nav {
+      gap: 0;
+      padding-inline: 0 var(--w-s-2);
+    }
+    & [data-slot="nav-brand"] {
+      margin-right: var(--w-s-1);
+      padding-inline: var(--w-s-4) var(--w-s-1);
+    }
+    & [data-slot="nav-links"] {
+      gap: var(--w-s-1);
+    }
+    & [data-slot="nav-links"] [data-slot="nav-link"] {
+      padding: 2px 6px 0;
+      font-size: 20px;
+    }
+    & [data-slot="nav-links"] [data-slot="pill"] {
+      rotate: -1.5deg;
+    }
+    & button[class*="group/button"] {
+      min-height: var(--w-hit);
+    }
+    & [data-slot="page-title"] {
+      text-shadow: none;
+    }
+    & [data-slot="page-lede"] {
+      margin-top: var(--w-s-2);
+      font-size: 13px;
+    }
+    /* Chords: the lede is a desktop nicety; the filters follow the title at once. */
+    & [data-slot="split"] [data-slot="page-lede"] {
+      display: none;
+    }
+
+    /* Chords: title, compact filters, then the list. Padding goes on the three blocks. */
+    & [data-slot="split"] [data-slot="page-head"] {
+      padding: var(--w-s-5) var(--w-gutter) var(--w-s-4);
+    }
+    & [data-slot="sidebar"] {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: var(--w-s-3) var(--w-s-4);
+      padding: var(--w-s-4) var(--w-gutter);
+    }
+    & [data-slot="sidebar"] > * {
+      margin: 0;
+    }
+    & [data-slot="sidebar"] > div:first-child,
+    & [data-slot="sidebar"] > div.grid,
+    & [data-slot="sidebar"] > div.border-t {
+      grid-column: 1 / -1;
+    }
+    & [data-slot="sidebar"] > div:first-child > [data-slot="label"],
+    & [data-slot="sidebar"] > div.border-t > [data-slot="label"] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & [data-slot="sidebar"] [data-slot="segmented"] {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+    & [data-slot="sidebar"] button[data-slot="segment"]:first-of-type {
+      grid-column: span 2;
+    }
+    & [data-slot="sidebar"] [data-slot="segment"] {
+      grid-column: auto;
+      padding-inline: 0;
+      font-size: 13px;
+      letter-spacing: -0.01em;
+    }
+    & [data-slot="sidebar"] [data-slot="field"] {
+      flex-direction: row;
+      align-items: center;
+      gap: var(--w-s-2);
+      font-size: 20px;
+    }
+    & [data-slot="sidebar"] [data-slot="field"] [data-slot="select-trigger"] {
+      min-width: 0;
+      flex: 1;
+    }
+    & [data-slot="sidebar"] > div.border-t {
+      border: 0;
+      padding: 0;
+    }
+    & [data-slot="sidebar"] [data-slot="count"] {
+      font-size: var(--w-t-4);
+    }
+    & [data-slot="finger-legend"] {
+      gap: var(--w-s-2) var(--w-s-3);
+    }
+    & [data-slot="chord-list"] {
+      padding: var(--w-s-5) var(--w-gutter) 96px;
+    }
+    & [data-slot="chord-row"] {
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: start;
+      gap: var(--w-s-3) var(--w-s-4);
+      margin-top: var(--w-s-5);
+    }
+    & [data-slot="chord-row"] > div {
+      display: contents;
+    }
+    & [data-slot="chord-meta"] {
+      align-self: end;
+      margin: 0 0 var(--w-s-1);
+    }
+    & [data-slot="chord-row"] > ul {
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--w-s-3);
+    }
+    & [data-slot="chord-name"] {
+      min-width: 0;
+    }
+
+    /* Scales: a shorter title, the tempo on one line, so the score starts high. */
+    & [data-slot="scroller"] > [data-slot="page"] {
+      padding-block: calc(var(--w-s-4) + var(--w-edge)) var(--w-s-4);
+    }
+    & [data-slot="scroller"] > [data-slot="page"] > div:first-child {
+      gap: var(--w-s-3);
+    }
+    & [data-slot="scroller"] [data-slot="page-title"] {
+      font-size: 40px;
+    }
+    /* The notes and the tempo share one line. */
+    /* The tempo gets a line of its own under the title, so the slider runs the full width. */
+    & [data-slot="tempo"] {
+      flex: 1 1 100%;
+      width: 100%;
+      gap: var(--w-s-4);
+    }
+    & [data-slot="tempo"] p > span:first-child {
+      font-size: var(--w-t-5);
+    }
+    & [data-slot="scroller"] ol:has(> [data-slot="note-chip"]) {
+      display: none;
+    }
+    & ol:has(> [data-slot="note-chip"]) {
+      gap: var(--w-s-1) var(--w-s-2);
+    }
+    & [data-slot="score"] {
+      --w-insert: var(--w-s-3);
+      padding-top: var(--w-s-3);
+    }
+
+    /* Finder */
+    & [data-slot="page"] > div:has(> [data-slot="fretboard"]) {
+      padding: calc(var(--w-s-5) + var(--w-edge)) var(--w-gutter) var(--w-s-7);
+    }
+    /* Drawn a little larger, so the strings are 40px apart for a finger. The board scrolls to the higher frets. */
+    & [data-slot="fretboard"] {
+      zoom: 1.1;
+      max-width: calc(100% / 1.1);
+      margin: var(--w-s-5) 0 0;
+      padding: var(--w-s-4) 0 var(--w-s-1) var(--w-s-1);
+    }
+    & [data-slot="fretboard"]:has([data-more])::after {
+      font-size: 14px;
+    }
+    & [data-slot="finder-actions"] {
+      margin-top: var(--w-s-5);
+    }
+    & [data-slot="finder-result"] {
+      margin-top: var(--w-s-4);
+    }
+
+    /* Songs */
+    & [data-slot="page"]:has(> [data-slot="toolbar"]) > [data-slot="page-title"] {
+      padding-top: calc(var(--w-s-5) + var(--w-edge));
+    }
+    & [data-slot="toolbar"] {
+      padding-top: var(--w-s-4);
+    }
+    & [data-slot="song-title"] {
+      font-size: 28px;
+    }
+    & [data-slot="song-meta"] > span {
+      order: 0;
+    }
+    & [data-slot="song-meta"] > span:empty {
+      display: none;
+    }
+
+    /* Song: the song bar, the title block, then the music. */
+    & [data-slot="song-bar"] {
+      margin-bottom: var(--w-s-3);
+    }
+    & [data-slot="page"]:has([data-slot="versions"]) {
+      padding: calc(var(--w-s-3) + var(--w-edge)) var(--w-gutter) var(--w-s-6);
+    }
+    & [data-slot="versions"] {
+      margin-top: var(--w-s-3);
+    }
+    & [data-slot="page"]:has([data-slot="versions"]) > div.h-8 {
+      height: var(--w-s-4);
+    }
+
+    /* Transport: three tools at each side of Play. */
+    & [data-slot="transport"] {
+      padding-inline: var(--w-s-3);
+      padding-top: var(--w-s-2);
+    }
+    & [data-slot="transport"] .flex.flex-col.gap-3,
+    & [data-slot="transport"] .grid.gap-3 {
+      gap: var(--w-s-2);
+    }
+    & [data-slot="transport"] .grid > .flex.items-center {
+      gap: var(--w-s-2);
+    }
+    /* Folded: one compact row of Play, the seek bar and the chevron. */
+    & [data-slot="transport"][data-folded] {
+      padding-top: var(--w-s-1);
+      padding-bottom: max(var(--w-s-2), env(safe-area-inset-bottom));
+    }
+    & [data-slot="transport"][data-folded] button[class*="group/button"][data-slot="play-button"] {
+      --w-off: 2px;
+      width: var(--w-tool);
+      height: var(--w-tool);
+      min-height: var(--w-tool);
+      border-width: var(--w-line);
+    }
+    & [data-slot="transport"][data-folded] [data-slot="play-button"] svg {
+      width: 20px;
+      height: 20px;
+    }
+    & [data-slot="fold-button"][aria-expanded="false"] {
+      border-color: var(--w-bar-ink);
+    }
+
+    /* The poster as one column. */
+    & [data-slot="home-inner"] {
+      display: flex;
+      justify-content: flex-start;
+    }
+    & [data-slot="home-inner"] {
+      --w-home-t: 27vw;
+      --w-disc: 96px;
+      --w-home-col: 100%;
+    }
+    & [data-slot="home-inner"]::before {
+      background-size: auto 8px;
+      outline-width: 3px;
+      outline-offset: 8px;
+    }
+    & [data-slot="home-title"] {
+      align-self: flex-start;
+    }
+    & [data-slot="home-tagline"] {
+      margin: var(--w-s-4) var(--w-gutter) var(--w-s-6);
+      border: 0;
+      padding: 0;
+      font-size: 20px;
+    }
+    & [data-slot="home-links"] {
+      flex: 1;
+      border-top: var(--w-rule) solid var(--w-black);
+      border-left: 0;
+    }
+    & [data-slot="home-link"] {
+      padding: var(--w-s-4) var(--w-gutter);
+    }
+    & [data-slot="home-link-label"] {
+      font-size: 52px;
+    }
+    & [data-slot="home-link"] > svg:last-child {
+      width: var(--w-sticker);
+      height: var(--w-sticker);
+      padding: 12px;
+    }
+  }
+}
+
+/* A narrow phone (360px): the nav and the six tools fit with room to spare. */
+@media (max-width: 24rem) {
+  html[data-design="wild"] {
+    --w-tool: 40px;
+    & [data-slot="nav-brand"] {
+      padding-inline: var(--w-s-2) 0;
+    }
+    & [data-slot="nav-links"] [data-slot="nav-link"] {
+      padding-inline: var(--w-s-1);
+    }
+    & [data-slot="transport"] .icon-button[data-caption]::after {
+      font-size: 11px;
+    }
+  }
+}
+
+/* A phone draws its own scroll marks. */
+@media (max-width: 47.99rem) and (pointer: coarse) {
+  html[data-design="wild"],
+  html[data-design="wild"] *:not([data-slot="fretboard-scroller"]) {
+    scrollbar-width: none;
+  }
+}
+
+/* ---------- 21. Reduced motion: the plates stay put ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html[data-design="wild"] *,
+  html[data-design="wild"] *::before,
+  html[data-design="wild"] *::after {
+    transition-duration: 0.01ms;
+  }
+}
+
+/* A wide screen prints the fixed-size board 20% larger, so it spans the grid. Both SVGs scale together. */
+@media (min-width: 87.5rem) {
+  html[data-design="wild"] {
+    --w-board: 1324px;
+    & [data-slot="fretboard"] {
+      zoom: 1.2;
+    }
+  }
+}
+
+/* The sticky songs toolbar paints its background over whatever reaches into it: keep the title's descenders inside the title. */
+html[data-design="wild"] [data-slot="page"] > [data-slot="page-title"]:has(+ [data-slot="toolbar"]) {
+  padding-bottom: 0.2em;
+}

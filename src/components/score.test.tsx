@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { loadSong, SONGS, timeline } from "@/lib/songs";
-import { Score } from "./score";
+import { fitWidths, Score } from "./score";
 
 const textWidth = (text: string | null) => (text ?? "").length * 6;
 const stubbed: [object, string][] = [
@@ -64,7 +64,7 @@ test("draws the part in rows, marks the playing note and seeks to the note click
   await waitFor(() => expect(container.querySelectorAll("[data-row] svg").length).toBeGreaterThan(1), {
     timeout: 10_000,
   });
-  expect(container.textContent).toContain("♩ = 120Soul");
+  expect(container.textContent).toContain("♩︎ = 120Soul");
   expect(container.querySelector(".vf-active")).toBeNull();
 
   const notes = timeline(bars);
@@ -98,3 +98,12 @@ test("a grace note's slur joins the chord note on its own string", async () => {
     expect(Math.abs(from - to)).toBeLessThan(15);
   }
 }, 30_000);
+
+test("fitWidths widens a crowded bar and keeps the others even", () => {
+  expect(fitWidths([100, 300, 100, 100], 800)).toEqual([
+    166.66666666666666, 300, 166.66666666666666, 166.66666666666666,
+  ]);
+  expect(fitWidths([100, 100], 400)).toEqual([200, 200]);
+  // Too little room for all: each bar keeps its part of the need.
+  expect(fitWidths([300, 100], 200)).toEqual([150, 50]);
+});

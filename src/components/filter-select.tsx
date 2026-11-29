@@ -16,7 +16,7 @@ export function FilterSelect({
   onChange: (v: string) => void;
 }) {
   return (
-    <label className="flex flex-col gap-2 text-sm font-medium text-muted-foreground">
+    <label data-slot="field" className="flex flex-col gap-2 text-sm font-medium text-muted-foreground">
       {label}
       <Select items={options} value={value} onValueChange={(v) => v !== null && onChange(v)}>
         <SelectTrigger className="w-full text-foreground">
