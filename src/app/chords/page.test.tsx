@@ -22,7 +22,8 @@ test("filters by root, strums a voicing, and Clear filters brings every chord ba
   fireEvent.click(within(screen.getByRole("group", { name: "Root" })).getByRole("button", { name: "C♯/D♭" }));
   const cSharp = CHORDS.filter((c) => c.key === "C#");
   expect(count()).toBe(`${cSharp.length} chords`);
-  expect(shown()).toEqual(cSharp.map((c) => `Play ${c.name}`));
+  // The page draws the rows in batches of 24; the rest come as the list scrolls.
+  expect(shown()).toEqual(cSharp.slice(0, 24).map((c) => `Play ${c.name}`));
 
   fireEvent.click(screen.getByRole("button", { name: "Play C#m, voicing 2" }));
   const minor = cSharp.find((c) => c.name === "C#m");

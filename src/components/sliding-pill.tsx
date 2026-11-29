@@ -33,6 +33,7 @@ export function SlidingPill({ active, className }: { active: unknown; className?
       {box && (
         <span
           aria-hidden
+          data-slot="pill"
           className={cn(
             "pointer-events-none absolute top-0 left-0 transition-[translate,width,height,opacity] duration-200 ease-out",
             active == null && "opacity-0",

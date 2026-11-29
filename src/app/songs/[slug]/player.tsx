@@ -1,20 +1,34 @@
 "use client";
 
-import { MetronomeIcon, MusicIcon, RotateCcwIcon } from "lucide-react";
+import { MetronomeIcon, MusicIcon, RepeatIcon, RotateCcwIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Score } from "@/components/score";
 import { Button } from "@/components/ui/button";
 import { setVolume } from "@/lib/audio";
+import { cn } from "@/lib/utils";
 import { barStarts, tempoRange, timeline, versionsOf, warp } from "@/lib/songs";
-import { ICON_BUTTON, PartsMenu, PlayButton, SeekBar, SpeedMenu, Tip, VersionSwitch, VolumeControl } from "./controls";
+import {
+  FoldButton,
+  ICON_BUTTON,
+  PartsMenu,
+  PlayButton,
+  SeekBar,
+  SpeedMenu,
+  Tip,
+  VersionSwitch,
+  useOpenControl,
+  VolumeControl,
+} from "./controls";
+import { SongSearch } from "./song-search";
 import { useTransport } from "./use-transport";
 
 export function Player({ slug, version }: { slug: string; version?: string }) {
   const versions = versionsOf(slug);
   const song = version ? versions.find((s) => s.version === version) : versions[0];
   if (!song) throw new Error(`No song "${slug}"`);
-  const transport = useTransport(song);
+  const [loop, setLoop] = useState(false);
+  const transport = useTransport(song, loop);
   const { pos, total, count, state, playing, speed, sixteenth, start, pause } = transport;
   // The shown part lives in the URL (?part=lead-2) so a reload keeps it.
   const slugs = song.parts.map((p) => p.name.toLowerCase().replaceAll(" ", "-"));
@@ -24,6 +38,9 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
   const [volumes, setVolumes] = useState(() => song.parts.map(() => 1));
   const [metronome, setMetronome] = useState(0);
   const [notation, setNotation] = useState(true);
+  const controls = useOpenControl();
+  // On a phone the transport can fold to its seek bar and Play button.
+  const [folded, setFolded] = useState(false);
 
   const { bars, played } = song.parts[part];
   const events = useMemo(() => timeline(played), [played]);
@@ -49,14 +66,16 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <main className="min-h-0 flex-1 overflow-y-auto px-6 pt-8 pb-10 md:px-10">
-        <h1 className="text-3xl font-semibold tracking-tight">{song.title}</h1>
-        <p className="mt-2 text-muted-foreground">
+      <main data-slot="page" className="min-h-0 flex-1 overflow-y-auto px-6 pt-4 pb-10 md:px-10">
+        <SongSearch slug={song.slug} />
+        <h1 data-slot="page-title" className="text-3xl font-semibold tracking-tight">
+          {song.title}
+        </h1>
+        <p data-slot="page-lede" className="mt-2 text-muted-foreground">
           {song.artist}
           {song.source && (
             <>
-              {" "}
-              ·{" "}
+              {" "}·{" "}
               {song.url ? (
                 <a
                   href={song.url}
@@ -71,7 +90,11 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
               )}
             </>
           )}
-          {` · ${tempoRange(song)}${song.capo ? ` · Capo ${song.capo}` : ""} · ${bars.length} bars`}
+          {/* On a phone the numbers start a line of their own, so no line ends with a separator. */}
+          <span data-slot="page-lede-numbers" className="max-sm:block">
+            <span className="max-sm:hidden"> · </span>
+            {`${tempoRange(song).replace(" ", "\u00a0").replace("\u2013", "\u2060\u2013\u2060")}${song.capo ? ` · Capo\u00a0${song.capo}` : ""} · ${bars.length}\u00a0bars`}
+          </span>
         </p>
         <VersionSwitch versions={versions} current={song} />
         <div className="h-8" />
@@ -84,39 +107,75 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
           onSeek={(i) => {
             // A repeated event plays more than once: go to the time it plays nearest to now.
             const times = events.filter((e) => e.event === written[i]?.event).map((e) => e.start);
-            if (times.length) start(times.reduce((a, b) => (Math.abs(b - pos) < Math.abs(a - pos) ? b : a)));
+            // A click moves the playhead there and stops: Play starts from it.
+            if (!times.length) return;
+            pause();
+            transport.setPos(times.reduce((a, b) => (Math.abs(b - pos) < Math.abs(a - pos) ? b : a)));
           }}
         />
       </main>
 
-      <footer className="@container shrink-0 border-t px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <footer
+        data-slot="transport"
+        data-folded={folded || undefined}
+        className="@container shrink-0 border-t px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] max-md:data-folded:pt-3 max-md:data-folded:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      >
         <div className="grid gap-3 @5xl:grid-cols-[1fr_minmax(0,40rem)_1fr] @5xl:items-end">
           {song.parts.length > 1 && (
-            <PartsMenu parts={song.parts} part={part} onPart={setPart} volumes={volumes} onVolume={changeVolume} />
+            <PartsMenu
+              parts={song.parts}
+              part={part}
+              onPart={setPart}
+              volumes={volumes}
+              onVolume={changeVolume}
+              className={folded ? "max-md:hidden" : undefined}
+            />
           )}
           <div className="flex w-full flex-col gap-3 @5xl:col-start-2">
-            <SeekBar
-              pos={pos}
-              total={total}
-              label="Song position"
-              valueText={(v) => `Bar ${barAt(v)} of ${bars.length}`}
-              elapsed={warp(song, pos) * sixteenth}
-              remaining={(warp(song, total) - warp(song, pos)) * sixteenth}
-              playing={playing}
-              pause={pause}
-              setPos={transport.setPos}
-              resume={(v) => start(v)}
-            />
+            <div className="flex items-center gap-2">
+              {folded && (
+                <div className="md:hidden">
+                  <PlayButton
+                    playing={playing}
+                    loading={state === "loading"}
+                    count={count}
+                    tip="Play (after a four-beat count-in)"
+                    onClick={playing ? pause : () => start(pos >= total ? 0 : pos)}
+                  />
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <SeekBar
+                  pos={pos}
+                  total={total}
+                  label="Song position"
+                  valueText={(v) => `Bar ${barAt(v)} of ${bars.length}`}
+                  elapsed={warp(song, pos) * sixteenth}
+                  remaining={(warp(song, total) - warp(song, pos)) * sixteenth}
+                  playing={playing}
+                  pause={pause}
+                  setPos={transport.setPos}
+                  resume={(v) => start(v)}
+                />
+              </div>
+              <FoldButton folded={folded} onClick={() => setFolded(!folded)} />
+            </div>
 
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center">
-              <div className="flex items-center gap-3">
+            <div className={cn("grid grid-cols-[1fr_auto_1fr] items-center", folded && "max-md:hidden")}>
+              <div {...controls.row} className="flex items-center gap-3">
                 <Tip label="Restart">
                   <Button
                     variant="ghost"
                     size="icon"
                     aria-label="Restart"
+                    data-caption="Restart"
                     className={ICON_BUTTON}
-                    onClick={() => start(0)}
+                    {...controls.plain}
+                    onClick={() => {
+                      // Back to the start, stopped: Play starts it.
+                      pause();
+                      transport.setPos(0);
+                    }}
                   >
                     <RotateCcwIcon />
                   </Button>
@@ -126,8 +185,17 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
                   label={song.parts[part].name}
                   value={volumes[part]}
                   onChange={(v) => changeVolume(part, v)}
+                  caption="Volume"
+                  {...controls.control("volume")}
                 />
-                <VolumeControl label="metronome" icon={MetronomeIcon} value={metronome} onChange={setMetronome} />
+                <VolumeControl
+                  label="metronome"
+                  icon={MetronomeIcon}
+                  value={metronome}
+                  onChange={setMetronome}
+                  caption="Click"
+                  {...controls.control("metronome")}
+                />
               </div>
 
               <PlayButton
@@ -139,9 +207,19 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
               />
 
               <div className="flex items-center justify-end gap-3">
-                <span className="hidden text-xs text-muted-foreground tabular-nums sm:inline">
-                  Bar {barAt(pos)} of {bars.length}
-                </span>
+                <Tip label={loop ? "Stop at the end" : "Loop"}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Loop"
+                    data-caption="Loop"
+                    aria-pressed={loop}
+                    className={ICON_BUTTON}
+                    onClick={() => setLoop(!loop)}
+                  >
+                    <RepeatIcon />
+                  </Button>
+                </Tip>
                 <SpeedMenu speed={speed} onSlide={transport.setSpeed} onChange={transport.changeSpeed} />
 
                 <Tip label={notation ? "Hide notation" : "Show notation"}>
@@ -149,6 +227,7 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
                     variant="ghost"
                     size="icon"
                     aria-label="Show notation"
+                    data-caption="Notes"
                     aria-pressed={notation}
                     className={ICON_BUTTON}
                     onClick={() => setNotation(!notation)}

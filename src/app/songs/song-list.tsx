@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowDownUpIcon, GaugeIcon } from "lucide-react";
+import { ArrowDownUpIcon, ChevronDownIcon, GaugeIcon, SearchXIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { EmptyState } from "@/components/empty-state";
 import { SearchInput } from "@/components/search-input";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -42,7 +43,7 @@ function Highlight({ text, words }: { text: string; words: string[] }) {
   return text.split(new RegExp(`(${escaped.join("|")})`, "i")).map((part, i) =>
     i % 2 ? (
       // biome-ignore lint/suspicious/noArrayIndexKey: the parts never reorder
-      <mark key={i} className="rounded-sm bg-primary/25 text-inherit">
+      <mark key={i} data-slot="highlight" className="rounded-sm bg-primary/25 text-inherit">
         {part}
       </mark>
     ) : (
@@ -58,6 +59,7 @@ export function SongList() {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const filtered = bpm[0] !== MIN_BPM || bpm[1] !== MAX_BPM;
   const tempoLabel = filtered ? `${bpm[0]}–${bpm[1]} bpm` : "Any tempo";
+  const changed = q !== "" || filtered || sort !== SORTS[0];
 
   const songs = findSongs(q)
     .filter((s) => {
@@ -86,18 +88,46 @@ export function SongList() {
     return () => clearTimeout(t);
   }, [params]);
 
+  // The bar is stuck once the line just above it has scrolled out of the top of the page. A design can then give it
+  // a background of its own, and leave it clear while it sits in place.
+  const above = useRef<HTMLDivElement>(null);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const el = above.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0)),
+      { root: el.parentElement },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   return (
     <>
+      <div ref={above} aria-hidden className="h-px -mb-px" />
       {/* Search, count and filters stay at the top while the list scrolls below them.
           The bar spans the page, so it also covers the hover background of the rows. */}
-      <div className="sticky top-0 z-10 bg-background pt-5 pb-3">
+      <div data-slot="toolbar" data-stuck={stuck || undefined} className="sticky top-0 z-10 bg-background pt-5 pb-3">
         <div className="mx-auto w-full max-w-3xl px-6 md:px-10">
           <SearchInput label="Search by title or artist" value={q} onChange={(v) => set("q", v, "")} />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-muted-foreground tabular-nums">
+            <p data-slot="count" className="text-sm text-muted-foreground tabular-nums">
               {songs.length === SONGS.length ? SONGS.length : `${songs.length} of ${SONGS.length}`} songs
             </p>
             <div className="flex items-center gap-2">
+              {changed && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  data-slot="clear-filters"
+                  className="text-sm font-normal text-muted-foreground"
+                  onClick={() => setParams(new URLSearchParams())}
+                >
+                  <XIcon />
+                  Clear filters
+                </Button>
+              )}
               <Popover>
                 <PopoverTrigger
                   render={
@@ -110,6 +140,7 @@ export function SongList() {
                     >
                       <GaugeIcon className="size-4 text-muted-foreground in-data-active:text-primary" />
                       {tempoLabel}
+                      <ChevronDownIcon className="size-4 text-muted-foreground" />
                     </Button>
                   }
                 />
@@ -157,29 +188,36 @@ export function SongList() {
         </div>
       </div>
       <div className="mx-auto w-full max-w-3xl px-6 pb-16 md:px-10">
-        <ul>
+        <ul data-slot="song-list">
           {songs.map((s) => (
             <li key={s.slug}>
               <Link
                 href={`/songs/${s.slug}`}
+                data-slot="song-row"
                 className="-mx-4 grid items-baseline gap-x-4 gap-y-0.5 rounded-lg px-4 py-2.5 whitespace-nowrap transition-colors duration-150 hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:grid-cols-[minmax(0,1fr)_3.5rem_6.5rem_4.5rem]"
               >
-                <span className="min-w-0 font-medium whitespace-normal">
+                <span data-slot="song-title" className="min-w-0 font-medium whitespace-normal">
                   <Highlight text={s.title} words={words} />
                 </span>
                 {/* The artist has the full width of the row, under the title and its numbers. */}
-                <span className="text-sm whitespace-normal text-muted-foreground sm:col-span-full sm:row-start-2">
+                <span
+                  data-slot="song-artist"
+                  className="text-sm whitespace-normal text-muted-foreground sm:col-span-full sm:row-start-2"
+                >
                   <Highlight text={s.artist} words={words} />
                   {s.source && (
-                    <>
+                    <span data-slot="song-source">
                       {" · "}
                       <Highlight text={s.source} words={words} />
-                    </>
+                    </span>
                   )}
                 </span>
                 {/* One line under the artist on a phone. From sm up, each value is a column on the line of the title. */}
-                <span className="flex gap-x-3 text-sm text-muted-foreground tabular-nums sm:contents">
-                  <span className="order-last sm:order-none sm:text-right">
+                <span
+                  data-slot="song-meta"
+                  className="flex gap-x-3 text-sm text-muted-foreground tabular-nums sm:contents"
+                >
+                  <span className="max-sm:empty:hidden sm:text-right">
                     {s.parts.length > 1 && `${s.parts.length} parts`}
                   </span>
                   <span className="sm:text-right">{tempoRange(s)}</span>
@@ -190,14 +228,14 @@ export function SongList() {
           ))}
         </ul>
         {!songs.length && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-4 text-muted-foreground">
+          <EmptyState icon={SearchXIcon}>
             <p>{["No songs match", q && `“${q}”`, filtered && `at ${tempoLabel}`].filter(Boolean).join(" ")}.</p>
             {filtered && (
               <Button variant="outline" size="sm" onClick={clearTempo}>
                 Show any tempo
               </Button>
             )}
-          </div>
+          </EmptyState>
         )}
       </div>
     </>

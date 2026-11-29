@@ -1,0 +1,2052 @@
+/* The "book" design. Every rule in this file starts with html[data-design="book"].
+   The screen is a page of a printed music edition, read on an e-reader: flat paper, one serif, hairline rules.
+   - One face, Literata, in every role. Size, optical size, small caps and italic make the hierarchy.
+   - The highlighter (one stroke of a marker pen, with rough ends) is the one "selected" state, and the playhead.
+   - Rubric red, the second ink of old books, marks only the note that plays, the root note and a link under the pointer.
+   - Ink black for the rest, the Play button too. No texture, no shadow, no rotation. */
+
+/* The sharp, flat and natural. Literata has none: they come from a symbol font of the system, scaled to sit with the
+   capitals of Literata. The flat of that font is drawn small, so it gets more. */
+@font-face {
+  font-family: "book-accidentals";
+  src: local("Segoe UI Symbol"), local("Apple Symbols");
+  unicode-range: U+266D;
+  size-adjust: 135%;
+}
+@font-face {
+  font-family: "book-accidentals";
+  src: local("Segoe UI Symbol"), local("Apple Symbols");
+  unicode-range: U+266E-266F;
+  size-adjust: 110%;
+}
+
+/* 1. Tokens */
+html[data-design="book"] {
+  /* Colour roles. Contrast on the paper: ink 14.1:1, ink-2 6.8:1, ink-3 5.1:1, rubric 6.6:1, ink on highlight 11.4:1. */
+  --paper: #f3f1ec; /* e-ink paper: warm, a little grey */
+  --leaf: #fbf9f5; /* a lighter leaf over the page: menus, popovers, the drawer */
+  --ink: #24221e;
+  --ink-2: #57534c; /* secondary: credits, labels */
+  --ink-3: #6b665e; /* tertiary: captions, string names, bar numbers */
+  --ink-off: color-mix(in srgb, var(--ink) 42%, var(--paper)); /* a control that cannot act */
+  --rubric: #9a2f22;
+  --highlight: #f2da7e;
+  /* The marker pen: one stroke, in the colour of the highlight, that stretches to the box it marks. Text selection
+     stays flat (a browser draws it with a colour only). The line is the short stroke under a pressed round button. */
+  --tex-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%23f2da7e' fill-opacity='0.95' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
+  --tex-mark-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%23e8c24a' fill-opacity='0.95' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
+  --tex-playhead: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%23f2d66e' fill-opacity='0.8' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
+  --mark: var(--tex-mark) center / calc(100% - 4px) calc(100% - 6px) no-repeat;
+  --on-highlight: var(--ink);
+  --playhead-blend: multiply;
+  --wash: color-mix(in srgb, var(--ink) 6%, transparent); /* hover */
+  --wash-strong: color-mix(in srgb, var(--ink) 11%, transparent); /* pressed */
+  --rule: color-mix(in srgb, var(--ink) 18%, transparent); /* hairlines between parts */
+  --rule-strong: color-mix(in srgb, var(--ink) 52%, transparent); /* the edges of controls: 3.2:1 on the paper */
+
+  /* Type: Literata in every role. The two symbol fonts give only the glyphs Literata does not have (sharp, flat). */
+  --font-book: var(--font-book-serif), "book-accidentals", "Segoe UI Symbol", Georgia, serif;
+  /* The tempo mark: its crotchet comes from the font of the notation. */
+  --font-book-music: var(--font-book-serif), Bravura, "book-accidentals", serif;
+  /* A scale of 1.25 from 16px. */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1rem;
+  --text-md: 1.25rem;
+  --text-lg: 1.5625rem;
+  --text-xl: 1.9375rem;
+  --text-2xl: 2.4375rem;
+  --text-3xl: 3.0625rem;
+  --text-4xl: 3.8125rem;
+  --text-5xl: 4.75rem;
+  --text-6xl: 6rem;
+  --text-caps: 0.8125rem; /* small caps in 16px text */
+  --caps: 0.06em; /* the letter space of small caps */
+
+  /* Space, on a 4px grid */
+  --space-1: 0.25rem;
+  --space-1-5: 0.375rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --margin: var(--space-5); /* the page margin */
+  --target: 2.5rem; /* the least size of a touch target on a phone */
+
+  /* Sizes */
+  --control-xs: 1.75rem;
+  --control-sm: 2rem;
+  --control-lg: 2.5rem;
+  --head: 3.5rem; /* the running head */
+  --icon: 1.25rem;
+  --sidebar: 17.5rem;
+  --measure: 40rem; /* the title page */
+  --plate: 36rem; /* the neck on the title page */
+  --diagram: 13rem;
+  --diagram-min: 10.5rem;
+  --thumb: 0.875rem;
+  --sup-shift: -0.6em; /* the raised part of a chord name */
+  --tempo-slider: 24rem;
+  --index: 60rem; /* the song index */
+  --fade: 1.5rem; /* the fade of the score under the transport */
+  --system-top: 58px; /* the playhead covers one system: from the top staff line less a space, */
+  --system-bottom: 21px; /* to one tab space under the bottom tab line */
+
+  /* Shape, border, motion */
+  --radius: 0.125rem; /* print has square corners */
+  --hairline: 1px;
+  --rule-thick: 2px; /* the focus ring */
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --fast: 120ms;
+  --slow: 220ms;
+
+  /* The tokens of the components */
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--paper);
+  --card-foreground: var(--ink);
+  --popover: var(--leaf);
+  --popover-foreground: var(--ink);
+  --primary: var(--rubric); /* the note that plays, in the score */
+  --primary-foreground: var(--paper);
+  --secondary: var(--wash);
+  --secondary-foreground: var(--ink);
+  --muted: var(--wash);
+  --muted-foreground: var(--ink-2);
+  --accent: var(--wash);
+  --accent-foreground: var(--ink);
+  --border: var(--rule);
+  --input: var(--rule-strong);
+  --ring: var(--ink);
+  --string: color-mix(in srgb, var(--ink) 55%, transparent);
+  /* Four printing inks, after the Okabe-Ito set for colour-blind readers. Each has 5.3:1 or more against its white number. */
+  --finger-1: #245b8f;
+  --finger-2: #9a5d00;
+  --finger-3: #95467a;
+  --finger-4: #1f7259;
+  --font-sans: var(--font-book);
+}
+
+/* Night mode: warm dark grey paper, off-white ink, a dim ochre highlight that does not glare.
+   Contrast on the paper: ink 12.5:1, ink-2 7.1:1, ink-3 5.4:1, rubric 7.1:1, ink on highlight 7.5:1. */
+html[data-design="book"].dark {
+  --paper: #22201d;
+  --leaf: #2a2824;
+  --ink: #e6e1d6;
+  --ink-2: #b1ab9f;
+  --ink-3: #9a9488;
+  --rubric: #e39a85;
+  --highlight: #4f4322;
+  --tex-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%234f4322' fill-opacity='1' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
+  --tex-mark-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%23c9a14a' fill-opacity='0.95' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
+  --tex-playhead: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%23deb850' fill-opacity='0.2' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
+  --playhead-blend: normal;
+  --wash: color-mix(in srgb, var(--ink) 7%, transparent);
+  --wash-strong: color-mix(in srgb, var(--ink) 13%, transparent);
+  --rule: color-mix(in srgb, var(--ink) 17%, transparent);
+  --rule-strong: color-mix(in srgb, var(--ink) 45%, transparent);
+  --primary-foreground: var(--paper);
+  --string: color-mix(in srgb, var(--ink) 50%, transparent);
+  /* The dots of the fingers turn light, with dark numbers (section 8), as print does in an e-reader's night mode.
+     The numbers: 5.7:1 or more. The dots on the paper: the same. */
+  --finger-1: #7ea3cf;
+  --finger-2: #c99a4a;
+  --finger-3: #c287b2;
+  --finger-4: #65ad8e;
+}
+
+@media (min-width: 48rem) {
+  html[data-design="book"] {
+    --margin: var(--space-10);
+  }
+}
+@media (min-width: 80rem) {
+  html[data-design="book"] {
+    --margin: var(--space-16);
+  }
+}
+/* The pages with a padding of their own (the song, the scales, the chords) take the margin of the page. */
+@media (min-width: 48rem) {
+  html[data-design="book"] main[data-slot="page"].md\:px-10 {
+    padding-inline: var(--margin);
+  }
+}
+
+/* 2. The page */
+html[data-design="book"] {
+  background: var(--paper);
+  font-family: var(--font-book);
+  font-synthesis: none;
+  /* Kerning and ligatures only. Figures are set by role: lining everywhere, tabular in columns and times. */
+  font-feature-settings: "kern", "liga", "calt";
+  font-variant-numeric: lining-nums;
+  caret-color: var(--ink);
+
+  /* Thin scrollbars in the ink of the rules. The standard property of the app turns these off in Chrome: reset it. */
+  scrollbar-color: auto;
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 5px;
+    background: var(--rule-strong) padding-box;
+  }
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-book);
+  }
+
+  ::selection {
+    background: var(--highlight);
+    color: var(--on-highlight);
+  }
+
+  svg.lucide {
+    stroke-width: 1.5;
+  }
+
+  /* Focus: one ink ring, in place of the soft rings of the components. */
+  :focus-visible {
+    --tw-ring-shadow: 0 0 #0000;
+    outline: var(--rule-thick) solid var(--ring);
+    outline-offset: var(--rule-thick);
+  }
+
+  a {
+    text-decoration-thickness: var(--hairline);
+    text-underline-offset: 0.2em;
+  }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  html[data-design="book"] {
+    scrollbar-color: var(--rule-strong) transparent;
+    * {
+      scrollbar-width: thin;
+    }
+  }
+}
+
+/* 3. The running head: the name in small caps at the left, the parts at the right, a hairline under them. */
+html[data-design="book"] {
+  [data-slot="nav"] {
+    margin-inline: var(--margin);
+    border-bottom: var(--hairline) solid var(--rule-strong);
+
+    > nav {
+      height: var(--head);
+      padding-inline: 0;
+      gap: var(--space-1);
+      overflow: visible;
+    }
+  }
+
+  [data-slot="nav-brand"] {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0;
+    padding: var(--space-2) var(--space-2) var(--space-2) 0;
+    border-radius: var(--radius);
+    color: var(--ink);
+
+    svg {
+      width: var(--icon);
+      height: var(--icon);
+    }
+  }
+
+  [data-slot="nav-links"] {
+    margin-left: auto;
+    gap: var(--space-1);
+  }
+
+  [data-slot="nav-link"] {
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius);
+    color: var(--ink-2);
+    font-size: var(--text-base);
+    font-weight: 400;
+    line-height: 1.5;
+
+    svg {
+      display: none;
+    }
+    &:hover {
+      color: var(--ink);
+    }
+    &[data-active] {
+      color: var(--on-highlight);
+    }
+  }
+
+  [data-slot="theme-toggle"] {
+    display: grid;
+    place-items: center;
+    width: var(--target);
+    height: var(--target);
+    margin-left: var(--space-3);
+    padding: 0;
+    border-radius: 50%;
+    color: var(--ink-2);
+
+    svg {
+      width: var(--icon);
+      height: var(--icon);
+    }
+    &:hover {
+      background: var(--wash);
+      color: var(--ink);
+    }
+    &:active {
+      background: var(--wash-strong);
+    }
+  }
+
+  /* The sliding highlight: one stroke of the marker pen. */
+  [data-slot="pill"] {
+    border-radius: 0;
+    background: var(--mark);
+    transition-duration: var(--slow);
+    transition-timing-function: var(--ease);
+  }
+  /* Before the script of the page runs there is no sliding highlight: the chosen item has it itself. */
+  /* In the nav the stroke fills the whole link: the link is only a little taller than its words. */
+  [data-slot="nav-links"] > [data-slot="pill"] {
+    background-size: 100% 100%;
+  }
+  [data-slot="nav-links"]:not(:has(> [data-slot="pill"])) > [data-slot="nav-link"][data-active] {
+    background: var(--tex-mark) center / 100% 100% no-repeat;
+  }
+}
+
+/* The title page has the name as its title: the running head shows the name only on the other pages. */
+@media (min-width: 48rem) {
+  html[data-design="book"]:not(:has([data-slot="home-title"])) [data-slot="nav-wordmark"] {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    white-space: nowrap;
+  }
+}
+
+/* 4. Shared type */
+html[data-design="book"] {
+  [data-slot="page-title"] {
+    font-size: var(--text-2xl);
+    font-variation-settings: "opsz" 72;
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: -0.005em;
+    text-wrap: balance;
+  }
+
+  /* The line under a title: italic, as the credit line of a score. */
+  [data-slot="page-lede"] {
+    margin-top: var(--space-2);
+    color: var(--ink-2);
+    font-size: var(--text-base);
+    font-style: italic;
+    text-wrap: pretty;
+
+    a {
+      text-decoration-color: var(--rule-strong);
+      &:hover {
+        color: var(--rubric);
+        text-decoration-color: currentColor;
+      }
+    }
+  }
+  /* The numbers of a song are upright, with even figures. */
+  [data-slot="page-lede-numbers"] {
+    font-style: normal;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  [data-slot="finder-result"] > p:not([data-slot]) {
+    color: var(--ink-2);
+    font-size: var(--text-base);
+    font-style: italic;
+  }
+  [data-slot="finder-result"] p span span {
+    color: var(--ink);
+    font-size: var(--text-md);
+    font-style: normal;
+  }
+
+  /* Small caps: the name in the running head, the labels of a form, the heads of popovers.
+     The Literata of Google Fonts has no small-caps glyphs (no smcp): these are capitals cut to the height of a small
+     cap (13px in 16px text), a little heavier and wider apart, so their colour matches the lower case around them. */
+  [data-slot="nav-wordmark"],
+  [data-slot="label"],
+  [data-slot="field"],
+  [data-slot="popover-content"] p.font-medium {
+    color: var(--ink-2);
+    font-size: var(--text-caps);
+    font-weight: 500;
+    letter-spacing: var(--caps);
+    text-transform: uppercase;
+  }
+  [data-slot="nav-wordmark"] {
+    color: var(--ink);
+  }
+  /* The field inside a label keeps the plain style. */
+  [data-slot="field"] > * {
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  /* A count ("13 songs", "529 chords"): italic, with even figures. */
+  [data-slot="count"] {
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-style: italic;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  [data-slot="highlight"] {
+    padding: 0;
+    border-radius: 0;
+    background: var(--tex-mark) center / 100% 100% no-repeat;
+    color: var(--on-highlight);
+  }
+}
+
+/* 5. Controls */
+html[data-design="book"] {
+  /* Buttons. A button has the class group/button; a popover or tooltip trigger replaces its data-slot. */
+  [class~="group/button"] {
+    border-radius: var(--radius);
+    font-size: var(--text-sm);
+    font-weight: 400;
+    transition-duration: var(--fast);
+
+    /* The plain button: no box until the pointer is on it. */
+    &:hover:not(:disabled),
+    &[aria-expanded="true"] {
+      background: var(--wash);
+      color: var(--ink);
+    }
+    &:active:not(:disabled) {
+      background: var(--wash-strong);
+    }
+
+    /* Outline: a hairline box. */
+    &.border-border {
+      border-color: var(--rule-strong);
+      background: transparent;
+      color: var(--ink);
+      svg {
+        color: var(--ink-2);
+      }
+      &:hover:not(:disabled),
+      &[aria-expanded="true"] {
+        border-color: var(--ink);
+        background: var(--wash);
+      }
+      &[data-active] {
+        border-color: var(--ink);
+        background: var(--mark);
+        color: var(--on-highlight);
+        svg {
+          color: var(--on-highlight);
+        }
+      }
+    }
+
+    /* Secondary: a hairline circle (the slower and faster buttons). */
+    &.bg-secondary {
+      border-color: var(--rule-strong);
+      background: transparent;
+      &:hover:not(:disabled) {
+        border-color: var(--ink);
+        background: var(--wash);
+      }
+    }
+
+    /* Primary: solid ink. */
+    &.bg-primary {
+      border-color: var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+      &:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--ink) 86%, var(--paper));
+        color: var(--paper);
+      }
+    }
+
+    /* A control that cannot act: faded ink, a dotted edge. Play and the round tools fade as one piece (section 12). */
+    &:disabled:not([data-slot="play-button"], .icon-button) {
+      opacity: 1;
+      color: var(--ink-off);
+      svg {
+        color: var(--ink-off);
+      }
+      &:is(.border-border, .bg-secondary, .bg-primary) {
+        border-style: dotted;
+        border-color: var(--ink-off);
+        background: transparent;
+      }
+    }
+
+    &.h-9 {
+      height: var(--control-lg);
+      padding-inline: var(--space-4);
+      font-size: var(--text-base);
+    }
+    &.h-7 {
+      height: var(--control-sm);
+      padding-inline: var(--space-3);
+      font-size: var(--text-sm);
+    }
+    &.h-6 {
+      height: var(--control-xs);
+      font-size: var(--text-sm);
+    }
+    /* A text button without a box reads as a link. */
+    &.h-6,
+    &.h-7:not(.border-border) {
+      text-decoration: underline;
+      text-decoration-color: var(--rule-strong);
+      text-decoration-thickness: var(--hairline);
+      text-underline-offset: 0.2em;
+      &:hover:not(:disabled) {
+        text-decoration-color: currentColor;
+      }
+    }
+  }
+
+  /* Fields: hairline boxes. */
+  [data-slot="select-trigger"] {
+    height: var(--control-sm);
+    padding: 0 var(--space-2) 0 var(--space-3);
+    border-color: var(--rule-strong);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--ink);
+    font-size: var(--text-sm);
+    font-style: normal;
+
+    &:hover,
+    &[data-popup-open] {
+      border-color: var(--ink);
+      background: var(--wash);
+    }
+    svg {
+      color: var(--ink-2);
+    }
+  }
+
+  [data-slot="search"] {
+    input {
+      height: var(--control-sm);
+      padding-left: var(--space-8);
+      border-color: var(--rule-strong);
+      border-radius: var(--radius);
+      background: transparent;
+      font-size: var(--text-sm);
+
+      &::placeholder {
+        color: var(--ink-3);
+        font-style: italic;
+      }
+      &:hover {
+        border-color: var(--ink);
+      }
+    }
+    > svg {
+      left: var(--space-3);
+      color: var(--ink-3);
+    }
+  }
+  [data-slot="search-clear"] {
+    border-radius: 50%;
+    color: var(--ink-2);
+    &:hover {
+      background: var(--wash);
+      color: var(--ink);
+    }
+  }
+
+  /* Menus and popovers: a lighter leaf in a hairline frame. No shadow. */
+  [data-slot="select-content"],
+  [data-slot="popover-content"] {
+    border-radius: var(--radius);
+    background: var(--leaf);
+    box-shadow: 0 0 0 var(--hairline) var(--rule-strong);
+    color: var(--ink);
+    font-size: var(--text-sm);
+  }
+  [data-slot="select-content"] {
+    padding: var(--space-1);
+  }
+  [data-slot="select-item"] {
+    padding-block: var(--space-1-5);
+    padding-left: var(--space-2);
+    border-radius: 0;
+    font-size: var(--text-sm);
+
+    &[data-highlighted] {
+      background: var(--wash-strong);
+      color: var(--ink);
+    }
+    &[data-selected] {
+      background: var(--mark);
+      color: var(--on-highlight);
+    }
+    &[data-selected][data-highlighted] {
+      background: var(--mark), var(--wash-strong);
+    }
+    /* The item under the keys has an ink hairline: the ring of the page would be cut off between the items. */
+    &:focus-visible {
+      outline: var(--hairline) solid var(--ink);
+      outline-offset: calc(-1 * var(--hairline));
+    }
+  }
+
+  /* A tooltip: a small ink label. */
+  [data-slot="tooltip-content"] {
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--paper);
+    font-size: var(--text-xs);
+
+    > :last-child {
+      border-radius: 0;
+    }
+  }
+
+  /* Sliders: a hairline track, an ink range, a round ink thumb. */
+  [data-slot="slider"] {
+    color: var(--ink);
+  }
+  [data-slot="slider-track"] {
+    height: var(--rule-thick);
+    overflow: visible;
+    border-radius: 0;
+    background: var(--rule);
+  }
+  [data-slot="slider-range"] {
+    background: var(--ink);
+  }
+  [data-slot="slider-thumb"] {
+    width: var(--thumb);
+    height: var(--thumb);
+    border: var(--rule-thick) solid var(--paper);
+    border-radius: 50%;
+    background: var(--ink);
+    box-shadow: 0 0 0 var(--hairline) var(--ink);
+    transition: box-shadow var(--fast) var(--ease);
+
+    &::after {
+      inset: calc(-1 * var(--thumb));
+    }
+  }
+  [data-slot="slider"]:hover,
+  [data-slot="slider"]:has(:focus-visible) {
+    [data-slot="slider-range"] {
+      background: var(--ink);
+    }
+    [data-slot="slider-thumb"] {
+      background: var(--ink);
+      box-shadow: 0 0 0 var(--space-1) var(--wash-strong);
+    }
+  }
+
+  /* Segmented controls: a table of hairline boxes. The highlighter marks the chosen box. */
+  [data-slot="segmented"] {
+    gap: var(--hairline);
+    padding: 0;
+    overflow: hidden;
+    border: var(--hairline) solid var(--rule-strong);
+    border-radius: var(--radius);
+    background: transparent;
+  }
+  [data-slot="segment"] {
+    border-radius: 0;
+    box-shadow:
+      var(--hairline) 0 0 var(--rule),
+      0 var(--hairline) 0 var(--rule);
+    color: var(--ink);
+    font-size: var(--text-sm);
+    font-weight: 400;
+
+    &:hover {
+      background: var(--wash);
+    }
+    /* The table clips what is outside its boxes: the focus ring is drawn inside the box. */
+    &:focus-visible {
+      outline-offset: calc(-1 * var(--rule-thick) - 1px);
+    }
+    &[data-active] {
+      background: transparent;
+      color: var(--on-highlight);
+      font-weight: 600;
+    }
+  }
+  [data-slot="segmented"] > [data-slot="pill"],
+  [data-slot="pickers"] [data-slot="pill"] {
+    border-radius: 0;
+  }
+  /* The chosen box has the highlight itself until the sliding one is there. */
+  :not(nav) > [data-slot="segmented"]:not(:has(> [data-slot="pill"])) > [data-slot="segment"][data-active],
+  [data-slot="pickers"] > div:not(:has(> [data-slot="pill"])) nav [data-slot="segment"][data-active] {
+    background: var(--mark);
+  }
+
+  /* Note names: printed text. The root is in rubric, with a small italic word under it. */
+  [data-slot="note-chip"] {
+    min-width: 0;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    font-size: var(--text-md);
+    font-weight: 400;
+
+    &[data-root] {
+      position: relative;
+      color: var(--rubric);
+      font-weight: 600;
+
+      &::after {
+        content: "root";
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        translate: -50% 0;
+        color: var(--ink-3);
+        font-size: var(--text-xs);
+        font-style: italic;
+        font-weight: 400;
+        line-height: 1;
+      }
+    }
+  }
+  ol:has(> [data-slot="note-chip"]) {
+    column-gap: var(--space-4);
+    padding-bottom: var(--space-4);
+  }
+}
+
+/* 6. Home: a title page. The title, a plate (the neck with a scale), then the four parts. No tagline, caption or blurbs. */
+html[data-design="book"] {
+  [data-slot="home-inner"] {
+    max-width: var(--measure);
+    padding: var(--space-8) var(--margin) var(--space-16);
+  }
+
+  [data-slot="home-title"] {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    font-size: var(--text-5xl);
+    font-variation-settings: "opsz" 72;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    text-align: center;
+    white-space: normal;
+  }
+
+  [data-slot="home-tagline"],
+  [data-slot="home-link-blurb"] {
+    display: none;
+  }
+
+  svg[data-slot="home-mark"] {
+    display: none;
+  }
+
+  /* The plate: drawn as the chord finder draws its fretboard, to the 12th fret. The roots are printed in rubric. */
+  svg[data-slot="home-neck"] {
+    display: block;
+    order: 2;
+    width: min(100%, var(--plate));
+    height: auto;
+    margin: var(--space-8) auto 0;
+    overflow: visible;
+    color: var(--ink);
+
+    [data-slot="inlay"] {
+      fill: color-mix(in srgb, var(--ink) 22%, transparent);
+    }
+    circle[data-root] {
+      fill: var(--rubric);
+      stroke: var(--rubric);
+    }
+    /* The fret numbers. 18 units of the drawing are 12px at its full width. */
+    text {
+      fill: var(--ink-3);
+      font-family: var(--font-book);
+      font-size: 18px;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+  }
+
+  /* The contents: the four parts in one row under the plate, as the chapters of a short book. */
+  [data-slot="home-links"] {
+    order: 4;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2) var(--space-10);
+    width: min(100%, var(--plate));
+    margin: var(--space-10) auto 0;
+  }
+
+  [data-slot="home-link"] {
+    display: block;
+    margin: 0;
+    padding: var(--space-2) 0;
+    border-radius: 0;
+    background: transparent;
+
+    > svg {
+      display: none;
+    }
+    &:hover {
+      background: transparent;
+    }
+  }
+
+  [data-slot="home-link-label"] {
+    display: block;
+    color: var(--ink);
+    font-size: var(--text-lg);
+    font-weight: 400;
+    line-height: 1.3;
+    letter-spacing: 0;
+    text-decoration: underline var(--hairline) transparent;
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color var(--fast) var(--ease);
+  }
+  [data-slot="home-link"]:hover [data-slot="home-link-label"] {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* 7. Sidebars */
+html[data-design="book"] {
+  [data-slot="sidebar"] {
+    padding: var(--space-6) var(--margin);
+    border-color: var(--rule);
+  }
+
+  [data-slot="finger-legend"] {
+    color: var(--ink);
+    font-size: var(--text-sm);
+  }
+}
+
+/* 7b. The songs drawer: a lighter leaf that slides over the song from the left */
+html[data-design="book"] {
+  [data-slot="song-bar"] {
+    margin-inline: calc(-1 * var(--space-2)) 0;
+    margin-bottom: var(--space-3);
+  }
+  [data-slot="song-bar-back"] {
+    padding: var(--space-2);
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-weight: 400;
+    &:hover {
+      color: var(--ink);
+    }
+  }
+
+  [data-slot="drawer-backdrop"] {
+    background: rgb(36 34 30 / 0.28);
+  }
+  &.dark [data-slot="drawer-backdrop"] {
+    background: rgb(0 0 0 / 0.5);
+  }
+  [data-slot="drawer"] {
+    border-right: var(--hairline) solid var(--rule-strong);
+    background: var(--leaf);
+    box-shadow: none;
+    color: var(--ink);
+  }
+  [data-slot="drawer-head"] {
+    padding: var(--space-4) var(--space-3) var(--space-3) var(--space-5);
+    border-bottom: var(--hairline) solid var(--rule-strong);
+
+    h2 {
+      font-size: var(--text-lg);
+      font-variation-settings: "opsz" 72;
+      font-weight: 400;
+    }
+    button {
+      width: var(--target);
+      height: var(--target);
+      border-radius: 50%;
+      color: var(--ink-2);
+    }
+  }
+  [data-slot="drawer"] [data-slot="search"] {
+    margin-top: var(--space-3);
+  }
+  [data-slot="song-nav"] {
+    padding-top: var(--space-2);
+  }
+
+  /* A song of the list: its title, and the artist in italic under it. A long title hangs. */
+  [data-slot="song-nav-link"] {
+    margin-inline: calc(-1 * var(--space-2));
+    padding: var(--space-1-5) var(--space-2) var(--space-1-5) calc(var(--space-2) + var(--space-4));
+    border-radius: var(--radius);
+    background: transparent;
+    font-size: var(--text-base);
+    line-height: 1.35;
+    text-indent: calc(-1 * var(--space-4));
+
+    &:hover {
+      background: var(--wash);
+    }
+    /* The open song: the highlighter on the words of its title, one stroke to each line. */
+    &[aria-current="page"],
+    &[aria-current="page"]:hover {
+      background: transparent;
+      > span:first-child {
+        display: inline;
+        padding-inline: var(--space-1);
+        background: var(--tex-mark) center / 100% 100% no-repeat;
+        box-decoration-break: clone;
+        color: var(--on-highlight);
+      }
+    }
+  }
+  [data-slot="song-nav-artist"] {
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-style: italic;
+    text-indent: 0;
+  }
+}
+
+@media (min-width: 48rem) {
+  html[data-design="book"] [data-slot="sidebar"] {
+    width: var(--sidebar);
+    padding-right: var(--space-6);
+  }
+}
+
+/* 8. Chords */
+html[data-design="book"] {
+  [data-slot="chord-row"] {
+    border-color: var(--rule);
+  }
+
+  [data-slot="chord-name"] {
+    font-size: var(--text-2xl);
+    font-variation-settings: "opsz" 72;
+    font-weight: 400;
+    letter-spacing: 0;
+
+    > span {
+      top: var(--sup-shift);
+      font-size: var(--text-md);
+      font-weight: 400;
+    }
+  }
+
+  [data-slot="chord-meta"] {
+    margin-top: var(--space-1);
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-style: italic;
+  }
+
+  [data-slot="chord-row"] > ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--diagram-min), 1fr));
+    gap: var(--space-4);
+
+    > li {
+      display: flex;
+      justify-content: center;
+    }
+  }
+
+  [data-slot="chord-card"] {
+    width: 100%;
+    max-width: var(--diagram);
+    padding: var(--space-2);
+    border-radius: var(--radius);
+    &:hover {
+      background: var(--wash);
+    }
+  }
+
+  [data-slot="chord-diagram"] {
+    display: block;
+    width: 100%;
+    overflow: visible;
+
+    text {
+      font-family: var(--font-book);
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    /* The string names. */
+    text.fill-muted-foreground {
+      fill: var(--ink-3);
+      font-size: 12px;
+    }
+    /* The fret number: italic, as a position mark in a score ("5fr"). It keeps clear of a barre. */
+    text[text-anchor="end"] {
+      font-size: 11px;
+      font-style: italic;
+    }
+  }
+  /* Night mode: the light dots of the fingers take numbers in the colour of the paper. */
+  &.dark {
+    [data-slot="chord-diagram"] text[fill="white"] {
+      fill: var(--paper);
+    }
+    [data-slot="finger-legend"] span {
+      color: var(--paper);
+    }
+  }
+}
+
+@media (min-width: 64rem) {
+  html[data-design="book"] [data-slot="chord-row"] {
+    grid-template-columns: minmax(5rem, max-content) minmax(0, 1fr);
+    column-gap: var(--space-2);
+  }
+  html[data-design="book"] [data-slot="chord-row"] > ul {
+    grid-template-columns: repeat(4, minmax(0, var(--diagram)));
+    justify-content: start;
+    margin-left: calc(-1 * var(--space-6));
+    gap: var(--space-6);
+  }
+}
+
+/* 9. Chord finder */
+html[data-design="book"] {
+  [data-slot="page"] > .max-w-6xl {
+    max-width: none;
+    padding: var(--space-8) var(--margin) var(--space-10);
+  }
+  [data-slot="page"] > :has(> [data-slot="fretboard"]) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* The fretboard: a figure in a hairline frame. */
+  [data-slot="fretboard"] {
+    position: relative;
+    margin-top: var(--space-6);
+    margin-left: 0;
+    border-color: var(--rule);
+    border-radius: var(--radius);
+    background: transparent;
+
+    [data-slot="inlay"] {
+      fill: color-mix(in srgb, var(--ink) 22%, transparent);
+    }
+    path.opacity-50 {
+      opacity: 0.8;
+    }
+    [data-slot="string-label"] {
+      fill: var(--ink);
+      font-weight: 400;
+    }
+    /* While frets are out of view: an italic note under the board, no fade over the strings. */
+    [data-slot="fretboard-scroller"][data-more] {
+      mask-image: none;
+    }
+    &:has([data-more])::after {
+      content: "more frets \2192";
+      position: absolute;
+      top: 100%;
+      right: 0;
+      margin-top: var(--space-1);
+      color: var(--ink-3);
+      font-size: var(--text-sm);
+      font-style: italic;
+    }
+    [data-slot="ghost-note"] {
+      opacity: 0.35;
+    }
+    /* The root of the notes on the board: in rubric, as on the title page and in the list of notes. */
+    circle.fill-foreground {
+      fill: var(--rubric);
+      stroke: var(--rubric);
+    }
+
+    text {
+      font-family: var(--font-book);
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    text.fill-muted-foreground {
+      fill: var(--ink-3);
+      font-size: 15px;
+    }
+  }
+
+  /* Play and Clear: the playbar's Play button and one of its tools, at the size of Play, in a hairline ring. */
+  [data-slot="finder-actions"] {
+    margin-top: var(--space-6);
+    gap: var(--space-4);
+
+    .icon-button {
+      width: 3rem;
+      height: 3rem;
+      box-shadow: inset 0 0 0 var(--hairline) var(--rule-strong);
+    }
+  }
+
+  [data-slot="finder-result"] {
+    margin-top: var(--space-6);
+
+    ol {
+      justify-content: center;
+    }
+  }
+  /* No chord yet: a question mark in the third ink. */
+  [data-slot="finder-result"][data-empty] > [data-slot="chord-symbol"] {
+    color: var(--ink-3);
+    font-style: italic;
+  }
+  /* Nothing to list: a fine icon, with an italic line under it. */
+  [data-slot="empty"] {
+    gap: var(--space-4);
+    color: var(--ink-2);
+    font-size: var(--text-base);
+    font-style: italic;
+    text-wrap: balance;
+
+    button {
+      font-style: normal;
+    }
+  }
+  svg[data-slot="empty-icon"] {
+    width: var(--space-12);
+    height: var(--space-12);
+    color: var(--ink-3);
+    opacity: 1;
+    stroke-width: 1;
+  }
+  [data-slot="finder-hint"] {
+    margin-top: var(--space-4);
+    color: var(--ink-2);
+    font-size: var(--text-base);
+    font-style: italic;
+    text-wrap: balance;
+  }
+
+  [data-slot="chord-symbol"] {
+    font-size: var(--text-4xl);
+    font-variation-settings: "opsz" 72;
+    font-weight: 400;
+    letter-spacing: 0;
+
+    > span {
+      top: var(--sup-shift);
+      font-size: var(--text-xl);
+      font-weight: 400;
+    }
+  }
+}
+
+@media (min-width: 48rem) {
+  html[data-design="book"] [data-slot="chord-symbol"] {
+    font-size: var(--text-6xl);
+    > span {
+      font-size: var(--text-3xl);
+    }
+  }
+}
+
+/* A phone: the neck is a little larger, so the strings are 40px apart for a finger. The board scrolls to the higher frets. */
+@media (max-width: 47.99rem) {
+  html[data-design="book"] {
+    [data-slot="fretboard"] {
+      zoom: 1.1;
+      width: 100%; /* a percentage is not zoomed: the frame reaches the margin */
+      margin-top: var(--space-4);
+      padding: var(--space-3);
+
+      &:has([data-more])::after {
+        font-size: calc(var(--text-sm) / 1.1);
+      }
+    }
+    [data-slot="finder-actions"] {
+      margin-top: var(--space-10);
+    }
+  }
+}
+
+/* From a tablet up, the frame spans the page, and the neck grows to fill it (to 1.6 times its size).
+   246 / 1065 is the height of the drawings over their joined width. */
+@media (min-width: 48rem) {
+  html[data-design="book"] [data-slot="fretboard"] {
+    width: 100%;
+    container-type: inline-size;
+    justify-content: center;
+
+    > svg,
+    [data-slot="fretboard-scroller"] > svg {
+      width: auto;
+      height: clamp(246px, calc(100cqw * 246 / 1065), 246px * 1.6);
+    }
+  }
+}
+
+/* 10. Songs: an index */
+html[data-design="book"] {
+  [data-slot="page"] .max-w-3xl {
+    max-width: none;
+    padding-inline: var(--margin);
+  }
+  [data-slot="page"] > [data-slot="page-title"].max-w-3xl {
+    padding-top: var(--space-8);
+  }
+
+  /* In place, the bar shows the page under it. Stuck over the list, it is a strip of paper with a hairline under it. */
+  [data-slot="toolbar"] {
+    background: transparent;
+  }
+  [data-slot="toolbar"][data-stuck] {
+    background: var(--paper);
+    box-shadow: 0 var(--hairline) 0 var(--rule);
+  }
+
+  [data-slot="song-list"] {
+    border-top: var(--hairline) solid var(--rule-strong);
+
+    > li {
+      border-bottom: var(--hairline) solid var(--rule);
+    }
+  }
+
+  [data-slot="song-row"] {
+    margin-inline: calc(-1 * var(--space-3));
+    padding: var(--space-3);
+    border-radius: 0;
+    background: transparent;
+
+    &:hover {
+      background: var(--wash);
+    }
+  }
+
+  [data-slot="song-title"] {
+    font-size: var(--text-md);
+    font-weight: 400;
+    line-height: 1.3;
+  }
+
+  [data-slot="song-artist"] {
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-style: italic;
+  }
+
+  [data-slot="song-source"] {
+    font-size: var(--text-sm);
+  }
+  [data-slot="song-meta"] {
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+}
+
+@media (min-width: 40rem) {
+  html[data-design="book"] {
+    [data-slot="page"] .max-w-3xl {
+      max-width: calc(var(--index) + 2 * var(--margin));
+      margin-inline: 0;
+    }
+    [data-slot="song-row"] {
+      grid-template-columns: minmax(0, 1fr) 4.5rem 8.5rem 5.5rem;
+    }
+    [data-slot="song-artist"] {
+      grid-column: 1;
+      grid-row: 2;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}
+
+/* A wide page: the index spans it. One line to a song: the title, its credit, then the numbers. */
+@media (min-width: 80rem) {
+  html[data-design="book"] {
+    [data-slot="page"] .max-w-3xl {
+      max-width: none;
+    }
+    [data-slot="song-row"] {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) 4.5rem 8.5rem 5.5rem;
+      column-gap: var(--space-6);
+    }
+    [data-slot="song-artist"] {
+      grid-column: 2;
+      grid-row: 1;
+    }
+  }
+}
+
+@media (min-width: 64rem) {
+  html[data-design="book"] [data-slot="toolbar"] .max-w-3xl {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+
+    > [data-slot="search"] {
+      flex: 0 1 24rem;
+    }
+    > div {
+      flex: 1;
+      margin-top: 0;
+    }
+  }
+}
+
+/* 11. The song and the score */
+html[data-design="book"] {
+  [data-slot="versions"] {
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+
+    a {
+      padding: var(--space-1) var(--space-3);
+      border-radius: var(--radius);
+      background: transparent;
+      color: var(--ink-2);
+      font-size: var(--text-sm);
+      font-weight: 400;
+
+      &:hover {
+        background: var(--wash);
+        color: var(--ink);
+      }
+      &[aria-current="page"] {
+        background: var(--mark);
+        color: var(--on-highlight);
+        font-weight: 600;
+      }
+    }
+  }
+  [data-slot="versions"] + .h-8 {
+    height: var(--space-6);
+  }
+
+  [data-slot="score"] {
+    color: var(--ink);
+
+    .vf-stave {
+      opacity: 0.62;
+    }
+    /* Ledger lines come in a fixed grey: draw them in the ink of the staff. */
+    .vf-stavenote > path[stroke="#444"] {
+      stroke: currentColor;
+      opacity: 0.62;
+    }
+    /* Score text is Literata. Music glyphs (Bravura, private-use characters) keep their font and size: they are the texts
+       at 30pt or 20pt, or with Bravura named on them. VexFlow measured the fret numbers in a bold sans-serif at 10.5pt:
+       Literata at 13px and weight 600 is about as wide, so the tab lines still stop short of each number. */
+    .vf-tabnote text:not([font-size="30pt"], [font-size="20pt"], [font-family*="Bravura"]) {
+      font-family: var(--font-book-serif), serif;
+      font-size: 13px;
+      font-variant-numeric: lining-nums tabular-nums;
+      font-weight: 600;
+    }
+    /* Words on a note ("full", "P.S."): small italic. */
+    .vf-tabnote text[font-size="10pt"]:not([font-family*="Bravura"]),
+    .vf-tabnote text:not([font-size]):not([font-family*="Bravura"]) {
+      font-size: 11px;
+      font-style: italic;
+      font-weight: 400;
+    }
+    /* The bar numbers: the only texts that are children of the top group. They inherit Bravura from the SVG. */
+    svg > g > text:not([font-size="30pt"], [font-size="20pt"]) {
+      fill: var(--ink-3);
+      font-family: var(--font-book-serif), serif;
+      font-size: 11px;
+      font-style: italic;
+      font-variant-numeric: lining-nums;
+    }
+    /* Chord names over the staff: semibold, as in a lead sheet. VexFlow measured them in a bold sans-serif. */
+    svg > text[font-family="sans-serif"][font-size="12pt"] {
+      font-family: var(--font-book);
+      font-size: 15px;
+      font-weight: 600;
+    }
+    /* Playing marks over the tab (P.M., let ring, a change of capo or tempo), hammer-on and pull-off letters: italic. */
+    svg > text[font-family="sans-serif"]:not([font-size="12pt"]),
+    svg > text[font-family="Academico"] {
+      font-family: var(--font-book-serif), serif;
+      font-size: 12px;
+      font-style: italic;
+      font-weight: 400;
+    }
+    /* Dynamics: bold italic. */
+    svg > text[font-family="serif"] {
+      font-family: var(--font-book-serif), serif;
+      font-size: 16px;
+      font-style: italic;
+      font-weight: 700;
+    }
+  }
+
+  /* The tempo mark over the first system: a bold metronome mark, then the style in italic, as in an engraved score. */
+  [data-slot="score-tempo"] {
+    position: relative;
+    z-index: 1;
+    margin-bottom: var(--space-1);
+    color: var(--ink);
+    font-family: var(--font-book-music);
+    font-size: var(--text-base);
+    font-variant-numeric: lining-nums;
+    font-weight: 600;
+    line-height: 1.2;
+
+    i {
+      font-family: var(--font-book);
+      font-style: italic;
+      font-weight: 400;
+    }
+  }
+  /* With the notation on, the clef leaves free space over the first staff: the mark moves down into it. */
+  [data-slot="score"]:has(.vf-stavenote) > [data-slot="score-tempo"] {
+    margin-bottom: calc(-1 * var(--space-6));
+  }
+
+  /* The playhead: the highlighter over one system, from the top line of the staff to the bottom line of the tab. */
+  [data-slot="playhead"] {
+    border-radius: 0;
+    background:
+      var(--tex-playhead) left 0 top var(--system-top) / 100% calc(100% - var(--system-top) - var(--system-bottom))
+      no-repeat;
+    mix-blend-mode: var(--playhead-blend);
+  }
+
+  /* A scale has no chord names over its staff: the staff moves up into their space. */
+  [data-slot="scroller"] [data-slot="score"] {
+    margin-top: calc(-1 * var(--space-4));
+  }
+
+  /* The tempo of a scale: a metronome mark over a slider. */
+  [data-slot="tempo"] {
+    p {
+      color: var(--ink);
+      font-size: var(--text-md);
+      font-variant-numeric: lining-nums tabular-nums;
+      line-height: 1.1;
+      text-align: right;
+    }
+    p span:first-child {
+      font-size: var(--text-lg);
+      font-weight: 500;
+    }
+    p span:last-child {
+      color: var(--ink-2);
+      font-size: var(--text-base);
+      font-style: italic;
+      text-transform: lowercase; /* "bpm", as on the songs */
+    }
+  }
+
+  [data-slot="pickers"] {
+    margin-inline: var(--margin);
+    padding-inline: 0;
+    border-color: var(--rule);
+
+    /* Each group of scales is a table as wide as the row of keys, so the right edges line up. */
+    nav {
+      justify-self: stretch;
+    }
+    nav [data-slot="segment"] {
+      flex: 1 1 auto;
+    }
+    [data-slot="segment"] {
+      height: var(--control-lg);
+    }
+  }
+}
+
+@media (min-width: 48rem) {
+  /* The tempo: a line of its own under the title, the mark and then its slider. */
+  html[data-design="book"] [data-slot="tempo"] {
+    display: flex;
+    flex-basis: 100%;
+    align-items: center;
+    gap: var(--space-4);
+    width: auto;
+    margin-left: 0;
+
+    p {
+      flex: none;
+      text-align: left;
+    }
+    [data-slot="slider"] {
+      flex: none;
+      width: var(--tempo-slider);
+      margin-top: 0;
+    }
+  }
+  html[data-design="book"] [data-slot="scroller"] {
+    > [data-slot="page"] > .h-6 {
+      height: 0;
+    }
+    > [data-slot="pickers"] {
+      padding-block: var(--space-6);
+    }
+  }
+
+  /* The head of a song is set as the first page of a score: the title in the middle, the credit line under it. */
+  html[data-design="book"] main[data-slot="page"]:has(> [data-slot="song-bar"]) {
+    > [data-slot="page-title"] {
+      margin-top: var(--space-2);
+      font-size: var(--text-3xl);
+      text-align: center;
+    }
+    > [data-slot="page-lede"] {
+      max-width: 48rem;
+      margin-inline: auto;
+      text-align: center;
+      text-wrap: balance;
+    }
+    > [data-slot="versions"] {
+      justify-content: center;
+    }
+  }
+}
+
+/* Under a wide page the numbers of a song start a line of their own, so no line ends with a separator. */
+@media (max-width: 63.99rem) {
+  html[data-design="book"] [data-slot="page-lede-numbers"] {
+    display: block;
+    > span:first-child {
+      display: none;
+    }
+  }
+}
+
+/* 12. The transport bar */
+html[data-design="book"] {
+  [data-slot="transport"] {
+    margin-inline: var(--margin);
+    padding-inline: 0;
+    border-top: var(--hairline) solid var(--rule-strong);
+  }
+
+  /* The score scrolls on under the transport: its last lines fade into the paper. */
+  main[data-slot="page"]:has(+ [data-slot="transport"]),
+  [data-slot="scroller"]:has(+ [data-slot="transport"]) {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent);
+  }
+
+  /* The times: even figures, so they do not move while they count. */
+  [data-slot="seek"] {
+    > span {
+      width: auto;
+      min-width: var(--space-10);
+    }
+    color: var(--ink-2);
+    font-size: var(--text-sm);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .icon-button {
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink-2);
+
+    svg {
+      width: var(--icon);
+      height: var(--icon);
+      stroke-width: 1.5;
+    }
+    &:hover:not(:disabled) {
+      background: var(--wash);
+      color: var(--ink);
+    }
+    &:active:not(:disabled) {
+      background: var(--wash-strong);
+    }
+    /* On: a short stroke of the marker under the icon, and the icon in full ink. */
+    &[aria-pressed="true"],
+    &[aria-pressed="true"]:hover {
+      background: var(--tex-mark-line) center bottom 5px / 60% 7px no-repeat;
+      color: var(--ink);
+      svg {
+        stroke-width: 1.75;
+      }
+    }
+  }
+
+  [data-slot="transport"]:not([data-folded]) {
+    padding-bottom: max(var(--space-6), calc(env(safe-area-inset-bottom) + var(--space-2)));
+  }
+  [data-slot="transport"] div:not([data-slot="volume"]):has(> .icon-button[data-caption], > [data-slot="volume"]) {
+    column-gap: var(--space-4);
+  }
+  /* The word under a transport button: small, in the third ink. */
+  .icon-button[data-caption]::after {
+    translate: -50% var(--space-1);
+    color: var(--ink-3);
+    font-family: var(--font-book);
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+  .icon-button[aria-pressed="true"][data-caption]::after {
+    color: var(--ink);
+  }
+  [data-slot="volume"] {
+    &:hover,
+    &[data-open],
+    &:has(:focus-visible) {
+      background: var(--wash);
+    }
+  }
+
+  /* Play: a solid ink disc, the one solid on the page. */
+  [data-slot="play-button"] {
+    border: 0;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--paper);
+
+    &:hover:not(:disabled) {
+      background: var(--ink);
+      color: var(--paper);
+    }
+    /* The count-in. */
+    > span {
+      font-size: var(--text-md);
+      font-variant-numeric: lining-nums tabular-nums;
+      font-weight: 600;
+    }
+  }
+
+  /* Nothing to play or clear: the same buttons, faded, with no hover. */
+  :is([data-slot="play-button"], .icon-button):disabled {
+    opacity: 0.38;
+    scale: 1;
+  }
+
+  [data-slot="fold-button"][aria-expanded] {
+    background: transparent;
+    box-shadow: inset 0 0 0 var(--hairline) var(--rule-strong);
+    &:hover {
+      background: var(--wash);
+    }
+  }
+  [data-slot="transport"][data-folded] {
+    padding-block: var(--space-2);
+  }
+
+  [data-slot="parts-button"] {
+    border: var(--hairline) solid var(--rule-strong);
+    border-radius: var(--radius);
+    color: var(--ink-2);
+    &:hover {
+      border-color: var(--ink);
+    }
+  }
+
+  /* Inside a popover */
+  [data-slot="popover-content"] {
+    p.text-2xl {
+      font-size: var(--text-xl);
+      font-variation-settings: "opsz" 72;
+      font-weight: 400;
+      line-height: 1;
+    }
+    .rounded-full[class~="group/button"] {
+      border-radius: 50%;
+    }
+    .tabular-nums {
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    /* The speed presets: a row of hairline boxes. The chosen one has the highlighter. */
+    .grid:has(> button) {
+      gap: var(--hairline);
+      overflow: hidden;
+      border: var(--hairline) solid var(--rule-strong);
+      border-radius: var(--radius);
+    }
+    .grid > button {
+      border-radius: 0;
+      background: transparent;
+      box-shadow: var(--hairline) 0 0 var(--rule);
+      font-size: var(--text-sm);
+      font-variant-numeric: lining-nums tabular-nums;
+      font-weight: 400;
+      &:hover {
+        background: var(--wash);
+      }
+      &:focus-visible {
+        outline-offset: calc(-1 * var(--rule-thick) - 1px);
+      }
+      &[aria-pressed="true"] {
+        background: var(--mark);
+        color: var(--on-highlight);
+        font-weight: 600;
+      }
+    }
+    /* The parts */
+    li > button {
+      border-radius: var(--radius);
+      font-size: var(--text-sm);
+      &:hover {
+        background: var(--wash);
+      }
+      &[aria-pressed="true"] {
+        background: var(--mark);
+        color: var(--on-highlight);
+      }
+    }
+  }
+}
+
+/* 13. A phone: each control is a touch target, and the page starts high. */
+@media (max-width: 47.99rem) {
+  html[data-design="book"] {
+    --margin: var(--space-4);
+
+    [data-slot="nav"] > nav {
+      gap: 0;
+    }
+    [data-slot="nav-links"] {
+      gap: var(--space-1);
+    }
+    [data-slot="nav-link"] {
+      display: flex;
+      align-items: center;
+      min-height: var(--target);
+      padding-inline: var(--space-1-5);
+      font-size: var(--text-sm);
+    }
+    [data-slot="nav-brand"] {
+      justify-content: center;
+      min-width: var(--target);
+      min-height: var(--target);
+      padding: 0;
+    }
+    [data-slot="theme-toggle"] {
+      margin-left: 0;
+    }
+    [class~="group/button"],
+    [data-slot="select-trigger"],
+    [data-slot="segment"],
+    [data-slot="search"] input,
+    [data-slot="versions"] a,
+    [data-slot="popover-content"] .grid > button {
+      min-height: var(--target);
+    }
+    [class~="group/button"]:is(.size-8, .size-9, .size-10) {
+      min-width: var(--target);
+    }
+    [data-slot="song-bar-back"] {
+      display: flex;
+      align-items: center;
+      min-height: var(--target);
+    }
+    [data-slot="versions"] a {
+      display: flex;
+      align-items: center;
+    }
+    [data-slot="page-title"] {
+      font-size: var(--text-xl);
+    }
+    [data-slot="page-lede"] {
+      margin-top: var(--space-1);
+      font-size: var(--text-sm);
+    }
+    [data-slot="home-title"] {
+      font-size: var(--text-2xl);
+    }
+    [data-slot="home-inner"] {
+      padding-top: var(--space-6);
+    }
+    svg[data-slot="home-neck"] {
+      margin-top: var(--space-6);
+      text {
+        font-size: 30px;
+      }
+    }
+    [data-slot="home-links"] {
+      margin-top: var(--space-6);
+    }
+    [data-slot="home-link"] {
+      padding-block: var(--space-2);
+    }
+
+    [data-slot="page"].px-6,
+    [data-slot="page"] .px-6,
+    [data-slot="page-head"],
+    [data-slot="chord-list"] {
+      padding-inline: var(--margin);
+    }
+    [data-slot="page"].pt-8 {
+      padding-top: var(--space-5);
+    }
+    [data-slot="sidebar"] {
+      margin-inline: var(--margin);
+      padding-inline: 0;
+    }
+
+    /* Chords: the filters are compact, so the first chord shows on the first screen. */
+    [data-slot="page-head"] {
+      padding-block: var(--space-4) var(--space-3);
+    }
+    [data-slot="sidebar"] {
+      padding-block: 0 var(--space-3);
+
+      > :not(:last-child) {
+        margin-block-end: var(--space-2);
+      }
+      > .space-y-2 > [data-slot="label"] {
+        display: none;
+      }
+      > .space-y-2 > * + * {
+        margin-top: var(--space-1-5);
+      }
+      [data-slot="segmented"] {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+      }
+      [data-slot="segment"] {
+        padding-inline: 0;
+        font-size: var(--text-xs);
+        &.col-span-full {
+          grid-column: span 2;
+        }
+      }
+      [data-slot="field"] {
+        flex-direction: row;
+        align-items: center;
+        gap: var(--space-2);
+
+        [data-slot="select-trigger"] {
+          flex: 1;
+          min-width: 0;
+        }
+      }
+      > .border-t {
+        padding-top: 0;
+        border-top: 0;
+        h2 {
+          display: none;
+        }
+      }
+      [data-slot="finger-legend"] {
+        font-size: var(--text-xs);
+        column-gap: var(--space-3);
+      }
+    }
+    [data-slot="chord-row"] {
+      gap: var(--space-1);
+      padding-block: var(--space-4);
+
+      > div:first-child {
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-3);
+      }
+    }
+    [data-slot="chord-row"] > ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      > li {
+        justify-content: start;
+      }
+    }
+
+    /* With "Clear filters" the filters do not fit one line. */
+    [data-slot="toolbar"] div:has(> [data-slot="clear-filters"]) {
+      display: contents;
+    }
+
+    /* A song row ends with a chevron: it opens the song. */
+    [data-slot="song-row"] {
+      position: relative;
+      padding-right: var(--space-8);
+
+      &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        right: var(--space-3);
+        width: var(--space-2);
+        height: var(--space-2);
+        border-top: var(--hairline) solid var(--ink-3);
+        border-right: var(--hairline) solid var(--ink-3);
+        rotate: 45deg;
+        translate: 0 -50%;
+      }
+    }
+    [data-slot="page-lede"] {
+      text-wrap: balance;
+    }
+
+    /* Scales: the title, the two selects, then the score, all on the first screen. */
+    [data-slot="scroller"] > [data-slot="page"] {
+      padding-top: var(--space-4);
+
+      > div:first-child {
+        row-gap: var(--space-2);
+      }
+      > .h-6 {
+        height: var(--space-3);
+      }
+    }
+    [data-slot="pickers-compact"] {
+      margin-top: var(--space-3);
+      column-gap: var(--space-3);
+
+      [data-slot="field"] {
+        gap: var(--space-1);
+      }
+      [data-slot="select-trigger"] {
+        min-width: 0;
+        font-size: var(--text-xs);
+      }
+    }
+    [data-slot="tempo"] {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+
+      p {
+        flex: none;
+      }
+      [data-slot="slider"] {
+        flex: 1;
+        margin-top: 0;
+      }
+    }
+
+    /* The song: a short head, so the music starts high on the screen. */
+    [data-slot="song-bar"] {
+      margin-bottom: var(--space-1);
+    }
+    [data-slot="song-source"] {
+      display: none;
+    }
+    [data-slot="score"] [data-row] + [data-row] {
+      margin-top: var(--space-4);
+    }
+    [data-slot="song-bar"] ~ [data-slot="page-title"] {
+      font-size: var(--text-lg);
+    }
+    /* The credit at the left, the versions beside it at the right. */
+    main[data-slot="page"]:has(> [data-slot="song-bar"]) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-content: start;
+      column-gap: var(--space-3);
+
+      > * {
+        grid-column: 1 / -1;
+      }
+      > [data-slot="page-lede"]:has(+ [data-slot="versions"]) {
+        grid-column: 1;
+      }
+      > [data-slot="versions"] {
+        grid-column: 2;
+        align-self: end;
+        margin-top: 0;
+        gap: 0;
+
+        a {
+          padding-inline: var(--space-2);
+          font-size: var(--text-xs);
+        }
+      }
+    }
+    /* The credit is one line, cut short if it must be; the numbers are the second line. */
+    [data-slot="song-bar"] ~ [data-slot="page-lede"] {
+      overflow: clip; /* not hidden: a scroll box in a grid row gets no height of its own */
+      font-size: var(--text-sm);
+      line-height: 1.4;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    /* The search of the songs is a plain word, as quiet as the link back. */
+    [data-slot="song-search-button"].border-border,
+    [data-slot="song-search-button"].border-border:hover {
+      border-color: transparent;
+      color: var(--ink-2);
+    }
+    [data-slot="score-tempo"] {
+      font-size: var(--text-sm);
+    }
+    [data-slot="versions"] {
+      margin-top: var(--space-2);
+    }
+    [data-slot="versions"] + .h-8 {
+      height: var(--space-2);
+    }
+    [data-slot="transport"] {
+      padding-top: var(--space-3);
+    }
+    .icon-button[data-caption]::after {
+      font-size: 0.6875rem;
+    }
+    main[data-slot="page"]:has(> [data-slot="song-bar"]) > .h-8 {
+      height: var(--space-2);
+    }
+  }
+}
+
+/* A narrow phone: the four links of the running head stay on one line, and the transport buttons close up. */
+@media (max-width: 23.99rem) {
+  html[data-design="book"] [data-slot="nav-links"] {
+    gap: 0;
+  }
+  html[data-design="book"]
+    [data-slot="transport"]
+    div:not([data-slot="volume"]):has(> .icon-button[data-caption], > [data-slot="volume"]) {
+    column-gap: var(--space-2);
+  }
+  html[data-design="book"] [data-slot="nav-link"] {
+    padding-inline: var(--space-1);
+    font-size: var(--text-xs);
+  }
+}
+
+/* 14. Less motion */
+@media (prefers-reduced-motion: reduce) {
+  html[data-design="book"] {
+    [data-slot="pill"],
+    [class~="group/button"],
+    [data-slot="slider-thumb"],
+    [data-slot="home-link-label"] {
+      transition-duration: 0.01ms;
+    }
+  }
+}
+
+/* The sticky songs toolbar paints its background over what reaches into it: keep the title's descenders inside the title. */
+html[data-design="book"] [data-slot="page"] > [data-slot="page-title"]:has(+ [data-slot="toolbar"]) {
+  padding-bottom: 0.2em;
+}

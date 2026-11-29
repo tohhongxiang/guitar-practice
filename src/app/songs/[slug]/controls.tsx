@@ -2,6 +2,7 @@
 
 import {
   CheckIcon,
+  ChevronDownIcon,
   ChevronUpIcon,
   GaugeIcon,
   ListMusicIcon,
@@ -16,7 +17,7 @@ import {
   VolumeXIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
@@ -24,8 +25,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import type { Part, Song } from "@/lib/songs";
 import { cn } from "@/lib/utils";
 
+// "icon-button" is a plain class, a hook for the design themes. Its data-caption shows as a label under it (globals.css),
+// because a touch screen shows no tooltip.
 export const ICON_BUTTON =
-  "size-10 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground aria-pressed:text-primary aria-pressed:hover:text-primary aria-pressed:[&_svg]:stroke-[2.75] [&_svg:not([class*='size-'])]:size-5";
+  "icon-button size-10 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground aria-pressed:text-primary aria-pressed:hover:text-primary aria-pressed:[&_svg]:stroke-[2.75] [&_svg:not([class*='size-'])]:size-5";
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2];
 const SPEED_MIN = SPEEDS[0];
@@ -38,7 +41,7 @@ const clampSpeed = (s: number) => Math.round(Math.min(SPEED_MAX, Math.max(SPEED_
 export function VersionSwitch({ versions, current }: { versions: Song[]; current: Song }) {
   if (versions.length < 2) return null;
   return (
-    <nav aria-label="Versions" className="mt-3 flex flex-wrap gap-1">
+    <nav aria-label="Versions" data-slot="versions" className="mt-3 flex flex-wrap gap-1">
       {versions.map(({ slug, version }, i) => (
         <Link
           key={version}
@@ -93,7 +96,7 @@ export function SeekBar({
 }) {
   const wasPlaying = useRef(false);
   return (
-    <div className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums">
+    <div data-slot="seek" className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums">
       <span className="w-9 text-right">{clock(elapsed)}</span>
       <Slider
         className="flex-1 text-foreground"
@@ -126,12 +129,14 @@ export function PlayButton({
   loading = false,
   count = null,
   tip = "Play",
+  disabled = false,
   onClick,
 }: {
   playing: boolean;
   loading?: boolean;
   count?: number | null;
   tip?: string;
+  disabled?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -139,6 +144,8 @@ export function PlayButton({
       <Button
         aria-label={playing ? "Pause" : "Play"}
         onClick={onClick}
+        disabled={disabled}
+        data-slot="play-button"
         className="size-12 rounded-full bg-primary text-primary-foreground hover:scale-105 hover:bg-primary active:scale-95 [&_svg:not([class*='size-'])]:size-5"
       >
         {count ? (
@@ -155,58 +162,150 @@ export function PlayButton({
   );
 }
 
+// A touch screen has no hover, so there a volume button opens its slider in a popover.
+const touchQuery = "(hover: none)";
+const subscribeTouch = (onChange: () => void) => {
+  const mq = window.matchMedia(touchQuery);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+};
+const useTouch = () =>
+  useSyncExternalStore(
+    subscribeTouch,
+    () => window.matchMedia(touchQuery).matches,
+    () => false,
+  );
+
+/**
+ * Which volume control of a row is open. A control opens when the mouse reaches it and stays open until the mouse
+ * reaches another control of the row or leaves the row. Closing on leave would slide the next control away from
+ * under the mouse, as the open slider shrinks.
+ */
+export function useOpenControl() {
+  const [open, setOpen] = useState<string | null>(null);
+  const mouse = (e: React.PointerEvent) => e.pointerType === "mouse";
+  return {
+    row: { onPointerLeave: (e: React.PointerEvent) => mouse(e) && setOpen(null) },
+    /** For a button with no slider, such as Restart: reaching it closes the open slider. */
+    plain: { onPointerEnter: (e: React.PointerEvent) => mouse(e) && setOpen(null) },
+    control: (name: string) => ({ active: open === name, onActivate: () => setOpen(name) }),
+  };
+}
+
 export function VolumeControl({
   label,
   value,
   onChange,
   open = false,
+  active = false,
+  onActivate,
   icon,
+  caption,
 }: {
   label: string;
   value: number;
   onChange: (v: number) => void;
+  /** Always open, as in the parts menu. */
   open?: boolean;
+  /** Open while the mouse is on it or next to it (see useOpenControl). */
+  active?: boolean;
+  onActivate?: () => void;
   icon?: LucideIcon;
+  /** The label under the button, in the transport. */
+  caption?: string;
 }) {
   const unmuted = useRef(1);
+  const touch = useTouch();
   const Icon = icon ?? (value === 0 ? VolumeXIcon : value < 0.5 ? Volume1Icon : Volume2Icon);
+  const muteLabel = `${value === 0 ? "Unmute" : "Mute"} ${label}`;
+  const mute = (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={muteLabel}
+      aria-pressed={icon ? value > 0 : undefined}
+      data-caption={caption}
+      className={ICON_BUTTON}
+      onClick={() => {
+        if (value > 0) unmuted.current = value;
+        onChange(value > 0 ? 0 : unmuted.current);
+      }}
+    >
+      <Icon />
+    </Button>
+  );
+  const slider = (
+    <Slider
+      className="text-foreground"
+      min={0}
+      max={1}
+      step={0.01}
+      value={value}
+      label={`${label} volume`}
+      valueText={(v) => `${Math.round(v * 100)}%`}
+      onValueChange={onChange}
+    />
+  );
+
+  if (touch && !open)
+    return (
+      <Popover>
+        <PopoverTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`${label} volume`}
+              aria-pressed={icon ? value > 0 : undefined}
+              data-slot="volume"
+              data-caption={caption}
+              className={ICON_BUTTON}
+            >
+              <Icon />
+            </Button>
+          }
+        />
+        <PopoverContent side="top" className="w-64 flex-row items-center gap-2 p-2 pr-4">
+          {mute}
+          <div className="flex-1">{slider}</div>
+        </PopoverContent>
+      </Popover>
+    );
+
   return (
-    <div className="group/volume flex items-center rounded-full transition-colors hover:bg-muted has-focus-visible:bg-muted">
-      <Tip label={`${value === 0 ? "Unmute" : "Mute"} ${label}`}>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={`${value === 0 ? "Unmute" : "Mute"} ${label}`}
-          aria-pressed={icon ? value > 0 : undefined}
-          className={ICON_BUTTON}
-          onClick={() => {
-            if (value > 0) unmuted.current = value;
-            onChange(value > 0 ? 0 : unmuted.current);
-          }}
-        >
-          <Icon />
-        </Button>
-      </Tip>
+    <div
+      data-slot="volume"
+      data-open={open || active || undefined}
+      onPointerEnter={(e) => e.pointerType === "mouse" && onActivate?.()}
+      className="group/volume flex items-center rounded-full transition-colors data-open:bg-muted has-focus-visible:bg-muted"
+    >
+      <Tip label={muteLabel}>{mute}</Tip>
       <div
         className={cn(
-          "w-0 overflow-hidden transition-[width] duration-150 ease-in-out group-hover/volume:w-24 group-has-focus-visible/volume:w-24",
-          open && "w-24",
+          "w-0 overflow-hidden transition-[width] duration-150 ease-in-out group-has-focus-visible/volume:w-24",
+          (open || active) && "w-24",
         )}
       >
-        <div className="w-24 pr-4 pl-1">
-          <Slider
-            className="text-foreground"
-            min={0}
-            max={1}
-            step={0.01}
-            value={value}
-            label={`${label} volume`}
-            valueText={(v) => `${Math.round(v * 100)}%`}
-            onValueChange={onChange}
-          />
-        </div>
+        <div className="w-24 pr-4 pl-1">{slider}</div>
       </div>
     </div>
+  );
+}
+
+/** The button that folds the transport to its seek bar and Play button. It shows on a phone only. */
+export function FoldButton({ folded, onClick }: { folded: boolean; onClick: () => void }) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label="All player controls"
+      aria-expanded={!folded}
+      data-slot="fold-button"
+      className={cn(ICON_BUTTON, "aria-expanded:bg-transparent md:hidden")}
+      onClick={onClick}
+    >
+      {folded ? <ChevronUpIcon /> : <ChevronDownIcon />}
+    </Button>
   );
 }
 
@@ -216,7 +315,9 @@ export function PartsMenu({
   onPart,
   volumes,
   onVolume,
+  className,
 }: {
+  className?: string;
   parts: Part[];
   part: number;
   onPart: (part: number) => void;
@@ -229,7 +330,11 @@ export function PartsMenu({
         render={
           <Button
             variant="ghost"
-            className="h-10 max-w-full justify-self-start rounded-full px-4 text-muted-foreground hover:text-foreground @5xl:col-start-1 @5xl:row-start-1 @5xl:mb-1"
+            data-slot="parts-button"
+            className={cn(
+              "h-10 max-w-full justify-self-start rounded-full px-4 text-muted-foreground hover:text-foreground @5xl:col-start-1 @5xl:row-start-1 @5xl:mb-1",
+              className,
+            )}
           >
             <ListMusicIcon />
             <span className="truncate text-foreground">{parts[part].name}</span>
@@ -278,6 +383,7 @@ export function SpeedMenu({
               size="icon"
               aria-label="Playback speed"
               aria-pressed={speed !== 1}
+              data-caption={`${speed}×`}
               className={ICON_BUTTON}
             >
               <GaugeIcon />

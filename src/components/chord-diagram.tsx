@@ -14,7 +14,7 @@ const FINGERS = ["Index", "Middle", "Ring", "Pinky"];
 export function ChordDiagram({ position }: { position: Position }) {
   const { frets, fingers, barres, baseFret } = position;
   return (
-    <svg viewBox="0 0 150 172" className="w-[9.5rem]" aria-hidden>
+    <svg viewBox="0 0 150 172" data-slot="chord-diagram" className="w-[9.5rem]" aria-hidden>
       {baseFret > 1 && (
         <text x={X0 - 10} y={fy(1) + 4} fontSize="11" fontWeight="600" textAnchor="end" fill="currentColor">
           {baseFret}fr
@@ -63,19 +63,33 @@ export function ChordDiagram({ position }: { position: Position }) {
         const first = strings[0];
         const last = strings[strings.length - 1];
         return (
-          <rect
-            key={b}
-            x={sx(first) - 8}
-            y={fy(b) - 8}
-            width={sx(last) - sx(first) + 16}
-            height={16}
-            rx={8}
-            fill={fingerColor(finger)}
-          />
+          <g key={b}>
+            <rect
+              x={sx(first) - 8}
+              y={fy(b) - 8}
+              width={sx(last) - sx(first) + 16}
+              height={16}
+              rx={8}
+              fill={fingerColor(finger)}
+            />
+            {finger > 0 && (
+              <text
+                x={(sx(first) + sx(last)) / 2}
+                y={fy(b) + 3.8}
+                fontSize="11"
+                fontWeight="700"
+                textAnchor="middle"
+                fill="white"
+              >
+                {finger}
+              </text>
+            )}
+          </g>
         );
       })}
       {frets.map((f, s) =>
-        f > 0 ? (
+        // The bar above already shows a barred string.
+        f > 0 && !(barres.includes(f) && (fingers[s] === fingers[frets.indexOf(f)] || !fingers[s])) ? (
           <g key={s}>
             <circle
               cx={sx(s)}
@@ -109,7 +123,11 @@ export function ChordDiagram({ position }: { position: Position }) {
 
 export function FingerLegend() {
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground" aria-label="Finger colours">
+    <ul
+      data-slot="finger-legend"
+      className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground"
+      aria-label="Finger colours"
+    >
       {FINGERS.map((name, i) => (
         <li key={name} className="flex items-center gap-1.5">
           <span

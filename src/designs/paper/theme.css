@@ -1,0 +1,2038 @@
+/* The "paper" design. Every rule in this file starts with html[data-design="paper"].
+   The screen is one sheet of a hand-written songbook, edge to edge. All surfaces under the texture have one flat colour.
+   The soft creases of a sheet that was crumpled once are printed on the sheet: they scroll with the page. The shade of the
+   edges is one fixed layer above the page (body::after).
+   Four marks, each with one job:
+   - the hand (Excalifont): titles, chord names and the brand, with ruled boxes;
+   - the typewriter (Courier Prime): every small word and number, sentences, labels and controls;
+   - the marker pen (yellow, gold in dark mode): the one "selected" state, and the playhead;
+   - the pencil (the hand in graphite, a little tilted): counts, tempo marks, empty states.
+   One ink of a ballpoint pen (blue) is the spot colour: the play stamp, the note that plays, the focus ring. */
+
+/* 1. Tokens */
+html[data-design="paper"] {
+  /* Colour roles */
+  --paper: #f0e9d6; /* the sheet */
+  --paper-slip: #f8f3e5; /* a slip of lighter paper that lies on the sheet: menus, popovers */
+  --paper-tint: #e5dcc5; /* a printed tint: hover wash on a slip */
+  --ink: #2b2521; /* text ink, a warm black */
+  --ink-soft: #5f5447; /* second ink for notes and labels: 6.1:1 on the sheet, 5.5:1 in its deepest crease, 4.8:1 on its lightest */
+  --graphite: #4a443d; /* pencil */
+  --ink-off: color-mix(
+    in srgb,
+    var(--ink) 55%,
+    var(--paper)
+  ); /* a control that cannot act: 3.4:1 on the sheet, 4.6:1 in dark mode */
+  --spot: #22449c; /* ballpoint ink: the play stamp, the note that plays, the focus ring, a link under the pointer */
+  --mark: rgb(244 213 60 / 0.9); /* the marker pen: the selected state */
+  --on-mark: var(--ink); /* ink on the marker */
+  --playhead: rgb(244 213 60 / 0.62);
+  --playhead-line: transparent;
+  --playhead-blend: multiply;
+  --wash: color-mix(in srgb, var(--ink) 7%, transparent); /* hover */
+  --wash-strong: color-mix(in srgb, var(--ink) 13%, transparent); /* pressed */
+  --rule: color-mix(in srgb, var(--ink) 26%, transparent); /* hairlines */
+  --rule-strong: color-mix(in srgb, var(--ink) 62%, transparent); /* box outlines */
+  --tex-crease: url("./tex/crease-light.avif"); /* shade and light of the creases: a 1200px tile that repeats with no seam */
+  --tex-mark: url("./tex/mark-light.svg");
+  --edge-shade: rgb(96 66 24 / 0.1);
+
+  /* Type: the hand (Excalifont) for titles and chord names, the typewriter (Courier Prime) for all small text */
+  --font-hand:
+    var(--font-paper-hand), var(--font-paper-hand-ext), var(--font-paper-accidentals), "Segoe Print", cursive;
+  --font-type: var(--font-paper-typed), "Courier New", var(--font-paper-accidentals), monospace;
+  /* The hand for marks in the music: a note sign in it (the tempo's crotchet) comes from the notation's own font. */
+  --font-pencil:
+    var(--font-paper-hand), var(--font-paper-hand-ext), var(--font-paper-accidentals), Bravura, "Segoe Print", cursive;
+  /* The typed steps. A typewriter letter is wide: these are a step under the steps of the hand. */
+  --type-xs: 0.75rem;
+  --type-sm: 0.9375rem;
+  --type: 1rem;
+  --type-lg: 1.125rem;
+  /* The hand reads small for its size: the steps start higher than they would for a book face. */
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
+  --text-base: 1.125rem;
+  --text-lg: 1.375rem;
+  --text-xl: 1.875rem;
+  --text-2xl: 2.5rem;
+  --text-3xl: 3rem;
+  --text-4xl: 3.5rem;
+  --text-5xl: 4.5rem;
+  --text-6xl: 6rem;
+  --type-phone: 0.8125rem; /* typed text that must fit a phone: the running head, the fields */
+  --text-pencil: 1.125rem;
+  --text-pencil-lg: 1.5rem;
+
+  /* Space, on a 4px grid */
+  --space-1: 0.25rem;
+  --space-1-5: 0.375rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-14: 3.5rem;
+  --margin: var(--space-5); /* the page margin of the sheet */
+  --target: 2.5rem; /* the least size of a touch target on a phone */
+
+  /* Sizes */
+  --control-xs: 1.75rem; /* the heights of buttons and fields */
+  --control-sm: 2rem;
+  --control: 2.25rem;
+  --control-lg: 2.5rem;
+  --head: 3.75rem; /* the running head */
+  --icon: 1.25rem;
+  --icon-lg: 1.5rem;
+  --sidebar: 17.5rem;
+  --measure: 56rem; /* the column of the title page */
+  --measure-short: 40rem;
+  --plate: 40rem; /* the width of the neck on the title page */
+  --diagram: 13rem; /* the largest chord diagram */
+  --diagram-min: 10.5rem;
+  --notehead-w: 0.875rem; /* the thumb of a slider */
+  --notehead-h: 0.6875rem;
+  --sup-shift: -0.65em; /* the raised part of a chord name */
+  --board-phone: 440px; /* the part of the neck in view on a phone, before its zoom */
+  --tempo-slider: 24rem; /* 60 to 300 bpm: 1.6px to a beat a minute */
+  --index: 60rem; /* the width of the song index */
+  --fade: 1.5rem; /* the fade of a scroll box into the paper */
+  --mark-x: 4px; /* how far the marker pen stays inside a box */
+  --mark-y: 6px;
+  --system-top: 58px; /* the playhead covers one system: from the top staff line less a space, */
+  --system-bottom: 21px; /* to one tab space under the bottom tab line (34px under it is the foot of the row) */
+
+  /* Shape, border, shadow, motion */
+  --radius: 0.125rem; /* print has square corners; 2px is the spread of the ink */
+  --hairline: 1px;
+  --rule-thick: 2px; /* the heavy rule, and the focus ring */
+  --shadow-slip: 0 0 0 1px var(--rule-strong), 0 1px 1px rgb(58 40 12 / 0.2), 0 8px 16px -6px rgb(58 40 12 / 0.34);
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --fast: 120ms;
+  --slow: 220ms;
+
+  /* The tokens of the components */
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--paper);
+  --card-foreground: var(--ink);
+  --popover: var(--paper-slip);
+  --popover-foreground: var(--ink);
+  --primary: var(--spot);
+  --primary-foreground: var(--paper);
+  --secondary: var(--paper-tint);
+  --secondary-foreground: var(--ink);
+  --muted: var(--paper-tint);
+  --muted-foreground: var(--ink-soft);
+  --accent: var(--paper-tint);
+  --accent-foreground: var(--ink);
+  --border: var(--rule);
+  --input: var(--rule-strong);
+  --ring: var(--spot);
+  --string: color-mix(in srgb, var(--ink) 58%, transparent);
+  /* Four printing inks. Each has 4.5:1 or more against the white finger number. */
+  --finger-1: #27548f;
+  --finger-2: #9a5a0a;
+  --finger-3: #a4281d;
+  --finger-4: #2c6e4f;
+  --font-sans: var(--font-type);
+}
+
+/* Dark mode: navy stock, ivory ink, an opaque gold paint marker with navy ink on it. */
+html[data-design="paper"].dark {
+  --paper: #1b2636;
+  --paper-slip: #26334a;
+  --paper-tint: #2f3d56;
+  --ink: #ece2c9;
+  --ink-soft: #bdb5a1;
+  --graphite: #d0cab8;
+  --spot: #e3b655;
+  --mark: rgb(231 187 90 / 0.94);
+  --on-mark: #1b2636;
+  /* The band of the playhead: gold rules around a pale wash. Gold mixed into navy turns olive, so the gold stays a line. */
+  --playhead: color-mix(in srgb, var(--ink) 10%, transparent);
+  --playhead-line: var(--spot);
+  --playhead-blend: normal;
+  --wash: color-mix(in srgb, var(--ink) 8%, transparent);
+  --wash-strong: color-mix(in srgb, var(--ink) 15%, transparent);
+  --rule: color-mix(in srgb, var(--ink) 24%, transparent);
+  --rule-strong: color-mix(in srgb, var(--ink) 55%, transparent);
+  --tex-crease: url("./tex/crease-dark.avif");
+  --tex-mark: url("./tex/mark-dark.svg");
+  --edge-shade: rgb(0 0 0 / 0.3);
+  --shadow-slip: 0 0 0 1px var(--rule-strong), 0 1px 1px rgb(0 0 0 / 0.4), 0 8px 16px -6px rgb(0 0 0 / 0.6);
+  --string: color-mix(in srgb, var(--ink) 52%, transparent);
+  --finger-1: #4674bf;
+  --finger-2: #a06a14;
+  --finger-3: #c94a3c;
+  --finger-4: #2c8259;
+}
+
+@media (min-width: 48rem) {
+  html[data-design="paper"] {
+    --margin: var(--space-10);
+  }
+}
+
+/* 2. The sheet: it fills the screen */
+html[data-design="paper"] {
+  background: var(--paper);
+  font-synthesis: none; /* the hand has one weight and no italic: never a false bold or slant */
+  font-feature-settings: "kern", "liga", "lnum";
+  caret-color: var(--spot);
+
+  /* Every scroll box has a thin scrollbar in the ink of the rules, with no arrow buttons.
+     The standard property of the app turns these pseudo-elements off in Chrome: reset it here. */
+  scrollbar-color: auto;
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 5px;
+    background: var(--rule-strong) padding-box;
+  }
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  body {
+    background:
+      var(--tex-crease) 0 0 / 1200px,
+      var(--paper);
+    color: var(--ink);
+    font-family: var(--font-type);
+  }
+
+  /* The creases scroll with the page, as print on paper does: each box that scrolls paints the tile on its content
+     (background-attachment: local). The bars and the margins around them show the body's copy, which stays still. */
+  :is([data-slot="home"], [data-slot="page"], [data-slot="scroller"], [data-slot="split"]) {
+    background:
+      var(--tex-crease) 0 0 / 1200px local,
+      var(--paper);
+  }
+  /* A page inside a box that scrolls moves with that box's copy: a second copy would start a new tile at its edge. */
+  [data-slot="scroller"] [data-slot="page"] {
+    background: none;
+  }
+
+  /* The shade of the edges is fixed, above the page and the menus, as light on a sheet is. */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: radial-gradient(125% 95% at 50% 38%, transparent 58%, var(--edge-shade));
+    pointer-events: none;
+    view-transition-name: paper-texture;
+  }
+
+  ::selection {
+    background: var(--mark);
+    color: var(--on-mark);
+  }
+
+  /* Icons are drawn with a finer pen than the default, to sit with the serif. */
+  svg.lucide {
+    stroke-width: 1.5;
+  }
+
+  /* Focus: one clear ring in the spot colour, in place of the soft rings of the components. */
+  :focus-visible {
+    --tw-ring-shadow: 0 0 #0000;
+    outline: var(--rule-thick) solid var(--ring);
+    outline-offset: var(--rule-thick);
+  }
+}
+
+/* A browser without the scrollbar pseudo-elements (Firefox) has the standard properties. */
+@supports not selector(::-webkit-scrollbar) {
+  html[data-design="paper"] {
+    scrollbar-color: var(--rule-strong) transparent;
+    * {
+      scrollbar-width: thin;
+    }
+  }
+}
+
+/* The texture stays in place during a page change. */
+html[data-design="paper"]::view-transition-old(paper-texture) {
+  display: none;
+}
+html[data-design="paper"]::view-transition-new(paper-texture) {
+  animation: none;
+}
+
+/* 3. The running head (nav) */
+html[data-design="paper"] {
+  [data-slot="nav"] {
+    margin-inline: var(--margin);
+    border-bottom: var(--hairline) solid var(--ink);
+    /* A thick rule over the thin one, as under the head of a printed page. */
+    background:
+      linear-gradient(var(--ink), var(--ink)) left bottom var(--rule-thick) / 100% var(--rule-thick) no-repeat;
+
+    > nav {
+      height: var(--head);
+      padding-inline: 0;
+      gap: var(--space-1);
+      overflow: visible;
+    }
+  }
+
+  [data-slot="nav-brand"] {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0;
+    padding: var(--space-2) var(--space-2) var(--space-2) 0;
+    border-radius: var(--radius);
+    color: var(--ink);
+    font-family: var(--font-hand);
+
+    svg {
+      width: var(--icon);
+      height: var(--icon);
+    }
+  }
+
+  [data-slot="nav-links"] {
+    margin-left: auto;
+    gap: var(--space-1);
+  }
+
+  [data-slot="nav-link"] {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius);
+    color: color-mix(in srgb, var(--ink) 82%, var(--paper));
+    font-size: var(--type);
+    font-weight: 400;
+    line-height: 1.35;
+
+    svg {
+      display: none;
+    }
+    &:hover {
+      color: var(--ink);
+    }
+    &[data-active] {
+      color: var(--on-mark);
+    }
+  }
+
+  [data-slot="theme-toggle"] {
+    display: grid;
+    place-items: center;
+    width: var(--target);
+    height: var(--target);
+    margin-left: var(--space-3);
+    padding: 0;
+    border-radius: 50%;
+    color: var(--ink);
+
+    svg {
+      width: var(--icon);
+      height: var(--icon);
+    }
+    &:hover {
+      background: var(--wash);
+    }
+    &:active {
+      background: var(--wash-strong);
+    }
+  }
+
+  /* The sliding highlight is a stroke of the marker pen. */
+  [data-slot="pill"] {
+    border-radius: 0;
+    background: var(--tex-mark) center / 100% 100% no-repeat;
+    transition-duration: var(--slow);
+    transition-timing-function: var(--ease);
+  }
+  [data-slot="nav-links"] > [data-slot="pill"] {
+    background-size: 100% 90%;
+    background-position: center 55%;
+  }
+  /* Before the script of the page runs there is no sliding highlight. Then the chosen item has the mark itself. */
+  [data-slot="nav-links"]:not(:has(> [data-slot="pill"])) > [data-slot="nav-link"][data-active] {
+    background: var(--tex-mark) center 55% / 100% 90% no-repeat;
+  }
+}
+
+/* The title page has the name as its title: the running head shows only the mark. */
+@media (min-width: 48rem) {
+  html[data-design="paper"]:not(:has([data-slot="home-title"])) [data-slot="nav-wordmark"] {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    font-size: var(--text-base);
+    white-space: nowrap;
+  }
+}
+
+/* 4. Shared type */
+html[data-design="paper"] {
+  [data-slot="page-title"] {
+    font-family: var(--font-hand);
+    font-size: var(--text-2xl);
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: 0;
+  }
+
+  [data-slot="page-lede"] {
+    margin-top: var(--space-2);
+    color: var(--ink-soft);
+    font-size: var(--type);
+
+    a {
+      text-decoration-thickness: var(--hairline);
+      text-underline-offset: 0.2em;
+      &:hover {
+        color: var(--spot);
+      }
+    }
+  }
+
+  /* "Also called": a typed line, with the names of the chords written by hand. */
+  [data-slot="finder-result"] > p:not([data-slot]) {
+    color: var(--ink-soft);
+    font-size: var(--type);
+  }
+  [data-slot="finder-result"] p span span {
+    font-family: var(--font-hand);
+    font-size: var(--text-lg);
+  }
+
+  /* Labels of a form. */
+  [data-slot="label"],
+  [data-slot="field"] {
+    color: var(--ink-soft);
+    font-size: var(--type-sm);
+    font-weight: 400;
+  }
+
+  /* Pencil: what a player writes on the sheet. Counts, tempo marks and empty states. */
+  [data-slot="count"],
+  [data-slot="score-tempo"],
+  [data-slot="tempo"] p {
+    color: var(--graphite);
+    font-family: var(--font-hand);
+    font-size: var(--text-pencil);
+    font-style: normal;
+    font-weight: 400;
+    line-height: 1.1;
+  }
+  [data-slot="count"],
+  [data-slot="score-tempo"],
+  [data-slot="tempo"] p {
+    rotate: -1.5deg;
+    transform-origin: left center;
+  }
+
+  [data-slot="highlight"] {
+    padding-inline: var(--hairline);
+    border-radius: 0;
+    background: var(--mark);
+    color: var(--on-mark);
+  }
+}
+
+/* 5. Controls */
+html[data-design="paper"] {
+  /* Buttons are printed boxes. A button has the class group/button; a popover or tooltip trigger replaces its data-slot. */
+  [class~="group/button"] {
+    border-radius: var(--radius);
+    font-size: var(--type-sm);
+    font-weight: 400;
+    transition-duration: var(--fast);
+
+    /* The plain button: no box until the pointer is on it. */
+    &:hover,
+    &[aria-expanded="true"] {
+      background: var(--wash);
+      color: var(--ink);
+    }
+    &:active {
+      background: var(--wash-strong);
+    }
+
+    /* Outline: a ruled box. */
+    &.border-border {
+      border-color: var(--rule-strong);
+      background: transparent;
+      color: var(--ink);
+      &:hover,
+      &[aria-expanded="true"] {
+        border-color: var(--ink);
+        background: var(--wash);
+      }
+      &[data-active] {
+        border-color: var(--ink);
+        background: var(--tex-mark) center / calc(100% - var(--mark-x)) calc(100% - var(--mark-y)) no-repeat;
+        color: var(--on-mark);
+        svg {
+          color: var(--on-mark);
+        }
+      }
+    }
+
+    /* Secondary: a ruled circle (the slower and faster buttons). */
+    &.bg-secondary {
+      border-color: var(--rule-strong);
+      background: transparent;
+      &:hover {
+        border-color: var(--ink);
+        background: var(--wash);
+      }
+    }
+
+    /* Primary: a block of the spot colour. */
+    &.bg-primary {
+      border-color: var(--spot);
+      background: var(--spot);
+      color: var(--paper);
+      &:hover {
+        background: color-mix(in srgb, var(--spot) 88%, var(--ink));
+        color: var(--paper);
+      }
+    }
+
+    /* A control that cannot act is not inked: its words in faded ink, its box a dashed pencil line.
+       Play and the round tools fade instead, as one piece (section on the playbar). */
+    &:disabled:not([data-slot="play-button"], .icon-button) {
+      opacity: 1;
+      color: var(--ink-off);
+      svg {
+        color: var(--ink-off);
+      }
+      &:is(.border-border, .bg-secondary, .bg-primary) {
+        border-style: dashed;
+        border-color: var(--ink-off);
+        background: transparent;
+      }
+    }
+
+    &.h-9 {
+      height: var(--control-lg);
+      padding-inline: var(--space-4);
+      font-size: var(--type);
+    }
+    &.h-7 {
+      height: var(--control-sm);
+      padding-inline: var(--space-3);
+      font-size: var(--type-sm);
+    }
+    &.h-6 {
+      height: var(--control-xs);
+      font-size: var(--type-sm);
+    }
+    /* A text button without a box has the underline of a link. */
+    &.h-6,
+    &.h-7:not(.border-border) {
+      text-decoration: underline;
+      text-decoration-thickness: var(--hairline);
+      text-underline-offset: 0.2em;
+    }
+  }
+
+  /* Fields are ruled boxes too. */
+  [data-slot="select-trigger"] {
+    height: var(--control-sm);
+    padding: 0 var(--space-2) 0 var(--space-3);
+    border-color: var(--rule-strong);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--ink);
+    font-size: var(--type-sm);
+    font-style: normal;
+
+    &:hover,
+    &[data-popup-open] {
+      border-color: var(--ink);
+      background: var(--wash);
+    }
+    svg {
+      color: var(--ink-soft);
+    }
+  }
+
+  [data-slot="search"] {
+    input {
+      height: var(--control-sm);
+      padding-left: var(--space-8);
+      border-color: var(--rule-strong);
+      border-radius: var(--radius);
+      font-size: var(--type-sm);
+
+      &::placeholder {
+        color: var(--ink-soft);
+      }
+      &:hover {
+        border-color: var(--ink);
+      }
+    }
+    > svg {
+      left: var(--space-3);
+      color: var(--ink-soft);
+    }
+  }
+  [data-slot="search-clear"] {
+    border-radius: 50%;
+    color: var(--ink-soft);
+    &:hover {
+      background: var(--wash);
+      color: var(--ink);
+    }
+  }
+
+  /* Menus and popovers: a slip of lighter paper that lies on the sheet. */
+  [data-slot="select-content"],
+  [data-slot="popover-content"] {
+    border-radius: var(--radius);
+    background: var(--paper-slip);
+    box-shadow: var(--shadow-slip);
+    color: var(--ink);
+    font-size: var(--type-sm);
+  }
+  [data-slot="select-content"] {
+    padding: var(--space-1);
+  }
+  [data-slot="select-item"] {
+    padding-block: var(--space-1-5);
+    padding-left: var(--space-2);
+    border-radius: 0;
+    font-size: var(--type-sm);
+
+    &[data-highlighted] {
+      background: var(--paper-tint);
+      color: var(--ink);
+    }
+    &[data-selected] {
+      font-weight: 700;
+    }
+  }
+
+  /* A tooltip is a small ink label. */
+  [data-slot="tooltip-content"] {
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--paper);
+    font-size: var(--type-sm);
+
+    > :last-child {
+      border-radius: 0;
+    }
+  }
+
+  /* Sliders: a ruled line, with a notehead for the thumb. */
+  [data-slot="slider"] {
+    color: var(--ink);
+  }
+  [data-slot="slider-track"] {
+    height: var(--rule-thick);
+    overflow: visible;
+    border-radius: 0;
+    background: color-mix(in srgb, var(--ink) 38%, transparent);
+  }
+  [data-slot="slider-range"] {
+    background: var(--ink);
+  }
+  [data-slot="slider-thumb"] {
+    width: var(--notehead-w);
+    height: var(--notehead-h);
+    background: var(--ink);
+    box-shadow: none;
+    rotate: -22deg;
+    transition: background-color var(--fast) var(--ease);
+
+    /* The area that takes a touch is larger than the notehead. */
+    &::after {
+      inset: calc(-1 * var(--notehead-w));
+    }
+  }
+  [data-slot="slider"]:hover,
+  [data-slot="slider"]:has(:focus-visible) {
+    [data-slot="slider-range"],
+    [data-slot="slider-thumb"] {
+      background: var(--spot);
+    }
+  }
+
+  /* Segmented controls: a printed table of boxes. The marker pen marks the chosen box. */
+  [data-slot="segmented"] {
+    gap: var(--hairline);
+    padding: 0;
+    overflow: hidden;
+    border: var(--hairline) solid var(--rule-strong);
+    border-radius: var(--radius);
+    background: transparent;
+  }
+  [data-slot="segment"] {
+    border-radius: 0;
+    box-shadow:
+      var(--hairline) 0 0 var(--rule),
+      0 var(--hairline) 0 var(--rule);
+    color: var(--ink);
+    font-size: var(--type-sm);
+    font-weight: 400;
+
+    &:hover {
+      background: var(--wash);
+    }
+    /* The table clips what is outside its boxes: the focus ring is drawn inside the box. */
+    &:focus-visible {
+      outline-offset: calc(-1 * var(--rule-thick));
+    }
+    /* The text of the chosen box is set by the box itself, so it reads before the sliding highlight is there. */
+    &[data-active] {
+      background: transparent;
+      color: var(--on-mark);
+      font-weight: 700;
+    }
+  }
+  [data-slot="segmented"] > [data-slot="pill"],
+  [data-slot="pickers"] [data-slot="pill"] {
+    background-size: calc(100% - var(--mark-x)) calc(100% - var(--mark-y));
+  }
+  /* The same mark on the chosen box, until the sliding highlight is there. The scales have theirs around the groups. */
+  :not(nav) > [data-slot="segmented"]:not(:has(> [data-slot="pill"])) > [data-slot="segment"][data-active],
+  [data-slot="pickers"] > div:not(:has(> [data-slot="pill"])) nav [data-slot="segment"][data-active] {
+    background: var(--tex-mark) center / calc(100% - var(--mark-x)) calc(100% - var(--mark-y)) no-repeat;
+  }
+
+  /* Note names: printed text, not controls. The root has the heavy weight and a rule under it. */
+  [data-slot="note-chip"] {
+    min-width: 0;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    font-size: var(--type);
+    font-weight: 400;
+
+    &[data-root] {
+      position: relative;
+
+      &::after {
+        content: "root";
+        position: absolute;
+        top: 100%;
+        left: 0;
+        margin-top: var(--space-1);
+        color: var(--ink-soft);
+        font-size: var(--type-xs);
+        font-weight: 400;
+        line-height: 1;
+        text-decoration: none;
+      }
+      color: var(--ink);
+      font-weight: 700;
+      text-decoration: underline var(--rule-thick) var(--spot);
+      text-underline-offset: 0.25em;
+    }
+  }
+  ol:has(> [data-slot="note-chip"]) {
+    column-gap: var(--space-3);
+    padding-bottom: var(--space-4);
+  }
+}
+
+/* 6. Home: the title page. The title, the neck of the chord finder with a scale on it, the contents. */
+html[data-design="paper"] {
+  [data-slot="home-inner"] {
+    max-width: var(--measure);
+    padding: var(--space-6) var(--margin) var(--space-10);
+  }
+
+  [data-slot="home-title"] {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    font-family: var(--font-hand);
+    font-size: var(--text-5xl);
+    font-weight: 400;
+    line-height: 1.05;
+    text-align: center;
+    white-space: normal;
+  }
+
+  /* The neck takes the place of the icon. */
+  svg[data-slot="home-mark"] {
+    display: none;
+  }
+
+  /* The neck: drawn as the chord finder draws its fretboard, to the 12th fret. */
+  svg[data-slot="home-neck"] {
+    display: block;
+    order: 2;
+    width: min(100%, var(--plate));
+    height: auto;
+    margin: var(--space-10) auto 0;
+    overflow: visible;
+    color: var(--ink);
+
+    [data-slot="inlay"] {
+      fill: color-mix(in srgb, var(--ink) 30%, transparent);
+    }
+    /* The fret numbers: typed, in the second ink. 18 units of the drawing are 13px at its full width. */
+    text {
+      fill: var(--ink-soft);
+      font-family: var(--font-type);
+      font-size: 18px;
+      font-weight: 700;
+    }
+  }
+
+  /* The contents, under the neck. */
+  [data-slot="home-links"] {
+    order: 3;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    width: min(100%, var(--plate));
+    margin: var(--space-10) auto 0;
+  }
+
+  /* The contents: the four names in the hand, across the width of the neck. */
+  [data-slot="home-link"] {
+    display: block;
+    margin: 0;
+    padding: var(--space-1);
+    border-radius: var(--radius);
+    background: transparent;
+
+    > svg {
+      display: none;
+    }
+    &:hover {
+      background: transparent;
+    }
+  }
+
+  [data-slot="home-link-label"] {
+    color: var(--ink);
+    font-family: var(--font-hand);
+    font-size: var(--text-xl);
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: 0;
+    text-decoration: underline var(--rule-thick) transparent;
+    text-underline-offset: 0.16em;
+    transition:
+      color var(--fast) var(--ease),
+      text-decoration-color var(--fast) var(--ease);
+  }
+  /* Under the pointer: the name in the ballpoint ink, underlined with the same pen. */
+  [data-slot="home-link"]:hover [data-slot="home-link-label"] {
+    color: var(--spot);
+    text-decoration-color: var(--spot);
+  }
+}
+
+/* 7. Sidebars */
+html[data-design="paper"] {
+  [data-slot="sidebar"] {
+    padding: var(--space-6) var(--margin);
+    border-color: var(--rule);
+  }
+
+  [data-slot="finger-legend"] {
+    color: var(--ink);
+    font-size: var(--type-sm);
+  }
+}
+
+/* 7b. The songs drawer: a slip of paper that slides over the song from the left */
+html[data-design="paper"] {
+  /* The back link reaches into the margin by its own padding, so its text lines up; the ruled button stays inside. */
+  [data-slot="song-bar"] {
+    margin-inline: calc(-1 * var(--space-2)) 0;
+    margin-bottom: var(--space-3);
+  }
+  [data-slot="song-bar-back"] {
+    padding: var(--space-2);
+    color: var(--ink-soft);
+    font-size: var(--type-sm);
+    font-weight: 400;
+    &:hover {
+      color: var(--ink);
+    }
+  }
+
+  [data-slot="drawer-backdrop"] {
+    background: rgb(28 20 12 / 0.32);
+  }
+  &.dark [data-slot="drawer-backdrop"] {
+    background: rgb(0 0 0 / 0.55);
+  }
+  [data-slot="drawer"] {
+    border-right: var(--hairline) solid var(--rule-strong);
+    background: var(--paper-slip);
+    box-shadow: var(--shadow-slip);
+    color: var(--ink);
+  }
+  [data-slot="drawer-head"] {
+    padding: var(--space-4) var(--space-3) var(--space-3) var(--space-5);
+    border-bottom: var(--hairline) solid var(--ink);
+
+    h2 {
+      font-family: var(--font-hand);
+      font-size: var(--text-xl);
+      font-weight: 400;
+    }
+    button {
+      width: var(--target);
+      height: var(--target);
+      border-radius: 50%;
+      color: var(--ink);
+    }
+  }
+  [data-slot="drawer"] [data-slot="search"] {
+    margin-top: var(--space-3);
+  }
+  [data-slot="song-nav"] {
+    padding-top: var(--space-2);
+  }
+
+  /* A song of the list: its title, and the artist under it. A long title hangs. */
+  [data-slot="song-nav-link"] {
+    margin-inline: calc(-1 * var(--space-2));
+    padding: var(--space-1-5) var(--space-2) var(--space-1-5) calc(var(--space-2) + var(--space-4));
+    border-radius: var(--radius);
+    background: transparent;
+    font-family: var(--font-hand);
+    font-size: var(--text-base);
+    line-height: 1.3;
+    text-indent: calc(-1 * var(--space-4));
+
+    &:hover {
+      background: var(--wash);
+    }
+    /* The open song: the marker on the words of its title, one stroke for each line. */
+    &[aria-current="page"],
+    &[aria-current="page"]:hover {
+      background: transparent;
+      > span:first-child {
+        display: inline;
+        padding-inline: var(--space-1);
+        background: var(--tex-mark) center / 100% 100% no-repeat;
+        box-decoration-break: clone;
+        color: var(--on-mark);
+      }
+    }
+  }
+  [data-slot="song-nav-artist"] {
+    color: var(--ink-soft);
+    font-family: var(--font-type);
+    font-size: var(--type-sm);
+    text-indent: 0;
+  }
+}
+
+@media (min-width: 48rem) {
+  html[data-design="paper"] {
+    [data-slot="sidebar"] {
+      width: var(--sidebar);
+      padding-right: var(--space-6);
+      /* The sidebar scrolls on its own from this width. */
+      background:
+        var(--tex-crease) 0 0 / 1200px local,
+        var(--paper);
+    }
+  }
+}
+
+/* 8. Chords */
+html[data-design="paper"] {
+  [data-slot="chord-row"] {
+    border-color: var(--rule);
+  }
+
+  [data-slot="chord-name"] {
+    font-family: var(--font-hand);
+    font-size: var(--text-3xl);
+    font-weight: 400;
+    letter-spacing: 0;
+
+    > span {
+      top: var(--sup-shift);
+      font-size: var(--text-xl);
+      font-weight: 400;
+    }
+  }
+
+  [data-slot="chord-meta"] {
+    margin-top: var(--space-1);
+    color: var(--ink-soft);
+    font-size: var(--type-sm);
+  }
+
+  /* The voicings: as many columns as fit, each diagram as wide as its column. */
+  [data-slot="chord-row"] > ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--diagram-min), 1fr));
+    gap: var(--space-4);
+
+    > li {
+      display: flex;
+      justify-content: center;
+    }
+  }
+  [data-slot="sidebar"] [data-slot="label"],
+  [data-slot="sidebar"] [data-slot="field"] {
+    color: var(--ink);
+  }
+
+  [data-slot="chord-card"] {
+    width: 100%;
+    max-width: var(--diagram);
+    padding: var(--space-2);
+    border-radius: var(--radius);
+    &:hover {
+      background: var(--wash);
+    }
+  }
+
+  [data-slot="chord-diagram"] {
+    display: block;
+    width: 100%;
+    overflow: visible;
+
+    text {
+      font-family: var(--font-type);
+    }
+    /* The string names, in the ink of the labels. */
+    text.fill-muted-foreground {
+      fill: var(--ink-soft);
+      font-size: 12px;
+    }
+    /* The fret number keeps clear of a barre. */
+    text[text-anchor="end"] {
+      font-size: 10px;
+    }
+  }
+}
+
+/* A wide sheet: four columns of voicings, one for each voicing of most chords. */
+@media (min-width: 64rem) {
+  html[data-design="paper"] [data-slot="chord-row"] {
+    grid-template-columns: minmax(5rem, max-content) minmax(0, 1fr);
+    column-gap: var(--space-2);
+  }
+  html[data-design="paper"] [data-slot="pickers"] [data-slot="label"] {
+    color: var(--ink);
+  }
+  /* The voicings start next to the chord name, at the size of a diagram, not spread over the row. */
+  html[data-design="paper"] [data-slot="chord-row"] > ul {
+    grid-template-columns: repeat(4, minmax(0, var(--diagram)));
+    justify-content: start;
+    /* A diagram keeps a blank margin for its fret number: the first one moves into the gap after the name. */
+    margin-left: calc(-1 * var(--space-6));
+    gap: var(--space-6);
+  }
+}
+
+/* 9. Chord finder */
+html[data-design="paper"] {
+  /* The page uses the width of the sheet, so the neck is drawn as large as the sheet allows. */
+  [data-slot="page"] > .max-w-6xl {
+    max-width: none;
+    padding: var(--space-8) var(--margin) var(--space-10);
+  }
+  /* The board, the actions and the result are one group, close under the title. */
+  [data-slot="page"] > :has(> [data-slot="fretboard"]) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* The fretboard is a figure on the sheet, in a hairline frame. */
+  [data-slot="fretboard"] {
+    position: relative;
+    margin-top: var(--space-6);
+    margin-left: 0;
+    border-color: var(--rule);
+    border-radius: var(--radius);
+    background: transparent;
+
+    /* The inlay dots: printed in the second ink, plain to see. */
+    /* A soft tint, so that a dot never reads as a placed note. */
+    [data-slot="inlay"] {
+      fill: color-mix(in srgb, var(--ink) 30%, transparent);
+    }
+    /* The mute marks at the nut: in full ink. */
+    path.opacity-50 {
+      opacity: 0.8;
+    }
+    /* The string names: large, in full ink. */
+    [data-slot="string-label"] {
+      fill: var(--ink);
+      font-weight: 400;
+    }
+    /* While frets are out of view: no fade over the strings, but a pencilled arrow under the board. */
+    [data-slot="fretboard-scroller"][data-more] {
+      mask-image: none;
+    }
+    &:has([data-more])::after {
+      content: "more frets \2192";
+      position: absolute;
+      top: 100%;
+      right: 0;
+      margin-top: var(--space-1);
+      color: var(--graphite);
+      font-family: var(--font-hand);
+      font-size: var(--text-sm);
+      rotate: -1.5deg;
+    }
+    /* The note a click would place: the same note, in faint ink. */
+    [data-slot="ghost-note"] {
+      opacity: 0.4;
+    }
+
+    text {
+      font-family: var(--font-hand);
+    }
+    text.fill-muted-foreground {
+      fill: var(--ink-soft);
+      font-size: 15px;
+    }
+  }
+
+  /* Play and Clear are the playbar's Play stamp and one of its tools, at the size of Play, with a ruled ring. */
+  [data-slot="finder-actions"] {
+    margin-top: var(--space-6);
+    gap: var(--space-4);
+
+    .icon-button {
+      width: 3rem;
+      height: 3rem;
+      box-shadow: inset 0 0 0 var(--hairline) var(--rule-strong);
+    }
+  }
+
+  /* The result is the head of the page: the chord name, large, in the middle of the sheet. */
+  [data-slot="finder-result"] {
+    margin-top: var(--space-6);
+
+    ol {
+      justify-content: center;
+    }
+  }
+  /* No chord yet: a blank to fill in, as on a worksheet. A pencilled question mark stands on a ruled line. */
+  [data-slot="finder-result"][data-empty] > [data-slot="chord-symbol"] {
+    color: var(--graphite);
+    rotate: -2deg;
+  }
+  /* Nothing to list: drawn as the empty finder. A pencilled sign, with typed words under it. */
+  [data-slot="empty"] {
+    gap: var(--space-4);
+    color: var(--ink-soft);
+    font-size: var(--type);
+    text-wrap: balance;
+  }
+  svg[data-slot="empty-icon"] {
+    width: var(--space-14);
+    height: var(--space-14);
+    color: var(--graphite);
+    opacity: 1;
+    rotate: -2deg;
+    stroke-width: 1.25;
+  }
+  [data-slot="finder-hint"] {
+    margin-top: var(--space-4);
+    color: var(--ink-soft);
+    font-size: var(--type);
+    text-wrap: balance;
+  }
+
+  [data-slot="chord-symbol"] {
+    font-family: var(--font-hand);
+    font-size: var(--text-5xl);
+    font-weight: 400;
+    letter-spacing: 0;
+
+    > span {
+      top: var(--sup-shift);
+      font-size: var(--text-2xl);
+      font-weight: 400;
+    }
+  }
+}
+
+@media (min-width: 48rem) {
+  html[data-design="paper"] [data-slot="chord-symbol"] {
+    font-size: var(--text-6xl);
+    > span {
+      font-size: var(--text-3xl);
+    }
+  }
+}
+
+/* A phone: the neck is drawn a little larger, so the strings are 40px apart for a finger. The board scrolls to the higher frets. */
+@media (max-width: 47.99rem) {
+  html[data-design="paper"] {
+    [data-slot="fretboard"] {
+      zoom: 1.1;
+      width: 100%; /* a percentage is not zoomed: the frame reaches the margin */
+      margin-top: var(--space-4);
+      padding: var(--space-3);
+
+      &:has([data-more])::after {
+        font-size: calc(var(--text-sm) / 1.1);
+      }
+    }
+    [data-slot="finder-actions"] {
+      margin-top: var(--space-10);
+    }
+  }
+}
+
+/* From a tablet up, the frame spans the sheet, and the neck grows to fill it (to 1.6 times its size).
+   The names and the board are two drawings: one height for the two keeps them in line.
+   246 / 1065 is the height of the drawings over their joined width. Where the neck does not fit, it scrolls. */
+@media (min-width: 48rem) {
+  html[data-design="paper"] [data-slot="fretboard"] {
+    width: 100%;
+    container-type: inline-size;
+    justify-content: center;
+
+    > svg,
+    [data-slot="fretboard-scroller"] > svg {
+      width: auto;
+      height: clamp(246px, calc(100cqw * 246 / 1065), 246px * 1.6);
+    }
+  }
+}
+
+/* 10. Songs: an index */
+html[data-design="paper"] {
+  /* The index starts at the margin of the sheet, as the other pages do. */
+  [data-slot="page"] .max-w-3xl {
+    max-width: none;
+    padding-inline: var(--margin);
+  }
+  [data-slot="page"] > [data-slot="page-title"].max-w-3xl {
+    padding-top: var(--space-8);
+  }
+
+  /* In place, the bar is clear and shows the sheet under it. Stuck over the list, it is a strip of the same paper. */
+  [data-slot="toolbar"] {
+    background: transparent;
+  }
+  [data-slot="toolbar"][data-stuck] {
+    background:
+      var(--tex-crease) 0 0 / 1200px,
+      var(--paper);
+  }
+
+  [data-slot="song-list"] {
+    border-top: var(--hairline) solid var(--ink);
+
+    > li {
+      border-bottom: var(--hairline) solid var(--rule);
+    }
+  }
+
+  [data-slot="song-row"] {
+    margin-inline: 0;
+    padding: var(--space-3) 0;
+    border-radius: var(--radius);
+    background: transparent;
+
+    &:hover [data-slot="song-title"] {
+      color: var(--spot);
+    }
+  }
+
+  [data-slot="song-title"] {
+    font-family: var(--font-hand);
+    font-size: var(--text-lg);
+    font-weight: 400;
+    line-height: 1.3;
+    transition: color var(--fast) var(--ease);
+  }
+
+  [data-slot="song-artist"] {
+    color: var(--ink-soft);
+    font-size: var(--type-sm);
+  }
+
+  [data-slot="song-source"] {
+    font-size: var(--type-sm);
+  }
+  [data-slot="song-meta"] {
+    color: var(--ink);
+    font-size: var(--type-sm);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+}
+
+/* From a small tablet up: the title with its credit under it, then three fixed columns of numbers. */
+@media (min-width: 40rem) {
+  html[data-design="paper"] {
+    [data-slot="page"] .max-w-3xl {
+      max-width: calc(var(--index) + 2 * var(--margin));
+      margin-inline: 0;
+    }
+    [data-slot="song-row"] {
+      grid-template-columns: minmax(0, 1fr) 4.5rem 8.5rem 5.5rem;
+    }
+    [data-slot="song-artist"] {
+      grid-column: 1;
+      grid-row: 2;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+}
+
+/* A wide sheet: the index spans the sheet. One line to a song: the title, its credit, then the numbers. */
+@media (min-width: 80rem) {
+  html[data-design="paper"] {
+    [data-slot="page"] .max-w-3xl {
+      max-width: none;
+    }
+    [data-slot="song-row"] {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) 4.5rem 8.5rem 5.5rem;
+      column-gap: var(--space-6);
+    }
+    [data-slot="song-artist"] {
+      grid-column: 2;
+      grid-row: 1;
+    }
+  }
+}
+
+/* A wide sheet: the search, the count and the filters on one line. */
+@media (min-width: 64rem) {
+  html[data-design="paper"] [data-slot="toolbar"] .max-w-3xl {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+
+    > [data-slot="search"] {
+      flex: 0 1 24rem;
+    }
+    > div {
+      flex: 1;
+      margin-top: 0;
+    }
+  }
+}
+
+/* 11. The song and the score */
+html[data-design="paper"] {
+  [data-slot="versions"] {
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+
+    a {
+      padding: var(--space-1) var(--space-3);
+      border-radius: var(--radius);
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: var(--type-sm);
+      font-weight: 400;
+
+      &:hover {
+        background: var(--wash);
+        color: var(--ink);
+      }
+      &[aria-current="page"] {
+        background: var(--tex-mark) center / 100% calc(100% - var(--mark-x)) no-repeat;
+        color: var(--on-mark);
+        font-weight: 700;
+      }
+    }
+  }
+  [data-slot="versions"] + .h-8 {
+    height: var(--space-6);
+  }
+
+  [data-slot="score"] {
+    color: var(--ink);
+
+    .vf-stave {
+      opacity: 0.72;
+    }
+    /* Ledger lines come in a fixed grey: draw them in the ink of the staff. */
+    .vf-stavenote > path[stroke="#444"] {
+      stroke: currentColor;
+      opacity: 0.72;
+    }
+    /* Fret numbers and marks are typed, as in the chord diagrams. The box behind a number is measured for a narrower
+       face: the typed one is a little smaller and closer, so the tab lines still stop short of it.
+       The music signs on the tab (pick strokes, a dead note, vibrato) are texts too, in Bravura at 30pt: they keep their size. */
+    .vf-tabnote text:not([font-size="30pt"], [font-family*="Bravura"]),
+    text[font-family="Academico"] {
+      font-family: var(--font-paper-typed), Bravura, monospace;
+      font-size: 13px;
+      letter-spacing: -0.04em;
+    }
+    /* The bar numbers: typed too. They inherit VexFlow's text face from the SVG, so they are set here by place. */
+    svg > g > text {
+      font-family: var(--font-paper-typed), Bravura, monospace;
+    }
+    /* The words over the tab (P.M., let ring, a change of capo or tempo) and the dynamics are pencilled in the hand.
+       VexFlow measured them in a sans-serif: the hand at 13px has about the same width, so the dashes still clear them. */
+    text:is([font-family="sans-serif"], [font-family="serif"]) {
+      font-family: var(--font-pencil);
+      font-size: 13px;
+      font-weight: 400;
+    }
+    text[font-family="serif"] {
+      font-size: 18px;
+    }
+    /* The chord names over the staff. */
+    text[font-family="sans-serif"][font-size="12pt"] {
+      font-size: 12pt;
+    }
+  }
+
+  /* The tempo mark is pencilled over the chord names. With the notation on, the clef leaves free space over the
+     first staff, left of the first chord name: the mark moves down into it. */
+  [data-slot="score-tempo"] {
+    font-family: var(--font-pencil);
+    position: relative;
+    z-index: 1;
+    margin-bottom: var(--space-1);
+    i {
+      font-style: normal;
+    }
+  }
+
+  [data-slot="score"]:has(.vf-stavenote) > [data-slot="score-tempo"] {
+    margin-bottom: calc(-1 * var(--space-6));
+  }
+
+  /* The playhead is a stroke of the marker pen over one system: from the top line of the staff to the bottom line of the tab. */
+  [data-slot="playhead"] {
+    border-radius: 0;
+    background:
+      linear-gradient(var(--playhead-line), var(--playhead-line)) left 0 top var(--system-top) / var(--rule-thick)
+      calc(100% - var(--system-top) - var(--system-bottom)) no-repeat,
+      linear-gradient(var(--playhead-line), var(--playhead-line)) right 0 top var(--system-top) / var(--rule-thick)
+      calc(100% - var(--system-top) - var(--system-bottom)) no-repeat,
+      linear-gradient(var(--playhead-line), var(--playhead-line)) left 0 bottom var(--system-bottom) / 100%
+      var(--rule-thick) no-repeat,
+      linear-gradient(var(--playhead-line), var(--playhead-line)) left 0 top var(--system-top) / 100% var(--rule-thick)
+      no-repeat,
+      linear-gradient(var(--playhead), var(--playhead)) left 0 top var(--system-top) / 100%
+      calc(100% - var(--system-top) - var(--system-bottom)) no-repeat;
+    mix-blend-mode: var(--playhead-blend);
+  }
+
+  /* A scale has no chord names over its staff: the staff moves up into their space. */
+  [data-slot="scroller"] [data-slot="score"] {
+    margin-top: calc(-1 * var(--space-4));
+  }
+
+  /* The tempo of a scale is a pencilled tempo mark over a ruled slider. */
+  [data-slot="tempo"] {
+    p {
+      text-align: right;
+      color: var(--ink);
+    }
+    p span:first-child {
+      font-size: var(--text-pencil-lg);
+      font-weight: 400;
+    }
+    p span:last-child {
+      color: var(--graphite);
+      font-size: var(--text-pencil);
+      text-transform: lowercase; /* "bpm", as on the songs */
+    }
+  }
+
+  [data-slot="pickers"] {
+    margin-inline: var(--margin);
+    padding-inline: 0;
+    border-color: var(--rule);
+
+    /* Each group of scales is a table as wide as the row of keys, so the right edges line up. */
+    nav {
+      justify-self: stretch;
+    }
+    nav [data-slot="segment"] {
+      flex: 1 1 auto;
+    }
+    [data-slot="segment"] {
+      height: var(--control-lg);
+    }
+  }
+}
+
+/* The scales: the title, the score and the pickers are one block in the middle of the sheet. */
+@media (min-width: 48rem) {
+  /* The tempo is a line of its own under the title: the pencilled mark, then its slider. */
+  html[data-design="paper"] [data-slot="tempo"] {
+    display: flex;
+    flex-basis: 100%;
+    align-items: center;
+    gap: var(--space-4);
+    width: auto;
+    margin-left: 0;
+
+    p {
+      flex: none;
+      text-align: left;
+    }
+    [data-slot="slider"] {
+      flex: none;
+      width: var(--tempo-slider);
+      margin-top: 0;
+    }
+  }
+  /* The staff close under the tempo. */
+  html[data-design="paper"] [data-slot="scroller"] {
+    > [data-slot="page"] > .h-6 {
+      height: 0;
+    }
+    > [data-slot="pickers"] {
+      padding-block: var(--space-6);
+    }
+  }
+}
+
+/* Under a wide sheet the numbers of a song start a line of their own, so no line ends with a separator. */
+@media (max-width: 63.99rem) {
+  html[data-design="paper"] [data-slot="page-lede-numbers"] {
+    display: block;
+    > span:first-child {
+      display: none;
+    }
+  }
+}
+
+/* 12. The transport bar */
+html[data-design="paper"] {
+  /* The double rule of the running head, turned over: the thin rule on top, the heavy rule under it. */
+  [data-slot="transport"] {
+    margin-inline: var(--margin);
+    padding-inline: 0;
+    border-top: var(--hairline) solid var(--ink);
+    background: linear-gradient(var(--ink), var(--ink)) left 0 top var(--rule-thick) / 100% var(--rule-thick) no-repeat;
+  }
+
+  /* The score scrolls on under the transport: its last lines fade into the paper, so the cut reads as a page that goes on. */
+  main[data-slot="page"]:has(+ [data-slot="transport"]),
+  [data-slot="scroller"]:has(+ [data-slot="transport"]) {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent);
+  }
+
+  [data-slot="seek"] {
+    > span {
+      width: auto;
+      min-width: var(--space-10);
+    }
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  /* Icon buttons: a 20px icon in full ink, drawn a little heavier than the text icons. */
+  .icon-button {
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink);
+
+    svg {
+      width: var(--icon);
+      height: var(--icon);
+      stroke-width: 1.75;
+    }
+    &:hover {
+      background: var(--wash);
+      color: var(--ink);
+    }
+    &:active {
+      background: var(--wash-strong);
+    }
+    /* On: a short stroke of the marker pen under the icon, and a heavier pen. */
+    &[aria-pressed="true"],
+    &[aria-pressed="true"]:hover {
+      background: var(--tex-mark) center bottom var(--space-1) / 70% var(--space-2) no-repeat;
+      color: var(--ink);
+      svg {
+        stroke-width: 2.25;
+      }
+    }
+    &[aria-pressed="true"]:hover {
+      background-color: var(--wash);
+    }
+  }
+
+  /* Room for the words under the buttons: wider gaps, and a deeper foot. */
+  [data-slot="transport"]:not([data-folded]) {
+    padding-bottom: max(var(--space-6), calc(env(safe-area-inset-bottom) + var(--space-2)));
+  }
+  [data-slot="transport"] div:not([data-slot="volume"]):has(> .icon-button[data-caption], > [data-slot="volume"]) {
+    column-gap: var(--space-4);
+  }
+  /* The word under a transport button: typed, small, in the second ink. */
+  .icon-button[data-caption]::after {
+    translate: -50% var(--space-1);
+    color: var(--ink-soft);
+    font-family: var(--font-type);
+    font-size: var(--type-xs);
+    font-weight: 400;
+  }
+  [data-slot="volume"] {
+    &:hover,
+    &[data-open],
+    &:has(:focus-visible) {
+      background: var(--wash);
+    }
+  }
+
+  /* The play button is a round stamp in the spot colour. */
+  [data-slot="play-button"] {
+    border: 0;
+    border-radius: 50%;
+    background: var(--spot);
+    box-shadow:
+      inset 0 0 0 var(--rule-thick) var(--spot),
+      inset 0 0 0 calc(var(--rule-thick) + var(--hairline)) var(--paper);
+    color: var(--paper);
+
+    &:hover {
+      background: var(--spot);
+      color: var(--paper);
+    }
+  }
+
+  /* Nothing to play or clear: the same buttons, faded. */
+  :is([data-slot="play-button"], .icon-button):disabled {
+    opacity: 0.4;
+  }
+
+  /* The fold button of the phone is a plain chevron: open or folded shows in its direction. */
+  [data-slot="fold-button"][aria-expanded] {
+    background: transparent;
+    box-shadow: inset 0 0 0 var(--hairline) var(--rule-strong);
+    &:hover {
+      background: var(--wash);
+    }
+  }
+  [data-slot="transport"][data-folded] {
+    padding-block: var(--space-2);
+  }
+
+  [data-slot="parts-button"] {
+    border: var(--hairline) solid var(--rule-strong);
+    border-radius: var(--radius);
+    color: var(--ink-soft);
+    &:hover {
+      border-color: var(--ink);
+    }
+  }
+
+  /* Inside a popover */
+  [data-slot="popover-content"] {
+    p.font-medium {
+      font-weight: 400;
+    }
+    p.text-2xl {
+      font-family: var(--font-hand);
+      font-size: var(--text-2xl);
+      font-weight: 400;
+      line-height: 1;
+    }
+    .rounded-full[class~="group/button"] {
+      border-radius: 50%;
+    }
+    /* The speed presets: a row of ruled boxes. The chosen one has the marker. */
+    .grid:has(> button) {
+      gap: var(--hairline);
+      overflow: hidden;
+      border: var(--hairline) solid var(--rule-strong);
+      border-radius: var(--radius);
+    }
+    .grid > button {
+      border-radius: 0;
+      background: transparent;
+      box-shadow: var(--hairline) 0 0 var(--rule);
+      font-size: var(--type-sm);
+      font-weight: 400;
+      &:hover {
+        background: var(--wash);
+      }
+      &[aria-pressed="true"] {
+        background: var(--tex-mark) center / calc(100% - var(--mark-x)) calc(100% - var(--mark-y)) no-repeat;
+        color: var(--on-mark);
+        font-weight: 700;
+      }
+    }
+    /* The parts */
+    li > button {
+      border-radius: var(--radius);
+      font-size: var(--type-sm);
+      &:hover {
+        background: var(--wash);
+      }
+      &[aria-pressed="true"] {
+        font-weight: 700;
+      }
+    }
+  }
+}
+
+/* 13. A phone: the sheet fills the screen, and each control is a touch target. */
+@media (max-width: 47.99rem) {
+  html[data-design="paper"] {
+    --margin: var(--space-4);
+
+    [data-slot="nav"] > nav {
+      gap: 0;
+    }
+    [data-slot="nav-links"] {
+      gap: var(--space-1);
+    }
+    [data-slot="nav-link"] {
+      display: flex;
+      align-items: center;
+      min-height: var(--target);
+      padding-inline: var(--space-1);
+      font-size: var(--type-phone);
+    }
+    [data-slot="nav-brand"] {
+      justify-content: center;
+      min-width: var(--target);
+      min-height: var(--target);
+      padding: 0;
+    }
+    [data-slot="theme-toggle"] {
+      margin-left: 0;
+    }
+    [class~="group/button"],
+    [data-slot="select-trigger"],
+    [data-slot="segment"],
+    [data-slot="search"] input,
+    [data-slot="versions"] a,
+    [data-slot="popover-content"] .grid > button {
+      min-height: var(--target);
+    }
+    [class~="group/button"]:is(.size-8, .size-9, .size-10) {
+      min-width: var(--target);
+    }
+    [data-slot="song-bar-back"] {
+      display: flex;
+      align-items: center;
+      min-height: var(--target);
+    }
+    [data-slot="versions"] a {
+      display: flex;
+      align-items: center;
+    }
+    [data-slot="page-title"] {
+      font-size: var(--text-xl);
+    }
+    [data-slot="page-lede"] {
+      margin-top: var(--space-1);
+      font-size: var(--type-sm);
+    }
+    [data-slot="home-title"] {
+      font-size: var(--text-2xl);
+    }
+    /* The contents: one name to a line, in the middle of the sheet. The fret numbers stay 12px on the small neck. */
+    [data-slot="home-links"] {
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-1);
+      margin-top: var(--space-8);
+    }
+    svg[data-slot="home-neck"] text {
+      font-size: 30px;
+    }
+
+    /* The text of each page starts at the margin of the sheet. */
+    [data-slot="page"].px-6,
+    [data-slot="page"] .px-6,
+    [data-slot="page-head"],
+    [data-slot="chord-list"] {
+      padding-inline: var(--margin);
+    }
+    [data-slot="page"].pt-8 {
+      padding-top: var(--space-5);
+    }
+    /* The rules between the parts of a page stop at the margins, as the rule of the running head does. */
+    [data-slot="sidebar"] {
+      margin-inline: var(--margin);
+      padding-inline: 0;
+    }
+
+    /* Chords: the filters are compact, so the first chord shows on the first screen. */
+    [data-slot="page-head"] {
+      padding-block: var(--space-4) var(--space-3);
+    }
+    [data-slot="sidebar"] {
+      padding-block: 0 var(--space-3);
+
+      > :not(:last-child) {
+        margin-block-end: var(--space-2);
+      }
+      /* "Any" and the twelve roots say what the grid is: no heading. */
+      > .space-y-2 > [data-slot="label"] {
+        display: none;
+      }
+      > .space-y-2 > * + * {
+        margin-top: var(--space-1-5);
+      }
+      /* The root: one row of seven boxes and one of six. "Any" takes two. */
+      [data-slot="segmented"] {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+      }
+      [data-slot="segment"] {
+        padding-inline: 0;
+        font-size: var(--type-phone);
+        &.col-span-full {
+          grid-column: span 2;
+        }
+      }
+      /* Quality and Extension: the label at the left of its field. */
+      [data-slot="field"] {
+        flex-direction: row;
+        align-items: center;
+        gap: var(--space-2);
+
+        [data-slot="select-trigger"] {
+          flex: 1;
+          min-width: 0;
+        }
+      }
+      /* The legend of the fingers: one small line, without its heading or rule. */
+      > .border-t {
+        padding-top: 0;
+        border-top: 0;
+        h2 {
+          display: none;
+        }
+      }
+      [data-slot="finger-legend"] {
+        font-size: var(--type-xs);
+        column-gap: var(--space-3);
+      }
+    }
+    /* The chord name and its quality on one line, the diagrams under them. */
+    [data-slot="chord-row"] {
+      gap: var(--space-1);
+      padding-block: var(--space-4);
+
+      > div:first-child {
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-3);
+      }
+    }
+    [data-slot="chord-row"] > ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      > li {
+        justify-content: start;
+      }
+    }
+
+    /* With "Clear filters" the filters do not fit one line: the count and "Clear filters" share the first, the two menus the second. */
+    [data-slot="toolbar"] div:has(> [data-slot="clear-filters"]) {
+      display: contents;
+    }
+
+    /* A song row ends with a chevron: it opens the song. */
+    [data-slot="song-row"] {
+      position: relative;
+      padding-right: var(--space-8);
+
+      &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        right: var(--space-2);
+        width: var(--space-2);
+        height: var(--space-2);
+        border-top: var(--rule-thick) solid var(--ink-soft);
+        border-right: var(--rule-thick) solid var(--ink-soft);
+        rotate: 45deg;
+        translate: 0 -50%;
+      }
+    }
+    [data-slot="page-lede"] {
+      text-wrap: balance;
+    }
+
+    /* Scales: the title block, the two selects (Key and Scale), then the score, all on the first screen. */
+    [data-slot="scroller"] > [data-slot="page"] {
+      padding-top: var(--space-4);
+
+      > div:first-child {
+        row-gap: var(--space-2);
+      }
+      > .h-6 {
+        height: var(--space-3);
+      }
+    }
+    [data-slot="pickers-compact"] {
+      margin-top: var(--space-3);
+      column-gap: var(--space-3);
+
+      [data-slot="field"] {
+        gap: var(--space-1);
+      }
+      [data-slot="select-trigger"] {
+        min-width: 0;
+        font-size: var(--type-phone);
+      }
+    }
+    [data-slot="tempo"] {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+
+      p {
+        flex: none;
+      }
+      [data-slot="slider"] {
+        flex: 1;
+        margin-top: 0;
+      }
+    }
+
+    /* The song: a short head, so the music starts high on the screen. */
+    [data-slot="song-bar"] {
+      margin-bottom: var(--space-1);
+    }
+    [data-slot="song-source"] {
+      display: none;
+    }
+    /* Less room between two systems: the next chord names still sit nearer their own staff. */
+    [data-slot="score"] [data-row] + [data-row] {
+      margin-top: var(--space-4);
+    }
+    [data-slot="song-bar"] ~ [data-slot="page-title"] {
+      font-size: var(--text-xl);
+    }
+    /* The meta at the left, the versions beside it at the right. */
+    main[data-slot="page"]:has(> [data-slot="song-bar"]) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-content: start;
+      column-gap: var(--space-3);
+
+      > * {
+        grid-column: 1 / -1;
+      }
+      > [data-slot="page-lede"]:has(+ [data-slot="versions"]) {
+        grid-column: 1;
+      }
+      > [data-slot="versions"] {
+        grid-column: 2;
+        align-self: end;
+        margin-top: 0;
+        gap: 0;
+
+        a {
+          padding-inline: var(--space-2);
+          font-size: var(--type-xs);
+        }
+      }
+    }
+    /* The credit is one line, cut short if it must be; the numbers are the second line. */
+    [data-slot="song-bar"] ~ [data-slot="page-lede"] {
+      overflow: clip; /* not hidden: a scroll box in a grid row gets no height of its own */
+      font-size: var(--type-sm);
+      line-height: 1.4;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    /* The search of the songs is a plain word, as quiet as the link back. */
+    [data-slot="song-search-button"].border-border,
+    [data-slot="song-search-button"].border-border:hover {
+      border-color: transparent;
+      color: var(--ink-soft);
+    }
+    [data-slot="score-tempo"] {
+      font-size: var(--text-base);
+    }
+    [data-slot="versions"] {
+      margin-top: var(--space-2);
+    }
+    [data-slot="versions"] + .h-8 {
+      height: var(--space-2);
+    }
+    [data-slot="transport"] {
+      padding-top: var(--space-3);
+    }
+    .icon-button[data-caption]::after {
+      font-size: 0.6875rem;
+    }
+    main[data-slot="page"]:has(> [data-slot="song-bar"]) > .h-8 {
+      height: var(--space-2);
+    }
+  }
+}
+
+/* A narrow phone: the four links of the running head stay on one line, and the transport buttons close up. */
+@media (max-width: 23.99rem) {
+  html[data-design="paper"] [data-slot="nav-links"] {
+    gap: 0;
+  }
+  html[data-design="paper"]
+    [data-slot="transport"]
+    div:not([data-slot="volume"]):has(> .icon-button[data-caption], > [data-slot="volume"]) {
+    column-gap: var(--space-2);
+  }
+  html[data-design="paper"] [data-slot="nav-link"] {
+    font-size: var(--type-xs);
+  }
+}
+
+/* 13b. Small numbers are typed */
+html[data-design="paper"] {
+  [data-slot="song-meta"],
+  [data-slot="seek"],
+  [data-slot="popover-content"] .grid > button,
+  [data-slot="popover-content"] .tabular-nums {
+    font-family: var(--font-type);
+    font-variant-numeric: tabular-nums;
+  }
+  /* The typewriter is light: the times of the transport take its bold. */
+  [data-slot="seek"] {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  [data-slot="chord-diagram"] text:not(.fill-muted-foreground),
+  [data-slot="fretboard"] svg[aria-label] text.fill-muted-foreground {
+    font-family: var(--font-type);
+    font-weight: 700;
+  }
+}
+
+/* 14. Less motion */
+@media (prefers-reduced-motion: reduce) {
+  html[data-design="paper"] {
+    [data-slot="pill"],
+    [class~="group/button"],
+    [data-slot="slider-thumb"],
+    [data-slot="song-title"] {
+      transition-duration: 0.01ms;
+    }
+  }
+}
+
+/* The sticky songs toolbar paints its background over whatever reaches into it: keep the title's descenders inside the title. */
+html[data-design="paper"] [data-slot="page"] > [data-slot="page-title"]:has(+ [data-slot="toolbar"]) {
+  padding-bottom: 0.2em;
+}
