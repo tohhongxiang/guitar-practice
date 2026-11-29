@@ -255,6 +255,10 @@ html[data-design="paper"] {
     outline: var(--rule-thick) solid var(--ring);
     outline-offset: var(--rule-thick);
   }
+  /* The ring is drawn at once: a colour transition leaves out the outline, so a key press never fades it in. */
+  .transition-colors {
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+  }
 }
 
 /* A browser without the scrollbar pseudo-elements (Firefox) has the standard properties. */
@@ -958,9 +962,15 @@ html[data-design="paper"] {
 /* From a laptop up, the contents are two rows of two, so a typed line runs to about 35 letters, not 22. */
 @media (min-width: 64rem) {
   html[data-design="paper"] {
+    /* The contents span the drawing of the neck: from its "0" to its last fret (18 and 12 of its 840 units in), and
+       close with a rule as they open. */
     [data-slot="home-links"] {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: var(--space-6) var(--space-10);
+      width: calc(min(100%, var(--plate)) * 810 / 840);
+      margin-inline: calc((100% - min(100%, var(--plate))) / 2 + min(100%, var(--plate)) * 18 / 840) auto;
+      padding-bottom: var(--space-6);
+      border-bottom: var(--hairline) solid var(--ink);
     }
     [data-slot="home-link-blurb"] {
       font-size: var(--type-sm);
@@ -1363,12 +1373,18 @@ html[data-design="paper"] {
         padding-top: 8px;
         background: var(--paper);
         color: var(--ink);
-        font: 700 var(--type-xs) / 36px var(--font-type);
+        font: 400 var(--type-xs) / 36px var(--font-type);
         white-space: pre;
       }
     }
     [data-slot="fretboard-scroller"] {
       scroll-padding-inline: var(--space-4) var(--space-6);
+    }
+    /* The strings end at the edge with no fade, but the fret numbers fade out: a number is never cut in half. */
+    [data-slot="fretboard"] [data-slot="fretboard-scroller"][data-more] {
+      mask:
+        linear-gradient(#000 0 0) top / 100% calc(100% - 1.75rem) no-repeat,
+        linear-gradient(to right, #000 calc(100% - var(--fade)), transparent) bottom / 100% 1.75rem no-repeat;
     }
     [data-slot="finder-actions"] {
       margin-top: var(--space-10);
@@ -1433,6 +1449,11 @@ html[data-design="paper"] {
         color: var(--spot);
       }
     }
+    /* Pressed, on a touch screen too: the name takes the ballpoint ink at once. */
+    &:active [data-slot="song-title"] {
+      color: var(--spot);
+      transition-duration: 0s;
+    }
   }
 
   [data-slot="song-title"] {
@@ -1491,6 +1512,7 @@ html[data-design="paper"] {
 @media (max-width: 39.99rem) {
   html[data-design="paper"] [data-slot="song-meta"] {
     column-gap: var(--space-1-5);
+    color: var(--ink-soft); /* under the credit, not louder than it */
 
     > span:not(:empty) ~ span:not(:empty)::before {
       content: "· ";
@@ -1718,6 +1740,10 @@ html[data-design="paper"] {
   [data-slot="scroller"]:has(+ [data-slot="transport"]) {
     mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent);
   }
+  /* On a song, the fade is as deep as the chord names over a staff: names whose staff is cut off fade with it. */
+  main[data-slot="page"]:has(+ [data-slot="transport"]) {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 4.5rem), rgb(0 0 0 / 0.3) calc(100% - 2.5rem), transparent);
+  }
 
   [data-slot="seek"] {
     > span {
@@ -1788,6 +1814,10 @@ html[data-design="paper"] {
     font-size: var(--type-phone);
     font-weight: 400;
   }
+  /* A slip has no words under its buttons: the mute button on the volume slip of a phone is named by its slip. */
+  [data-slot="popover-content"] .icon-button[data-caption]::after {
+    content: none;
+  }
   /* The slider of a volume opens on a slip over its button, so the row never moves under the pointer. The slip has the
      word of its button and the level, typed, and a dashed line ties it to its button. */
   [data-slot="transport"] div[data-slot="volume"] {
@@ -1853,6 +1883,17 @@ html[data-design="paper"] {
   }
   /* The slip takes the place of the tooltip of the button. */
   &:has([data-slot="transport"] div[data-slot="volume"][data-open]) [data-slot="tooltip-content"] {
+    visibility: hidden;
+  }
+  /* A tooltip that says the word under its button again is left out. "Stop at the end" (Loop on) says more: it stays. */
+  &:has(
+      [data-slot="transport"]
+        :is([data-caption="Restart"], [data-caption="Loop"]:not([aria-pressed="true"]), [data-caption="Notes"]):is(
+          :hover,
+          :focus-visible
+        )
+    )
+    [data-slot="tooltip-content"] {
     visibility: hidden;
   }
 
@@ -1988,7 +2029,19 @@ html[data-design="paper"] {
    The component aligns it at the button's right edge: half the slip, less half the button, moves it back to the centre. */
 @media (min-width: 48rem) {
   html[data-design="paper"] [data-slot="popover-content"][data-side="top"][data-align="end"]:has(> p.text-2xl) {
+    position: relative;
     translate: calc(50% - var(--tool) / 2) calc(-1 * (var(--space-14) + var(--space-1)));
+
+    /* The dashed line down to its button, as on the slip of the volume. */
+    &::before {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      height: calc(var(--space-14) + var(--space-1));
+      border-left: var(--hairline) dashed var(--rule-strong);
+      pointer-events: none;
+    }
   }
 }
 
@@ -2335,15 +2388,28 @@ html[data-design="paper"] [data-slot="transport"] > .mx-auto {
     [data-slot="transport"] {
       padding-top: var(--space-3);
     }
-    /* The slip of the speed spans the sheet between its margins.
+    /* The slips of the speed and the volume span the sheet between its margins.
        shortcut: Base UI keeps a slip 5px inside the screen; the slip moves the rest of the way. Pass collisionPadding if the
        component ever takes it. */
-    [data-slot="popover-content"][data-side="top"]:has(> p.text-2xl) {
+    [data-slot="popover-content"][data-side="top"]:has(> div > [data-slot="slider"]) {
       width: calc(100vw - 2 * var(--margin));
       translate: calc(var(--margin) - 5px) 0;
     }
+    /* Seven tools share the width of the sheet. A word is wider than its button: the words are set closer, and the row
+       is inset a little, so "Restart" and "Notes" stay inside the margins and two words keep a clear gap. */
     .icon-button[data-caption]::after {
       font-size: var(--type-xs);
+      letter-spacing: -0.05em;
+    }
+    [data-slot="transport"] .grid:has(> div > [data-caption="Restart"]) {
+      padding-inline: var(--space-1);
+    }
+    [data-slot="transport"] div:not([data-slot="volume"]):has(> .icon-button[data-caption], > [data-slot="volume"]) {
+      column-gap: var(--space-3);
+    }
+    /* A scale has no chord names: the next system moves up into their space. */
+    [data-slot="scroller"] [data-slot="score"] [data-row] + [data-row] {
+      margin-top: calc(-1 * var(--space-6));
     }
     /* The fold button is a quiet typed toggle at the end of the seek row: its word, then its chevron, on one line. */
     [data-slot="fold-button"][aria-expanded] {
@@ -2354,7 +2420,7 @@ html[data-design="paper"] [data-slot="transport"] > .mx-auto {
       padding-inline: var(--space-2);
       border-radius: var(--radius);
       box-shadow: none;
-      color: var(--ink-soft);
+      color: var(--ink);
 
       svg {
         width: var(--space-4);
@@ -2362,7 +2428,7 @@ html[data-design="paper"] [data-slot="transport"] > .mx-auto {
       }
       &::after {
         position: static;
-        color: var(--ink-soft);
+        color: var(--ink);
         font-size: var(--type-xs);
         translate: none;
       }
