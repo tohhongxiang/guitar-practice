@@ -93,7 +93,7 @@ html[data-design="book"] {
   --sup-shift: -0.6em; /* the raised part of a chord name */
   --tempo-slider: 24rem;
   --index: 60rem; /* the song index */
-  --fade: 3.5rem; /* the fade of the score under the transport: a cut system fades out before the rule */
+  --fade: 6rem; /* the fade of the score under the transport: a cut system, its chord names too, fades out before the rule */
   --system-top: 58px; /* the playhead covers one system: from the top staff line less a space, */
   --system-bottom: 21px; /* to one tab space under the bottom tab line */
 
@@ -134,7 +134,8 @@ html[data-design="book"] {
 }
 
 /* Night mode: warm dark grey paper, off-white ink, a dim ochre highlight that does not glare.
-   Contrast on the paper: ink 12.5:1, ink-2 7.1:1, ink-3 5.4:1, rubric 7.1:1, ink on highlight 7.5:1. */
+   Contrast on the paper: ink 12.5:1, ink-2 7.1:1, ink-3 5.4:1, rubric 7.1:1. The highlight is 2.2:1 on the paper, so a
+   large mark reads as a stroke, and ink on it is 5.5:1. */
 html[data-design="book"].dark {
   --paper: #22201d;
   --leaf: #2a2824;
@@ -142,16 +143,17 @@ html[data-design="book"].dark {
   --ink-2: #b1ab9f;
   --ink-3: #9a9488;
   --rubric: #e39a85;
-  --highlight: #4f4322;
-  --tex-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%234f4322' fill-opacity='1' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
+  --highlight: #665528;
+  --tex-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%23665528' fill-opacity='1' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
   --tex-mark-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%23c9a14a' fill-opacity='0.95' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
-  --tex-playhead: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%23deb850' fill-opacity='0.32' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
+  --tex-playhead: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath fill='%23deb850' fill-opacity='0.38' d='M1.2 2.63C14 0.88 31 2.08 49 1.32S86 0.23 99.2 1.75L98.6 9.28 99.8 16.58 99 22.46C82 23.88 66 22.14 48 23.01S16 23.77 0.9 22.03L1.6 14.18 0.3 7.64Z'/%3E%3C/svg%3E");
   --playhead-blend: normal;
   --wash: color-mix(in srgb, var(--ink) 7%, transparent);
   --wash-strong: color-mix(in srgb, var(--ink) 13%, transparent);
   --rule: color-mix(in srgb, var(--ink) 17%, transparent);
   --rule-strong: color-mix(in srgb, var(--ink) 45%, transparent);
   --primary-foreground: var(--paper);
+  --ink-off: color-mix(in srgb, var(--ink) 50%, var(--paper)); /* the dark paper eats more of a faded ink */
   --string: color-mix(in srgb, var(--ink) 50%, transparent);
   /* The dots of the fingers turn light, with dark numbers (section 8), as print does in an e-reader's night mode.
      The numbers: 6.1:1 or more. The dots on the paper: the same. */
@@ -620,8 +622,9 @@ html[data-design="book"] {
       background: var(--mark);
       color: var(--on-highlight);
     }
+    /* The chosen item under the pointer keeps the stroke alone: one mark to a row. */
     &[data-selected][data-highlighted] {
-      background: var(--mark), var(--wash-strong);
+      background: var(--mark);
     }
     /* The item under the keys has an ink hairline: the ring of the page would be cut off between the items. */
     &:focus-visible {
@@ -802,6 +805,10 @@ html[data-design="book"] {
     [data-slot="inlay"] {
       fill: color-mix(in srgb, var(--ink) 22%, transparent);
     }
+    /* No inlay under the notes of the scale (frets 5 and 7). */
+    [data-slot="inlay"]:is([cx="370.5"], [cx="500.5"]) {
+      display: none;
+    }
     circle[data-root] {
       fill: var(--rubric);
       stroke: var(--rubric);
@@ -815,16 +822,31 @@ html[data-design="book"] {
     }
   }
 
-  /* The contents: the four parts in two equal columns under the plate, as the chapters of a short book. */
+  /* The caption of the plate. The words are for the eye only: the drawing has its own label. */
+  [data-slot="home-inner"]::after {
+    content: "A minor pentatonic at the fifth fret. The roots in red." / "";
+    order: 3;
+    margin-top: var(--space-3);
+    color: var(--ink-3);
+    font-size: var(--text-sm);
+    font-style: italic;
+    text-align: center;
+  }
+
+  /* The contents: the four parts in two equal columns under the plate, as the chapters of a short book. Each part has
+     a hairline over it. */
   [data-slot="home-links"] {
     order: 4;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-6) var(--space-10);
     width: min(100%, var(--plate));
-    margin: var(--space-10) auto 0;
-    padding-top: var(--space-6);
-    border-top: var(--hairline) solid var(--rule);
+    margin: var(--space-8) auto 0;
+
+    > li {
+      padding-top: var(--space-4);
+      border-top: var(--hairline) solid var(--rule);
+    }
   }
 
   [data-slot="home-link"] {
@@ -861,9 +883,13 @@ html[data-design="book"] {
     letter-spacing: 0;
     text-decoration: underline var(--hairline) transparent;
     text-underline-offset: 0.2em;
-    transition: text-decoration-color var(--fast) var(--ease);
+    transition-property: color, text-decoration-color;
+    transition-duration: var(--fast);
+    transition-timing-function: var(--ease);
   }
+  /* A link under the pointer: rubric, underlined. */
   [data-slot="home-link"]:hover [data-slot="home-link-label"] {
+    color: var(--rubric);
     text-decoration-color: currentColor;
   }
 }
@@ -1075,13 +1101,14 @@ html[data-design="book"] {
     flex-direction: column;
   }
 
-  /* The fretboard: a figure in a hairline frame. */
+  /* The fretboard: a figure on the open page, as the plate of the title page and the chord diagrams are. */
   [data-slot="fretboard"] {
     position: relative;
     margin-top: var(--space-6);
     margin-left: 0;
-    border-color: var(--rule);
-    border-radius: var(--radius);
+    padding-inline: 0;
+    border: 0;
+    border-radius: 0;
     background: transparent;
 
     [data-slot="inlay"] {
@@ -1135,7 +1162,7 @@ html[data-design="book"] {
     .icon-button {
       width: 3rem;
       height: 3rem;
-      box-shadow: inset 0 0 0 var(--hairline) var(--rule-strong);
+      box-shadow: inset 0 0 0 var(--hairline) var(--ink-3);
     }
     /* Each has its word under it, as the transport buttons do. */
     :is([data-slot="play-button"], .icon-button) {
@@ -1146,8 +1173,8 @@ html[data-design="book"] {
         top: 100%;
         left: 50%;
         translate: -50% var(--space-1);
-        color: var(--ink-3);
-        font-size: 0.75rem;
+        color: var(--ink-2);
+        font-size: var(--text-xs);
         font-weight: 400;
         line-height: 1;
       }
@@ -1160,8 +1187,10 @@ html[data-design="book"] {
     }
   }
 
+  /* The result starts under the buttons. Its height stays, so the page does not jump when a chord name shows. */
   [data-slot="finder-result"] {
-    margin-top: var(--space-6);
+    justify-content: flex-start;
+    margin-top: var(--space-8);
 
     ol {
       justify-content: center;
@@ -1221,17 +1250,22 @@ html[data-design="book"] {
   }
 }
 
-/* A phone: the neck is a little larger, so the strings are 40px apart for a finger. The board scrolls to the higher frets. */
+/* A phone: the board shows the open strings to the fifth fret, where most shapes sit. It runs to the right edge of the
+   screen and scrolls to the higher frets. At this size a cell is 57px wide and 32px tall. */
 @media (max-width: 47.99rem) {
   html[data-design="book"] {
     [data-slot="fretboard"] {
-      zoom: 1.1;
-      width: 100%; /* a percentage is not zoomed: the frame reaches the margin */
+      zoom: 0.88;
+      width: calc(100% + var(--margin)); /* a percentage is not zoomed */
+      max-width: none;
       margin-top: var(--space-4);
-      padding: var(--space-3);
+      padding: 0;
 
+      /* Under the fret numbers, at the right margin of the page. */
       &:has([data-more])::after {
-        font-size: calc(var(--text-sm) / 1.1);
+        right: calc(var(--margin) / 0.88);
+        margin-top: 0;
+        font-size: calc(var(--text-sm) / 0.88);
       }
     }
     [data-slot="finder-actions"] {
@@ -1283,10 +1317,10 @@ html[data-design="book"] {
     }
   }
 
-  /* The wash of a row stops at the ends of its rules, and the titles stay flush with the page title. */
+  /* The wash of a row stops at the ends of its rules. The words sit a little in from its edges. */
   [data-slot="song-row"] {
     margin-inline: 0;
-    padding: var(--space-3) 0;
+    padding: var(--space-3) var(--space-2);
     border-radius: 0;
     background: transparent;
 
@@ -1609,12 +1643,13 @@ html[data-design="book"] {
   /* The score scrolls on under the transport: its last lines fade into the paper. */
   main[data-slot="page"]:has(+ [data-slot="transport"]),
   [data-slot="scroller"]:has(+ [data-slot="transport"]) {
-    /* Most of the fade is in its upper half: what is cut at the rule is near to clear. */
+    /* Most of the fade is in its upper half, and the last 24px are clear: the chord names of a system whose staff is
+       under the rule do not stand alone over it. */
     mask-image: linear-gradient(
       to bottom,
       #000 calc(100% - var(--fade)),
-      rgb(0 0 0 / 0.35) calc(100% - var(--fade) / 2),
-      transparent calc(100% - var(--space-2))
+      rgb(0 0 0 / 0.2) calc(100% - var(--fade) / 2),
+      transparent calc(100% - var(--space-6))
     );
   }
 
@@ -1663,13 +1698,17 @@ html[data-design="book"] {
   [data-slot="transport"] div:not([data-slot="volume"]):has(> .icon-button[data-caption], > [data-slot="volume"]) {
     column-gap: var(--space-4);
   }
-  /* The word under a transport button: small, in the third ink. */
+  /* The word under a transport button: small, in the second ink. */
   .icon-button[data-caption]::after {
     translate: -50% var(--space-1);
-    color: var(--ink-3);
+    color: var(--ink-2);
     font-family: var(--font-book);
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
     font-weight: 400;
+  }
+  /* "1×" alone does not say what it counts. */
+  [data-slot="transport"] .icon-button[aria-label="Playback speed"][data-caption]::after {
+    content: "Speed " attr(data-caption);
   }
   .icon-button[aria-pressed="true"][data-caption]::after {
     color: var(--ink);
@@ -1683,16 +1722,16 @@ html[data-design="book"] {
       background: var(--wash);
     }
   }
-  /* The slider of a volume opens over the button, on a small leaf, so no button of the row moves. The leaf touches the
-     button (its padding is the gap), so the pointer stays on the control on its way up. It is not hidden, only clear:
-     the keys still reach its slider, and their focus opens it. */
+  /* The slider of a volume opens on a small leaf above the seek row, so no button of the row moves and the times and
+     the seek thumb stay in view. The leaf's clear padding reaches down to the button, so the pointer stays on the
+     control on its way up. It is not hidden, only clear: the keys still reach its slider, and their focus opens it. */
   [data-slot="transport"] [data-slot="volume"] > div:last-child {
     position: absolute;
     bottom: 100%;
     left: 50%;
     z-index: 1;
     width: auto;
-    padding-bottom: var(--space-1);
+    padding-bottom: 3.25rem;
     overflow: visible;
     opacity: 0;
     pointer-events: none;
@@ -1726,7 +1765,9 @@ html[data-design="book"] {
     background: var(--ink);
     color: var(--paper);
 
-    &:hover:not(:disabled) {
+    /* Flat print: the disc does not grow under the pointer. A press still sinks it. */
+    &:hover:not(:disabled, :active) {
+      scale: 1;
       background: var(--ink);
       color: var(--paper);
     }
@@ -1843,8 +1884,15 @@ html[data-design="book"] {
       display: flex;
       align-items: center;
       min-height: 2.75rem;
-      padding-inline: var(--space-1-5);
+      padding-inline: var(--space-2);
       font-size: var(--text-sm);
+    }
+    /* The link is a 44px touch target: the stroke covers its words only, not its full height. */
+    [data-slot="nav-links"] > [data-slot="pill"] {
+      background-size: 100% 1.75rem;
+    }
+    [data-slot="nav-links"]:not(:has(> [data-slot="pill"])) > [data-slot="nav-link"][data-active] {
+      background-size: 100% 1.75rem;
     }
     [data-slot="nav-brand"] {
       justify-content: center;
@@ -2008,6 +2056,11 @@ html[data-design="book"] {
     [data-slot="page-lede"] {
       text-wrap: balance;
     }
+    /* The word under the root starts with it, so it stays inside the margin. */
+    [data-slot="note-chip"][data-root]::after {
+      left: 0;
+      translate: 0;
+    }
 
     /* Scales: the title, the two selects, then the score, all on the first screen. */
     [data-slot="scroller"] > [data-slot="page"] {
@@ -2115,7 +2168,11 @@ html[data-design="book"] {
       padding-bottom: max(var(--space-5), calc(env(safe-area-inset-bottom) + var(--space-2)));
     }
     .icon-button[data-caption]::after {
-      font-size: 0.6875rem;
+      font-size: 0.75rem;
+    }
+    /* Play keeps a clear space from the words of its neighbours. */
+    [data-slot="transport"] [data-slot="play-button"] {
+      margin-inline: var(--space-2);
     }
     main[data-slot="page"]:has(> [data-slot="song-bar"]) > .h-8 {
       height: var(--space-2);
