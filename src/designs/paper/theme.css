@@ -7,7 +7,9 @@
    - the typewriter (Courier Prime): every small word and number, sentences, labels and controls;
    - the marker pen (yellow, gold in dark mode): the one "selected" state, and the playhead;
    - the pencil (the hand in graphite, a little tilted): counts, tempo marks, empty states.
-   One ink of a ballpoint pen (blue) is the spot colour: the play stamp, the note that plays, the focus ring.
+   One ink of a ballpoint pen (blue) is the spot colour: the play stamp, the note that plays, the focus ring. In dark mode
+   the spot is gold, as the marker is: there the focus ring keeps a light ballpoint blue of its own, so a focused box
+   stands apart from a selected one.
    A hover style is for a mouse only (@media (hover: hover)): on a touch screen it would stay on after a tap. */
 
 /* 1. Tokens */
@@ -150,6 +152,7 @@ html[data-design="paper"].dark {
   --ink-soft: #bdb5a1;
   --graphite: #d0cab8;
   --spot: #e3b655;
+  --ring: #9fb6f2; /* the ballpoint blue, lightened for navy (7.6:1): a gold ring would vanish into the gold marker */
   --mark: rgb(231 187 90 / 0.94);
   --on-mark: #1b2636;
   /* The band of the playhead: gold rules around a pale wash. Gold mixed into navy turns olive, so the gold stays a line. */
@@ -165,10 +168,11 @@ html[data-design="paper"].dark {
   --edge-shade: rgb(0 0 0 / 0.3);
   --shadow-slip: 0 0 0 1px var(--rule-strong), 0 1px 1px rgb(0 0 0 / 0.4), 0 8px 16px -6px rgb(0 0 0 / 0.6);
   --string: color-mix(in srgb, var(--ink) 52%, transparent);
-  --finger-1: #4674bf;
-  --finger-2: #a06a14;
-  --finger-3: #c94a3c;
-  --finger-4: #2c8259;
+  /* The same hues, 15% less saturated: printed inks on navy, not lit ones. Each keeps 4.5:1 against white. */
+  --finger-1: #4f76b6;
+  --finger-2: #95681e;
+  --finger-3: #be5247;
+  --finger-4: #327c59;
 }
 
 @media (min-width: 48rem) {
@@ -766,14 +770,16 @@ html[data-design="paper"] {
     background: var(--tex-mark) center / calc(100% - var(--mark-x)) calc(100% - var(--mark-y)) no-repeat;
   }
 
-  /* Note names: printed text, not controls. The root has the heavy weight and a rule under it. */
+  /* Note names: written in the hand, as the chord names are, not controls. The root has a rule of the spot under it and
+     a typed "root" under that. One look on every page: the notes of a scale and the notes of a found chord. */
   [data-slot="note-chip"] {
     min-width: 0;
     padding: 0;
     border-radius: 0;
     background: transparent;
     color: var(--ink);
-    font-size: var(--type);
+    font-family: var(--font-hand);
+    font-size: var(--text-lg);
     font-weight: 400;
 
     &[data-root] {
@@ -786,7 +792,8 @@ html[data-design="paper"] {
         left: 0;
         margin-top: var(--space-1);
         color: var(--ink-soft);
-        font-size: var(--type-xs);
+        font-family: var(--font-type);
+        font-size: var(--type-sm);
         font-weight: 400;
         line-height: 1;
         text-decoration: none;
@@ -798,8 +805,13 @@ html[data-design="paper"] {
     }
   }
   ol:has(> [data-slot="note-chip"]) {
-    column-gap: var(--space-3);
-    padding-bottom: var(--space-4);
+    column-gap: var(--space-4);
+    padding-bottom: var(--space-5);
+  }
+  /* The scales: the notes are a line of their own under the title. */
+  [data-slot="scroller"] > [data-slot="page"] > div:first-child > ol:has(> [data-slot="note-chip"]) {
+    flex-basis: 100%;
+    margin-top: calc(var(--space-2) - var(--space-3)); /* the row gap of the title block is space-3 */
   }
 }
 
@@ -920,23 +932,46 @@ html[data-design="paper"] {
       color var(--fast) var(--ease),
       text-decoration-color var(--fast) var(--ease);
   }
-  /* Under the pointer: the name in the ballpoint ink, underlined with the same pen. */
+  /* A pencilled arrow after the name says that the entry leads to a page, as "more frets" does on the finder. */
+  [data-slot="home-link-label"]::after {
+    content: "\2192" / "";
+    display: inline-block;
+    margin-left: var(--space-2);
+    color: var(--graphite);
+    transition:
+      color var(--fast) var(--ease),
+      translate var(--fast) var(--ease);
+  }
+  /* Under the pointer: the name in the ballpoint ink, underlined with the same pen, and the arrow a step on. */
   @media (hover: hover) {
     [data-slot="home-link"]:hover [data-slot="home-link-label"] {
       color: var(--spot);
       text-decoration-color: var(--spot);
+      &::after {
+        color: var(--spot);
+        translate: var(--space-1) 0;
+      }
     }
   }
 }
 
-/* A wide sheet: a larger plate, so the title page fills the screen, and the typed lines of the contents at label size. */
-@media (min-width: 80rem) {
+/* From a laptop up, the contents are two rows of two, so a typed line runs to about 35 letters, not 22. */
+@media (min-width: 64rem) {
   html[data-design="paper"] {
-    --plate: 52rem;
-
+    [data-slot="home-links"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-6) var(--space-10);
+    }
     [data-slot="home-link-blurb"] {
       font-size: var(--type-sm);
     }
+  }
+}
+
+/* A wide sheet: a larger plate, so the title page fills the screen. */
+@media (min-width: 80rem) {
+  html[data-design="paper"] {
+    --plate: 52rem;
   }
 }
 
@@ -1246,18 +1281,8 @@ html[data-design="paper"] {
     justify-content: flex-start;
     margin-top: var(--space-8);
 
-    /* The notes of the chord are its body: written in the hand, as the name is. */
     ol {
       justify-content: center;
-      column-gap: var(--space-4);
-    }
-    [data-slot="note-chip"] {
-      font-family: var(--font-hand);
-      font-size: var(--text-lg);
-      &[data-root]::after {
-        font-family: var(--font-type);
-        font-size: var(--type-sm);
-      }
     }
   }
   /* No chord yet: a blank to fill in, as on a worksheet. A pencilled question mark stands on a ruled line. */
@@ -1313,9 +1338,10 @@ html[data-design="paper"] {
   }
 }
 
-/* A phone: the board scrolls to the higher frets. The column of open and mute marks at the nut marks each string, and the
-   strings are in the order of a tab (high e at the top). The separate string names are left out: the board then shows
-   four frets and more, enough for most chord shapes. */
+/* A phone: the board scrolls to the higher frets. The strings are in the order of a tab (high e at the top).
+   The wide drawing of the string names is left out, so the board shows four frets and more. In its place a narrow typed
+   column names each string. It lies over the empty left edge of the open-string column, so no width is lost, and it
+   stays in view while the board scrolls under it. A mute mark stands next to the name of its string. */
 @media (max-width: 47.99rem) {
   html[data-design="paper"] {
     [data-slot="fretboard"] {
@@ -1326,6 +1352,23 @@ html[data-design="paper"] {
       > [data-slot="string-labels"] {
         display: none;
       }
+      /* One line to a string: the strings are 36px apart, and the first is 26px under the top of the drawing. */
+      &::before {
+        content: "e\A B\A G\A D\A A\A E" / "";
+        position: relative;
+        z-index: 1;
+        flex: none;
+        width: 0.625rem; /* clear of an open note (24 - 13px from the edge) */
+        margin-right: -0.625rem;
+        padding-top: 8px;
+        background: var(--paper);
+        color: var(--ink);
+        font: 700 var(--type-xs) / 36px var(--font-type);
+        white-space: pre;
+      }
+    }
+    [data-slot="fretboard-scroller"] {
+      scroll-padding-inline: var(--space-4) var(--space-6);
     }
     [data-slot="finder-actions"] {
       margin-top: var(--space-10);
@@ -1745,7 +1788,8 @@ html[data-design="paper"] {
     font-size: var(--type-phone);
     font-weight: 400;
   }
-  /* The slider of a volume opens on a slip over its button, so the row never moves under the pointer. */
+  /* The slider of a volume opens on a slip over its button, so the row never moves under the pointer. The slip has the
+     word of its button and the level, typed, and a dashed line ties it to its button. */
   [data-slot="transport"] div[data-slot="volume"] {
     position: relative;
     border-radius: 50%;
@@ -1756,6 +1800,9 @@ html[data-design="paper"] {
       bottom: calc(100% + var(--space-14) + var(--space-2)); /* over the rules of the playbar, clear of the seek bar */
       left: 50%;
       z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
       width: auto;
       padding: var(--space-1) var(--space-3);
       overflow: visible;
@@ -1767,16 +1814,36 @@ html[data-design="paper"] {
       pointer-events: none;
       transition: opacity var(--fast) var(--ease);
 
-      /* The gap between the button and the slip: the pointer crosses it and the slip stays open. */
+      /* The line from the slip down to its button. */
+      &::before {
+        content: "";
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        height: calc(var(--space-14) + var(--space-2));
+        border-left: var(--hairline) dashed var(--rule-strong);
+        pointer-events: none;
+      }
+      /* The gap between the button and the slip: the pointer crosses it and the slip stays open. It is only as wide as
+         the button, so the seek bar beside it still takes a click. */
       &::after {
         content: "";
         position: absolute;
-        inset: 100% 0 auto;
+        inset: 100% auto auto 50%;
+        width: var(--tool, var(--target));
         height: calc(var(--space-14) + var(--space-2));
+        translate: -50% 0;
       }
       > div {
         padding: 0;
       }
+    }
+    [data-slot="volume-label"] {
+      display: block;
+      color: var(--ink-soft);
+      font: var(--type-xs) / 1 var(--font-type);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
     &[data-open] > div:last-child,
     &:has(:focus-visible) > div:last-child {
@@ -1944,6 +2011,17 @@ html[data-design="paper"] {
   }
 }
 
+/* A wide playbar: the middle column is as wide as a long measure of text, so the seek bar is long enough to take one bar
+   of a long song, and the two groups of tools stand apart at its ends. */
+@container (min-width: 64rem) {
+  html[data-design="paper"] [data-slot="transport"] > .grid {
+    grid-template-columns: 1fr minmax(0, 52rem) 1fr;
+  }
+}
+html[data-design="paper"] [data-slot="transport"] > .mx-auto {
+  max-width: 52rem; /* the scales: one column, no parts */
+}
+
 /* 13. A phone: the sheet fills the screen, and each control is a touch target. */
 @media (max-width: 47.99rem) {
   html[data-design="paper"] {
@@ -1953,17 +2031,23 @@ html[data-design="paper"] {
       gap: 0;
     }
     [data-slot="nav-links"] {
-      gap: 0;
+      gap: var(--space-1);
     }
-    /* The links of the running head are the most used targets: 44px high, as the platforms ask. The space in
-       "Chord finder" is narrow, so the gap between two links reads as wider than the gap between two words. */
+    /* The links of the running head are the most used targets: 44px high, as the platforms ask, with room between them.
+       "Chord finder" is "Finder" here. Its full name stays its name for a screen reader. */
     [data-slot="nav-link"] {
       display: flex;
       align-items: center;
       min-height: 2.75rem;
-      padding-inline: var(--space-1-5);
+      padding-inline: var(--space-2);
       font-size: var(--type-phone);
-      word-spacing: -0.25em;
+    }
+    [data-slot="nav-link"][href="/finder"] {
+      font-size: 0;
+      &::after {
+        content: "Finder" / "";
+        font-size: var(--type-phone);
+      }
     }
     [data-slot="nav-brand"] {
       justify-content: center;
@@ -2220,13 +2304,11 @@ html[data-design="paper"] {
         }
       }
     }
-    /* The credit is one line, cut short if it must be; the numbers are the second line. */
+    /* The credit wraps, then the numbers start a line of their own. A credit cut short would lose whose cover it is. */
     [data-slot="song-bar"] ~ [data-slot="page-lede"] {
-      overflow: clip; /* not hidden: a scroll box in a grid row gets no height of its own */
       font-size: var(--type-sm);
       line-height: 1.4;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
     }
     /* The search of the songs is a plain word, as quiet as the link back. */
     [data-slot="song-search-button"].border-border {
@@ -2253,10 +2335,39 @@ html[data-design="paper"] {
     [data-slot="transport"] {
       padding-top: var(--space-3);
     }
-    .icon-button[data-caption]::after,
-    [data-slot="fold-button"]::after {
-      font-size: 0.6875rem;
+    /* The slip of the speed spans the sheet between its margins.
+       shortcut: Base UI keeps a slip 5px inside the screen; the slip moves the rest of the way. Pass collisionPadding if the
+       component ever takes it. */
+    [data-slot="popover-content"][data-side="top"]:has(> p.text-2xl) {
+      width: calc(100vw - 2 * var(--margin));
+      translate: calc(var(--margin) - 5px) 0;
     }
+    .icon-button[data-caption]::after {
+      font-size: var(--type-xs);
+    }
+    /* The fold button is a quiet typed toggle at the end of the seek row: its word, then its chevron, on one line. */
+    [data-slot="fold-button"][aria-expanded] {
+      flex-direction: row-reverse;
+      gap: var(--space-1);
+      width: auto;
+      min-width: 0;
+      padding-inline: var(--space-2);
+      border-radius: var(--radius);
+      box-shadow: none;
+      color: var(--ink-soft);
+
+      svg {
+        width: var(--space-4);
+        height: var(--space-4);
+      }
+      &::after {
+        position: static;
+        color: var(--ink-soft);
+        font-size: var(--type-xs);
+        translate: none;
+      }
+    }
+
     main[data-slot="page"]:has(> [data-slot="song-bar"]) > .h-8 {
       height: var(--space-2);
     }
@@ -2277,6 +2388,12 @@ html[data-design="paper"] {
     padding-inline: var(--space-1);
     font-size: var(--type-xs);
   }
+  html[data-design="paper"] [data-slot="nav-link"][href="/finder"] {
+    font-size: 0;
+    &::after {
+      font-size: var(--type-xs);
+    }
+  }
 }
 
 /* 13b. Small numbers are typed */
@@ -2293,6 +2410,10 @@ html[data-design="paper"] {
     color: var(--ink);
     font-weight: 700;
   }
+  /* The fret number at the left of a diagram ("5fr") stands 3px further out, clear of the round end of a barre. */
+  [data-slot="chord-diagram"] text[text-anchor="end"] {
+    transform: translateX(-3px);
+  }
   [data-slot="chord-diagram"] text:not(.fill-muted-foreground),
   [data-slot="fretboard"] svg[aria-label] text.fill-muted-foreground {
     font-family: var(--font-type);
@@ -2306,7 +2427,8 @@ html[data-design="paper"] {
     [data-slot="pill"],
     [class~="group/button"],
     [data-slot="slider-thumb"],
-    [data-slot="song-title"] {
+    [data-slot="song-title"],
+    [data-slot="home-link-label"]::after {
       transition-duration: 0.01ms;
     }
     /* A button does not shrink when it is pressed: the darker wash of a press is the feedback. */
