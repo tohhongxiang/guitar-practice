@@ -14,7 +14,8 @@ import { cn } from "@/lib/utils";
 export function SongSearch({ slug }: { slug: string }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
-  const songs = findSongs(query);
+  // The order of the songs index: by title.
+  const songs = findSongs(query).sort((a, b) => a.title.localeCompare(b.title));
   return (
     <div data-slot="song-bar" className="-mx-2 mb-4 flex items-center justify-between gap-2">
       <Link

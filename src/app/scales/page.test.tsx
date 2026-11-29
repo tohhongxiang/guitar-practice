@@ -114,7 +114,7 @@ test("the playbar mutes the guitar, turns the metronome on and hides the notatio
   await renderSettled(<ScalesPage />);
   audio.setVolume.mockClear();
   await press("Volume: Mute Guitar");
-  await press("Click: Unmute metronome");
+  await press("Unmute click");
   expect(audio.setVolume.mock.calls).toEqual([
     [0, 0],
     [1, "metronome"],
