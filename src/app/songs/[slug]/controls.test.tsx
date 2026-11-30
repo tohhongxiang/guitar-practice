@@ -40,10 +40,10 @@ test("a song with one version has no switch", async () => {
   expect(screen.queryByRole("navigation")).toBeNull();
 });
 
-test("on a touch screen the volume button opens a popover with the mute button and the slider", async () => {
+test("on a touch screen or a phone the volume button opens a sheet with the mute button and the slider", async () => {
   const matchMedia = window.matchMedia;
   window.matchMedia = ((q: string) => ({
-    matches: q === "(hover: none)",
+    matches: q.includes("(hover: none)"),
     addEventListener() {},
     removeEventListener() {},
   })) as unknown as typeof matchMedia;
@@ -51,6 +51,7 @@ test("on a touch screen the volume button opens a popover with the mute button a
     await renderSettled(<Harness start={0.4} />);
     expect(document.querySelector("[aria-valuenow]")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Guitar volume" }));
+    expect(await screen.findByRole("dialog", { name: "Guitar volume" })).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "Mute Guitar" }));
     const slider = screen.getAllByLabelText("Guitar volume").find((e) => e.hasAttribute("aria-valuenow"));
     expect(slider?.getAttribute("aria-valuenow")).toBe("0");

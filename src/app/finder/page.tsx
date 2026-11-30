@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { strum } from "@/lib/audio";
 import { detectChords, type Frets, fretsMidi, midiName, pretty, STRING_NAMES, TUNING } from "@/lib/music";
 import { cn } from "@/lib/utils";
-import { ICON_BUTTON, PlayButton, Tip } from "../songs/[slug]/controls";
+import { ICON_BUTTON, PlayButton } from "../songs/[slug]/controls";
 
 const WIDTH = width();
 
@@ -180,18 +180,16 @@ export default function FinderPage() {
             <PlayButton playing={false} disabled={midis.length === 0} onClick={() => strum(midis)} />
           </span>
           <span className="inline-flex has-disabled:cursor-not-allowed">
-            <Tip label="Clear">
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Clear"
-                className={ICON_BUTTON}
-                onClick={() => setFrets(TUNING.map(() => null))}
-                disabled={midis.length === 0}
-              >
-                <EraserIcon />
-              </Button>
-            </Tip>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Clear"
+              className={ICON_BUTTON}
+              onClick={() => setFrets(TUNING.map(() => null))}
+              disabled={midis.length === 0}
+            >
+              <EraserIcon />
+            </Button>
           </span>
         </div>
 
@@ -227,9 +225,11 @@ export default function FinderPage() {
                 ?
               </p>
               <p data-slot="finder-hint" className="mt-4 text-lg text-muted-foreground">
-                {midis.length < 2
-                  ? "Place at least two notes to name a chord."
-                  : "These notes don't make a named chord."}
+                {midis.length === 0
+                  ? "Click a string at a fret to place a note. Two notes or more name a chord."
+                  : midis.length === 1
+                    ? "Place at least two notes to name a chord."
+                    : "These notes don't make a named chord."}
               </p>
             </>
           )}

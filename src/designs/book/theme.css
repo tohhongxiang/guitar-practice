@@ -93,9 +93,7 @@ html[data-design="book"] {
   --thumb: 0.875rem;
   --sup-shift: -0.6em; /* the raised part of a chord name */
   --tempo-slider: 24rem;
-  --index: 60rem; /* the song index */
-  --index-wide: 72rem; /* the song index on a wide page: one line to a song */
-  --fade: 6rem; /* the fade of the score under the transport: a cut system, its chord names too, fades out before the rule */
+  --fade: 1.5rem; /* the fade of the score under the transport */
   --system-top: 58px; /* the playhead covers one system: from the top staff line less a space, */
   --system-bottom: 21px; /* to one tab space under the bottom tab line */
 
@@ -1059,6 +1057,24 @@ html[data-design="book"] {
   [data-slot="drawer"] [data-slot="search"] {
     margin-top: var(--space-3);
   }
+  /* A control of the playbar on a phone: a leaf that rises from the foot of the page. */
+  [data-slot="sheet"] {
+    border-top: var(--hairline) solid var(--rule-strong);
+    background: var(--leaf);
+    box-shadow: none;
+    color: var(--ink);
+  }
+  [data-slot="sheet-handle"] {
+    background: var(--rule-strong);
+  }
+  [data-slot="sheet-title"] {
+    font-size: var(--text-md);
+    font-weight: var(--w-text);
+  }
+  [data-slot="volume-value"] {
+    color: var(--ink-2);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
   [data-slot="song-nav"] {
     padding-top: var(--space-2);
   }
@@ -1322,9 +1338,9 @@ html[data-design="book"] {
       justify-content: center;
     }
   }
-  /* No chord yet: the italic line alone says what to do. */
+  /* No chord yet: a question mark in the third ink, with what to do in italic under it. */
   [data-slot="finder-result"][data-empty] > [data-slot="chord-symbol"] {
-    display: none;
+    color: var(--ink-3);
   }
   /* Nothing to list: a fine icon, with an italic line under it. */
   [data-slot="empty"] {
@@ -1352,25 +1368,6 @@ html[data-design="book"] {
     font-style: italic;
     text-wrap: balance;
   }
-  /* What to do is the italic line under the title, as on the chords page. Under the buttons is the room of the result:
-     the hint shows there only when the notes make no chord. The words are the hint of the page. */
-  [data-slot="page"] > :has(> [data-slot="fretboard"]) {
-    > [data-slot="page-title"] {
-      order: -2;
-    }
-    &::before {
-      content: "Place at least two notes to name a chord.";
-      order: -1;
-      margin-top: var(--space-2);
-      color: var(--ink-2);
-      font-size: var(--text-base);
-      font-style: italic;
-    }
-  }
-  [data-slot="finder-result"]:not(:has(li + li)) > [data-slot="finder-hint"] {
-    display: none;
-  }
-
   [data-slot="chord-symbol"] {
     font-size: var(--text-4xl);
     font-variation-settings: "opsz" 72;
@@ -1509,10 +1506,6 @@ html[data-design="book"] {
 
 @media (min-width: 40rem) {
   html[data-design="book"] {
-    [data-slot="page"] .max-w-3xl {
-      max-width: calc(var(--index) + 2 * var(--margin));
-      margin-inline: 0;
-    }
     [data-slot="song-row"] {
       grid-template-columns: minmax(0, 1fr) 4.5rem 8.5rem 5.5rem;
     }
@@ -1542,14 +1535,10 @@ html[data-design="book"] {
   }
 }
 
-/* A wide page: one line to a song, the title, its credit, then the numbers. The index keeps a measure: the numbers
-   stand close to the longest credit, so the eye does not lose the row. The bar over it is set on the same columns:
-   the search over the titles, the count over the credits, the filters over the numbers. */
+/* A wide page: one line to a song, the title, its credit, then the numbers, across the page. The bar over it is set on
+   the same columns: the search over the titles, the count over the credits, the filters over the numbers. */
 @media (min-width: 80rem) {
   html[data-design="book"] {
-    [data-slot="page"] .max-w-3xl {
-      max-width: calc(var(--index-wide) + 2 * var(--margin));
-    }
     [data-slot="song-row"],
     [data-slot="toolbar"] .max-w-3xl {
       display: grid;
@@ -1876,13 +1865,11 @@ html[data-design="book"] {
   /* The score scrolls on under the transport: its last lines fade into the paper. */
   main[data-slot="page"]:has(+ [data-slot="transport"]),
   [data-slot="scroller"]:has(+ [data-slot="transport"]) {
-    /* The foot fade is 24px, and the 72px under it are clear: a row of chord names stands about 60px over the top line
-       of its staff, so the names of a system whose staff is under the rule are out of view, not left alone over it.
-       The head fade is 24px too: a system that scrolls up under the running head goes into the paper, not against
-       its rule. */
+    /* The foot fade is 24px, down to the rule. The head fade is 24px too: a system that scrolls up under the running
+       head goes into the paper, not against its rule. */
     mask-image:
       linear-gradient(to bottom, transparent, #000 var(--space-6)),
-      linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent calc(100% - var(--fade) * 0.75));
+      linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent);
     mask-size:
       100% calc(100% + var(--space-6)),
       100% calc(100% + var(--fade));
@@ -1897,10 +1884,10 @@ html[data-design="book"] {
       content: "";
       display: block;
       flex: none;
-      height: calc(var(--fade) * 0.75);
+      height: var(--fade);
     }
   }
-  /* The foot fade shows only where the page can scroll on. It goes in the last 6rem of the scroll, so the last system
+  /* The foot fade shows only where the page can scroll on. It goes in the last 24px of the scroll, so the last system
      and the Modes row stand clear at the end. The head fade comes in over the first 24px. A page that does not
      scroll has no fade. */
   @supports (animation-timeline: scroll()) {
@@ -1998,9 +1985,8 @@ html[data-design="book"] {
   .icon-button:is([aria-pressed="true"], [data-audible="true"])[data-caption]::after {
     color: var(--ink);
   }
+  /* A volume: its slider opens beside the button, on a wash, while the pointer or the keys are on it. */
   [data-slot="volume"] {
-    position: relative;
-
     &[data-open],
     &:has(:focus-visible) {
       background: var(--wash);
@@ -2011,91 +1997,7 @@ html[data-design="book"] {
       }
     }
   }
-  /* The slider of a volume opens on a small leaf above the seek row, so no button of the row moves and the times and
-     the seek thumb stay in view. The leaf's clear padding reaches down to the button, so the pointer stays on the
-     control on its way up. It is not hidden, only clear: the keys still reach its slider, and their focus opens it. */
-  [data-slot="transport"] [data-slot="volume"] > div:last-child {
-    position: absolute;
-    bottom: 100%;
-    left: 50%;
-    z-index: 1;
-    width: auto;
-    padding-bottom: 3.25rem;
-    overflow: visible;
-    opacity: 0;
-    pointer-events: none;
-    translate: -50% var(--space-1);
-    transition:
-      opacity var(--fast) var(--ease),
-      translate var(--fast) var(--ease);
-
-    /* The leaf: behind the name and the slider, not under the clear padding. */
-    &::before {
-      content: "";
-      position: absolute;
-      inset: 0 0 3.25rem;
-      z-index: -1;
-      border-radius: var(--radius);
-      background: var(--leaf);
-      box-shadow: 0 0 0 var(--hairline) var(--rule-strong);
-    }
-    > div {
-      width: 8rem;
-      padding: var(--space-1) var(--space-4) var(--space-3);
-    }
-  }
-  /* The name of the slider and its value, on the leaf over it, as the speed popover has its heading. */
-  [data-slot="transport"] [data-slot="volume-label"] {
-    display: block;
-    padding: var(--space-2) var(--space-4) 0;
-    color: var(--ink-2);
-    font-size: var(--text-xs);
-    font-style: italic;
-    font-variant-numeric: lining-nums tabular-nums;
-    white-space: nowrap;
-  }
-  [data-slot="transport"] [data-slot="volume"]:is([data-open], :has(:focus-visible)) > div:last-child {
-    opacity: 1;
-    pointer-events: auto;
-    translate: -50% 0;
-  }
-  /* While a slider is open over its button (under the pointer or the keys), the tooltip of that button would cover it:
-     the word under the button and the name on the leaf name it. A :has() in a :has() is not valid: two selectors. */
-  &:has(
-      [data-slot="transport"] [data-slot="volume"][data-open],
-      [data-slot="transport"] [data-slot="volume"] :focus-visible
-    )
-    [data-slot="tooltip-content"] {
-    display: none;
-  }
-  /* A tooltip that says only the word under its button is not shown. */
-  &:has(
-      [data-slot="transport"]
-        :is([aria-label="Restart"], [aria-label="Loop"]:not([aria-pressed="true"]), [aria-label="Playback speed"]):is(
-          :hover,
-          :focus-visible
-        )
-    )
-    [data-slot="tooltip-content"],
-  &:has([data-slot="finder-actions"] :is(:hover, :focus-visible)) [data-slot="tooltip-content"] {
-    display: none;
-  }
-  /* On a touch screen the slider of a volume opens in a popover. As the leaf above, it clears the seek row (its bottom
-     margin), and it keeps to the margin of the page (its side margins, over the 5px the popover keeps from the edge). The
-     clear margins let a tap through. Its mute button has no word under it: the button under the popover has the word. */
-  :has(> [data-slot="popover-content"] > .icon-button[data-caption]) {
-    pointer-events: none;
-  }
-  [data-slot="popover-content"]:has(> .icon-button[data-caption]) {
-    margin: 0 calc(var(--margin) - 5px) 3.25rem;
-    pointer-events: auto;
-
-    .icon-button[data-caption]::after {
-      content: none;
-    }
-  }
-
-  /* The speed popover clears the seek row as the volume leaf does: the times and the rule over them stay in view. */
+  /* The speed popover clears the seek row: the times and the rule over them stay in view. */
   [data-slot="popover-content"]:has([aria-label="Slower"]) {
     margin-bottom: 3.25rem;
   }
@@ -2177,8 +2079,8 @@ html[data-design="book"] {
     }
   }
 
-  /* Inside a popover */
-  [data-slot="popover-content"] {
+  /* Inside a popover or a sheet */
+  :is([data-slot="popover-content"], [data-slot="sheet"]) {
     p.text-2xl {
       font-size: var(--text-xl);
       font-variation-settings: "opsz" 72;
@@ -2307,7 +2209,7 @@ html[data-design="book"] {
     [data-slot="segment"],
     [data-slot="search"] input,
     [data-slot="versions"] a,
-    [data-slot="popover-content"] .grid > button {
+    :is([data-slot="popover-content"], [data-slot="sheet"]) .grid > button {
       min-height: var(--target);
     }
     [class~="group/button"]:is(.size-8, .size-9, .size-10) {
@@ -2325,8 +2227,7 @@ html[data-design="book"] {
     [data-slot="page-title"] {
       font-size: var(--text-xl);
     }
-    [data-slot="page-lede"],
-    [data-slot="page"] > :has(> [data-slot="fretboard"])::before {
+    [data-slot="page-lede"] {
       margin-top: var(--space-1);
       font-size: var(--text-sm);
     }
@@ -2572,10 +2473,6 @@ html[data-design="book"] {
     .icon-button[data-caption]::after {
       font-size: 0.75rem;
     }
-    /* The speed popover keeps to the margin of the page, as the volume popover does (section 12). */
-    [data-slot="popover-content"]:has([aria-label="Slower"]) {
-      margin-inline: calc(var(--margin) - 5px);
-    }
     /* Play keeps a clear space from the words of its neighbours. */
     [data-slot="transport"] [data-slot="play-button"] {
       margin-inline: var(--space-2);
@@ -2638,11 +2535,11 @@ html[data-design="book"] {
     [data-slot="volume"] > div:last-child {
       transition-duration: 0.01ms;
     }
-    /* The songs drawer fades in place: it does not slide over the page. */
-    [data-slot="drawer"] {
+    /* The songs drawer and the sheets fade in place: they do not slide over the page. */
+    :is([data-slot="drawer"], [data-slot="sheet"]) {
       transition-property: opacity;
     }
-    [data-slot="drawer"]:is([data-starting-style], [data-ending-style]) {
+    :is([data-slot="drawer"], [data-slot="sheet"]):is([data-starting-style], [data-ending-style]) {
       transform: none;
       opacity: 0;
     }

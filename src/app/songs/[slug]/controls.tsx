@@ -16,6 +16,7 @@ import {
   Volume2Icon,
   VolumeXIcon,
 } from "lucide-react";
+import { Drawer } from "@base-ui/react/drawer";
 import Link from "next/link";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
@@ -58,7 +59,9 @@ export function VersionSwitch({ versions, current }: { versions: Song[]; current
   );
 }
 
-export function Tip({ label, children }: { label: string; children: React.ReactElement }) {
+/** A tooltip over a control. With no label, the control alone: its caption already says what the tooltip would. */
+export function Tip({ label, children }: { label?: string; children: React.ReactElement }) {
+  if (!label) return children;
   return (
     <Tooltip>
       <TooltipTrigger render={children} />
@@ -130,13 +133,14 @@ export function PlayButton({
   playing,
   loading = false,
   count = null,
-  tip = "Play",
+  tip,
   disabled = false,
   onClick,
 }: {
   playing: boolean;
   loading?: boolean;
   count?: number | null;
+  /** The tooltip while it is stopped. None where the word under the button says "Play". */
   tip?: string;
   disabled?: boolean;
   onClick: () => void;
@@ -164,19 +168,60 @@ export function PlayButton({
   );
 }
 
-// A touch screen has no hover, so there a volume button opens its slider in a popover.
-const touchQuery = "(hover: none)";
-const subscribeTouch = (onChange: () => void) => {
-  const mq = window.matchMedia(touchQuery);
+// A touch screen has no hover, and a phone has no room beside a button: there a volume or the speed opens a sheet.
+const sheetQuery = "(hover: none), (max-width: 47.99rem)";
+const subscribeSheet = (onChange: () => void) => {
+  const mq = window.matchMedia(sheetQuery);
   mq.addEventListener("change", onChange);
   return () => mq.removeEventListener("change", onChange);
 };
-const useTouch = () =>
+const useSheet = () =>
   useSyncExternalStore(
-    subscribeTouch,
-    () => window.matchMedia(touchQuery).matches,
+    subscribeSheet,
+    () => window.matchMedia(sheetQuery).matches,
     () => false,
   );
+
+/** A sheet that rises from the foot of the screen, with one control of the transport in it. */
+function Sheet({
+  trigger,
+  title,
+  children,
+}: {
+  trigger: React.ReactElement;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Drawer.Root>
+      <Drawer.Trigger render={trigger} />
+      <Drawer.Portal>
+        <Drawer.Backdrop
+          data-slot="drawer-backdrop"
+          className="fixed inset-0 z-40 bg-black/30 opacity-[calc(1-var(--drawer-swipe-progress))] transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0 data-swiping:duration-0 dark:bg-black/60"
+        />
+        <Drawer.Viewport className="fixed inset-0 z-50 flex items-end">
+          <Drawer.Popup
+            data-slot="sheet"
+            className="w-full border-t bg-background px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-foreground shadow-xl outline-none [transform:translateY(var(--drawer-swipe-movement-y))] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:[transform:translateY(100%)] data-starting-style:[transform:translateY(100%)] data-swiping:select-none"
+          >
+            <Drawer.Content className="mx-auto flex w-full max-w-md flex-col gap-4">
+              <div
+                data-slot="sheet-handle"
+                aria-hidden
+                className="mx-auto h-1 w-10 rounded-full bg-muted-foreground/30"
+              />
+              <Drawer.Title data-slot="sheet-title" className="text-base font-semibold">
+                {title}
+              </Drawer.Title>
+              {children}
+            </Drawer.Content>
+          </Drawer.Popup>
+        </Drawer.Viewport>
+      </Drawer.Portal>
+    </Drawer.Root>
+  );
+}
 
 /**
  * Which volume control of a row is open. A control opens when the mouse reaches it and stays open until the mouse
@@ -217,18 +262,19 @@ export function VolumeControl({
   caption?: string;
 }) {
   const unmuted = useRef(1);
-  const touch = useTouch();
+  const sheet = useSheet();
   const Icon = icon ?? (value === 0 ? VolumeXIcon : value < 0.5 ? Volume1Icon : Volume2Icon);
   const muteLabel = `${value === 0 ? "Unmute" : "Mute"} ${label}`;
   // In the transport the button is the on/off switch of a channel, as Loop is: its name is the channel, pressed when it sounds.
   const channel = caption && (caption.toLowerCase() === label.toLowerCase() ? caption : `${caption}: ${label}`);
-  const mute = (
+  // In a sheet the button has no word under it: the title of the sheet names it.
+  const muteButton = (captioned: boolean) => (
     <Button
       variant="ghost"
       size="icon"
-      aria-label={channel || muteLabel}
-      aria-pressed={caption ? value > 0 : undefined}
-      data-caption={caption}
+      aria-label={(captioned && channel) || muteLabel}
+      aria-pressed={captioned && caption ? value > 0 : undefined}
+      data-caption={captioned ? caption : undefined}
       className={ICON_BUTTON}
       onClick={() => {
         if (value > 0) unmuted.current = value;
@@ -251,36 +297,34 @@ export function VolumeControl({
     />
   );
 
-  if (touch && !open)
+  if (sheet && !open)
     return (
-      <Popover>
-        <PopoverTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon"
-              // It opens a slip, so it is not a toggle: the mute button on the slip is. The name starts with the word
-              // under the button, so a speech command can say what the eye reads (WCAG 2.5.3).
-              aria-label={`${channel || label} volume`}
-              data-audible={caption ? value > 0 : undefined}
-              data-slot="volume"
-              data-caption={caption}
-              className={ICON_BUTTON}
-            >
-              <Icon />
-            </Button>
-          }
-        />
-        <PopoverContent side="top" className="w-64 flex-row items-center gap-2 p-2 pr-4">
-          {mute}
-          {caption && (
-            <span data-slot="volume-label" className="hidden" aria-hidden>
-              {caption} {Math.round(value * 100)}%
-            </span>
-          )}
+      <Sheet
+        title={`${caption ?? label} volume`}
+        trigger={
+          <Button
+            variant="ghost"
+            size="icon"
+            // It opens a sheet, so it is not a toggle: the mute button in the sheet is. The name starts with the word
+            // under the button, so a speech command can say what the eye reads (WCAG 2.5.3).
+            aria-label={`${channel || label} volume`}
+            data-audible={caption ? value > 0 : undefined}
+            data-slot="volume"
+            data-caption={caption}
+            className={ICON_BUTTON}
+          >
+            <Icon />
+          </Button>
+        }
+      >
+        <div className="flex items-center gap-3">
+          {muteButton(false)}
           <div className="flex-1">{slider}</div>
-        </PopoverContent>
-      </Popover>
+          <span data-slot="volume-value" className="w-10 text-right text-sm text-muted-foreground tabular-nums">
+            {Math.round(value * 100)}%
+          </span>
+        </div>
+      </Sheet>
     );
 
   return (
@@ -290,19 +334,13 @@ export function VolumeControl({
       onPointerEnter={(e) => e.pointerType === "mouse" && onActivate?.()}
       className="group/volume flex items-center rounded-full transition-colors data-open:bg-muted has-focus-visible:bg-muted"
     >
-      <Tip label={muteLabel}>{mute}</Tip>
+      <Tip label={muteLabel}>{muteButton(true)}</Tip>
       <div
         className={cn(
           "w-0 overflow-hidden transition-[width] duration-150 ease-in-out group-has-focus-visible/volume:w-24",
           (open || active) && "w-24",
         )}
       >
-        {/* Hidden here; a design theme can show it on the slider's slip. The slider says its own value to a screen reader. */}
-        {caption && (
-          <span data-slot="volume-label" className="hidden" aria-hidden>
-            {caption} {Math.round(value * 100)}%
-          </span>
-        )}
         <div className="w-24 pr-4 pl-1">{slider}</div>
       </div>
     </div>
@@ -390,69 +428,80 @@ export function SpeedMenu({
   onChange: (speed: number) => void;
 }) {
   const change = (s: number) => onChange(clampSpeed(s));
+  const sheet = useSheet();
+  const trigger = (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label="Playback speed"
+      aria-pressed={speed !== 1}
+      data-caption={times(speed)}
+      className={ICON_BUTTON}
+    >
+      <GaugeIcon />
+    </Button>
+  );
+  const panel = (
+    <>
+      <p className="text-center text-2xl font-semibold tabular-nums">{times(speed)}</p>
+      <div className="flex items-center gap-3">
+        <Button
+          variant="secondary"
+          size="icon"
+          className="rounded-full"
+          aria-label="Slower"
+          onClick={() => change(speed - SPEED_STEP)}
+        >
+          <MinusIcon />
+        </Button>
+        <Slider
+          min={SPEED_MIN}
+          max={SPEED_MAX}
+          step={SPEED_STEP}
+          value={speed}
+          label="Playback speed"
+          valueText={(v) => `${v.toFixed(2)} times`}
+          onValueChange={onSlide}
+          onValueCommitted={change}
+        />
+        <Button
+          variant="secondary"
+          size="icon"
+          className="rounded-full"
+          aria-label="Faster"
+          onClick={() => change(speed + SPEED_STEP)}
+        >
+          <PlusIcon />
+        </Button>
+      </div>
+      <div className="grid grid-cols-6 gap-1.5">
+        {SPEEDS.map((s) => (
+          <button
+            key={s}
+            onClick={() => change(s)}
+            aria-pressed={speed === s}
+            className="flex flex-col items-center rounded-full bg-muted py-1.5 text-xs font-medium transition-colors hover:bg-foreground/15 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-pressed:bg-foreground aria-pressed:text-background"
+          >
+            {times(s)}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+  if (sheet)
+    return (
+      <Sheet title="Playback speed" trigger={trigger}>
+        {panel}
+      </Sheet>
+    );
   return (
     <Popover>
       <Tip label={`Playback speed (${times(speed)})`}>
-        <PopoverTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Playback speed"
-              aria-pressed={speed !== 1}
-              data-caption={times(speed)}
-              className={ICON_BUTTON}
-            >
-              <GaugeIcon />
-            </Button>
-          }
-        />
+        <PopoverTrigger render={trigger} />
       </Tip>
       <PopoverContent side="top" align="end" className="w-80 gap-4 p-4">
         <p className="text-sm font-medium">Playback speed</p>
-        <p className="text-center text-2xl font-semibold tabular-nums">{times(speed)}</p>
-        <div className="flex items-center gap-3">
-          <Button
-            variant="secondary"
-            size="icon"
-            className="rounded-full"
-            aria-label="Slower"
-            onClick={() => change(speed - SPEED_STEP)}
-          >
-            <MinusIcon />
-          </Button>
-          <Slider
-            min={SPEED_MIN}
-            max={SPEED_MAX}
-            step={SPEED_STEP}
-            value={speed}
-            label="Playback speed"
-            valueText={(v) => `${v.toFixed(2)} times`}
-            onValueChange={onSlide}
-            onValueCommitted={change}
-          />
-          <Button
-            variant="secondary"
-            size="icon"
-            className="rounded-full"
-            aria-label="Faster"
-            onClick={() => change(speed + SPEED_STEP)}
-          >
-            <PlusIcon />
-          </Button>
-        </div>
-        <div className="grid grid-cols-6 gap-1.5">
-          {SPEEDS.map((s) => (
-            <button
-              key={s}
-              onClick={() => change(s)}
-              aria-pressed={speed === s}
-              className="flex flex-col items-center rounded-full bg-muted py-1.5 text-xs font-medium transition-colors hover:bg-foreground/15 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-pressed:bg-foreground aria-pressed:text-background"
-            >
-              {times(s)}
-            </button>
-          ))}
-        </div>
+        {panel}
       </PopoverContent>
     </Popover>
   );

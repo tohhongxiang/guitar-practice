@@ -205,6 +205,89 @@ export function Score({
         onClick={seek}
         className="cursor-pointer [&_[data-row]+[data-row]]:mt-9 [&_svg]:overflow-visible [&_.vf-active_text]:fill-primary [&_.vf-stave]:opacity-50 [&_[fill=black]]:fill-current [&_[stroke=black]]:stroke-current"
       />
+      {!version && width > 0 && <ScoreSkeleton bars={bars} notation={notation} width={width} barMin={barMin} />}
+    </div>
+  );
+}
+
+// Where VexFlow puts the lines of a row (measured): the staff, the tab, and the height of the row.
+const SKELETON = {
+  notation: { staff: 71, tab: 178, height: 290 },
+  tab: { staff: 0, tab: 67, height: 165 },
+};
+
+/** Grey staves with a mark for each note, where the score will put them, until VexFlow has drawn it. */
+function ScoreSkeleton({
+  bars,
+  notation,
+  width,
+  barMin,
+}: {
+  bars: Bar[];
+  notation: boolean;
+  width: number;
+  barMin: number;
+}) {
+  const lead = notation ? LEAD.notation : LEAD.tab;
+  const at = notation ? SKELETON.notation : SKELETON.tab;
+  // The same row layout as render(): as many even bars as fit.
+  const perRow = Math.max(1, Math.min(bars.length, Math.floor((width - lead) / barMin)));
+  const barW = (width - BAR_NUMBER_ROOM - lead - 1) / perRow;
+  const rows = Array.from({ length: Math.ceil(bars.length / perRow) }, (_, r) =>
+    bars.slice(r * perRow, (r + 1) * perRow),
+  );
+  const lines = (top: number, count: number, gap: number) =>
+    Array.from({ length: count }, (_, i) => (
+      <line key={`${top}-${i}`} x1={BAR_NUMBER_ROOM} x2={width - 1} y1={top + i * gap} y2={top + i * gap} />
+    ));
+  return (
+    <div
+      data-slot="score-skeleton"
+      aria-hidden
+      className="animate-pulse text-muted-foreground/50 motion-reduce:animate-none [&>svg+svg]:mt-9"
+    >
+      {rows.map((row, r) => (
+        <svg key={r} width={width} height={at.height} className="block" stroke="currentColor" fill="currentColor">
+          <g strokeWidth={1} opacity={0.5}>
+            {notation && lines(at.staff, 5, 10)}
+            {lines(at.tab, 6, 13)}
+          </g>
+          {row.map((bar, i) => {
+            const x0 = BAR_NUMBER_ROOM + lead + i * barW;
+            const end = bar.events.at(-1);
+            const length = end ? end.at + end.length : 16;
+            return (
+              <g key={i}>
+                <line
+                  x1={x0 + barW}
+                  x2={x0 + barW}
+                  y1={notation ? at.staff : at.tab}
+                  y2={at.tab + 65}
+                  strokeWidth={1}
+                  opacity={0.5}
+                />
+                {bar.events.flatMap((e, j) => {
+                  const x = x0 + 20 + (e.at / length) * (barW - 40);
+                  return e.notes
+                    .filter((n) => n.fret !== null)
+                    .map((n, k) => {
+                      // Notation is written an octave over the sound; about 2.9px a semitone, the middle line is B4.
+                      const pitch = noteMidi(n, e.notes, bar.capo) + 12;
+                      const y = Math.min(at.staff + 70, Math.max(at.staff - 30, at.staff + 20 - (pitch - 71) * 2.9));
+                      return (
+                        <g key={`${j}-${k}`} stroke="none">
+                          {notation && <ellipse cx={x} cy={y} rx={5} ry={4} />}
+                          {/* String 0 is the low E: the bottom line of the tab. */}
+                          <rect x={x - 4} y={at.tab + (5 - n.string) * 13 - 4} width={8} height={8} rx={2} />
+                        </g>
+                      );
+                    });
+                })}
+              </g>
+            );
+          })}
+        </svg>
+      ))}
     </div>
   );
 }

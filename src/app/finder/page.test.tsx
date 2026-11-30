@@ -18,8 +18,11 @@ const placeDm7 = () =>
 test("starts empty and asks for notes", () => {
   render(<FinderPage />);
   expect(chordName()).toBeUndefined();
-  expect(screen.getByText("Place at least two notes to name a chord.")).toBeTruthy();
+  expect(screen.getByText("Click a string at a fret to place a note. Two notes or more name a chord.")).toBeTruthy();
   expect(screen.getByRole("button", { name: /Play/ }).hasAttribute("disabled")).toBe(true);
+
+  fireEvent.click(fret("A", 5));
+  expect(screen.getByText("Place at least two notes to name a chord.")).toBeTruthy();
 });
 
 test("placed notes name the chord and list its other names", () => {
@@ -57,7 +60,7 @@ test("Play strums the placed notes low to high; Clear empties the board", () => 
 
   fireEvent.click(screen.getByRole("button", { name: "Clear" }));
   expect(chordName()).toBeUndefined();
-  expect(screen.getByText("Place at least two notes to name a chord.")).toBeTruthy();
+  expect(screen.getByText("Click a string at a fret to place a note. Two notes or more name a chord.")).toBeTruthy();
   expect(screen.getByRole("button", { name: /Play/ }).hasAttribute("disabled")).toBe(true);
 });
 

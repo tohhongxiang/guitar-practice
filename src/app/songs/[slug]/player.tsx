@@ -163,23 +163,21 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
 
             <div className={cn("grid grid-cols-[1fr_auto_1fr] items-center", folded && "max-md:hidden")}>
               <div {...controls.row} className="flex items-center gap-3">
-                <Tip label="Restart">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Restart"
-                    data-caption="Restart"
-                    className={ICON_BUTTON}
-                    {...controls.plain}
-                    onClick={() => {
-                      // Back to the start, stopped: Play starts it.
-                      pause();
-                      transport.setPos(0);
-                    }}
-                  >
-                    <RotateCcwIcon />
-                  </Button>
-                </Tip>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Restart"
+                  data-caption="Restart"
+                  className={ICON_BUTTON}
+                  {...controls.plain}
+                  onClick={() => {
+                    // Back to the start, stopped: Play starts it.
+                    pause();
+                    transport.setPos(0);
+                  }}
+                >
+                  <RotateCcwIcon />
+                </Button>
 
                 <VolumeControl
                   label={song.parts[part].name}
@@ -215,7 +213,7 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
               />
 
               <div className="flex items-center justify-end gap-3">
-                <Tip label={loop ? "Stop at the end" : "Loop"}>
+                <Tip label={loop ? "Stop at the end" : undefined}>
                   <Button
                     variant="ghost"
                     size="icon"

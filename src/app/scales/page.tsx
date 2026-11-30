@@ -85,7 +85,7 @@ export default function ScalesPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* The score and the pickers scroll as one, the pickers directly under the score. */}
+      {/* The score and the pickers scroll as one. With room to spare, the pickers stand at the foot, over the playbar. */}
       <div data-slot="scroller" className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <main data-slot="page" className="px-6 pt-8 pb-6 md:px-10">
           <div ref={head} className="flex scroll-mt-8 flex-wrap items-center gap-x-5 gap-y-3">
@@ -164,7 +164,7 @@ export default function ScalesPage() {
 
         <div
           data-slot="pickers"
-          className="grid shrink-0 gap-x-5 gap-y-3 border-t px-6 py-4 max-md:hidden md:grid-cols-[auto_minmax(0,1fr)] md:items-center md:px-10"
+          className="mt-auto grid shrink-0 gap-x-5 gap-y-3 border-t px-6 py-4 max-md:hidden md:grid-cols-[auto_minmax(0,1fr)] md:items-center md:px-10"
         >
           <h2 data-slot="label" className="text-sm font-medium text-muted-foreground">
             Key
@@ -245,23 +245,21 @@ export default function ScalesPage() {
           </div>
           <div className={cn("grid grid-cols-[1fr_auto_1fr] items-center", folded && "max-md:hidden")}>
             <div {...controls.row} className="flex items-center gap-3">
-              <Tip label="Restart">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Restart"
-                  data-caption="Restart"
-                  className={ICON_BUTTON}
-                  {...controls.plain}
-                  onClick={() => {
-                    // Back to the start, stopped: Play starts it.
-                    pause();
-                    setPos(0);
-                  }}
-                >
-                  <RotateCcwIcon />
-                </Button>
-              </Tip>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Restart"
+                data-caption="Restart"
+                className={ICON_BUTTON}
+                {...controls.plain}
+                onClick={() => {
+                  // Back to the start, stopped: Play starts it.
+                  pause();
+                  setPos(0);
+                }}
+              >
+                <RotateCcwIcon />
+              </Button>
               <VolumeControl
                 label="Guitar"
                 value={level}
@@ -286,7 +284,7 @@ export default function ScalesPage() {
               onClick={playing ? pause : () => play(pos >= total ? 0 : pos)}
             />
             <div className="flex items-center justify-end gap-3">
-              <Tip label={loop ? "Stop at the end" : "Loop"}>
+              <Tip label={loop ? "Stop at the end" : undefined}>
                 <Button
                   variant="ghost"
                   size="icon"
