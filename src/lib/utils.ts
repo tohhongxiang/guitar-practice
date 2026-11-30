@@ -3,3 +3,10 @@ export { cn } from "cn";
 /** Writes the query of the URL in place, with no new entry in the history. An empty query leaves the path alone. */
 export const replaceQuery = (params: URLSearchParams) =>
   window.history.replaceState(null, "", params.size ? `?${params}` : window.location.pathname);
+
+/** The box that scrolls an element: its nearest ancestor that scrolls up and down, or the page. */
+export function scroller(el: HTMLElement) {
+  let p = el.parentElement;
+  while (p && !/auto|scroll/.test(getComputedStyle(p).overflowY)) p = p.parentElement;
+  return p ?? document.documentElement;
+}

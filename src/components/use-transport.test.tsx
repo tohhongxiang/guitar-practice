@@ -147,6 +147,17 @@ test("a count-in that a new section or a new speed cuts short starts again", asy
   expect(audio.playHits.mock.calls).toHaveLength(3);
 });
 
+test("a start in the place of one that still loads keeps the count-in", async () => {
+  // The samples of the first Play do not come.
+  audio.playHits.mockReturnValueOnce(new Promise(() => {}));
+  const { result } = renderHook(() => useTransport(song));
+  act(() => void result.current.play());
+  expect(result.current.state).toBe("loading");
+  await act(async () => result.current.changeSpeed(2));
+  const [, clicks = []] = audio.playHits.mock.calls[1];
+  expect(clicks.filter((c) => !c.bus)).toHaveLength(4);
+});
+
 test("a section that is marked away from the playhead of a song that plays starts with its count-in", async () => {
   const { result } = renderHook(() => useTransport(song));
   await act(async () => result.current.play());

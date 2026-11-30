@@ -74,8 +74,10 @@ export function useTransport(written: Song, looped?: Song) {
     // Nothing plays after the end of a section: from there, a pass starts at its first bar. From before the section,
     // the song plays into it.
     const from = as.span && at >= as.span.end ? as.span.start : at;
-    // A count-in that a new speed or a new section cuts short starts again.
-    const counted = countIn || (!!clock.current?.countIn && audioTime() < clock.current.t0);
+    // A pass that starts at the first bar of a section has its count-in. So has a start in the place of one that a
+    // new speed or a new section cuts short: one that still loads, or that still counts in.
+    const cut = clock.current ? clock.current.countIn && audioTime() < clock.current.t0 : state === "loading";
+    const counted = countIn || from !== at || cut;
     // A count-in starts in silence.
     if (counted || !playing) {
       clock.current = null;
