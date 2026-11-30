@@ -213,7 +213,7 @@ html[data-design="paper"].dark {
 /* 2. The sheet: it fills the screen */
 html[data-design="paper"] {
   background: var(--paper);
-  font-synthesis: none; /* the hand has one weight and no italic: never a false bold or slant */
+  font-synthesis: none; /* the hand has weights 300 to 700 and no italic: never a false bold or slant */
   font-feature-settings: "kern", "liga", "lnum";
   caret-color: var(--spot);
 
@@ -480,6 +480,7 @@ html[data-design="paper"] {
   [data-slot="finder-result"] p span span {
     font-family: var(--font-hand);
     font-size: var(--text-lg);
+    font-weight: 400;
   }
 
   /* Labels of a form. */
@@ -880,7 +881,6 @@ html[data-design="paper"] {
         text-decoration: none;
       }
       color: var(--ink);
-      font-weight: 700;
       text-decoration: underline var(--rule-thick) var(--spot);
       text-underline-offset: 0.25em;
     }

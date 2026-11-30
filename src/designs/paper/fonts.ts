@@ -5,9 +5,10 @@ import localFont from "next/font/local";
 
 // The hand of the sheet: Excalifont (SIL Open Font License 1.1). Two files: Latin and Latin-1, then Latin Extended-A.
 // A glyph that the first file does not have comes from the second, because theme.css names both in one stack.
+// The three hand fonts are variable, weight 300 to 700. 400 is the original drawing. variable-hand.py made the other weights.
 const hand = localFont({
   src: "./excalifont-latin.woff2",
-  weight: "400",
+  weight: "300 700",
   style: "normal",
   variable: "--font-paper-hand",
   display: "swap",
@@ -15,7 +16,7 @@ const hand = localFont({
 
 const handExt = localFont({
   src: "./excalifont-latin-ext.woff2",
-  weight: "400",
+  weight: "300 700",
   style: "normal",
   variable: "--font-paper-hand-ext",
   display: "swap",
@@ -26,7 +27,7 @@ const handExt = localFont({
 // so that they sit on the baseline of the hand and have the weight of its pen.
 const accidentals = localFont({
   src: "./accidentals.woff2",
-  weight: "400",
+  weight: "300 700",
   style: "normal",
   variable: "--font-paper-accidentals",
   display: "swap",
