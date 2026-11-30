@@ -80,11 +80,10 @@ export function useTransport(written: Song, looped?: Song) {
     // before a section, the song plays into it.
     const from = at >= (as.span?.end ?? lengthOf(as.song)) ? (as.span?.start ?? 0) : at;
     const sixteenth = secondsPerSixteenth(as.song.bpm, atSpeed);
-    // A pass that starts at the first bar of a section has its count-in. So has a start in the place of one that a
-    // new speed or a new section cuts short: one that still loads, or that still counts in.
+    // A start in the place of one that still loads or still counts in has that count-in too: a new speed or a new
+    // section does not cut it short.
     const c = clock.current;
-    const cut = !!c?.countIn && (c.t0 === null || audioTime() < c.t0);
-    const counted = countIn || from !== at || cut;
+    const counted = countIn || (!!c?.countIn && (c.t0 === null || audioTime() < c.t0));
     // A count-in starts in silence, with no count on Play until its own first beat. What plays without a count-in
     // goes on until the new notes are loaded.
     if (counted) {

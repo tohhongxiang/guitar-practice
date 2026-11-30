@@ -157,6 +157,23 @@ test("draws the part in rows, marks the playing note and seeks to the note click
   onSection.mockClear();
   rerender(withSection(null));
 
+  // Another part has no drawing yet when its first note is the playhead: the page does not go to a row of the old
+  // drawing. A new section brings the row of the playhead into view.
+  scrolled.mockClear();
+  const other = loadSong({
+    slug: "o",
+    title: "O",
+    artist: "T",
+    bpm: 100,
+    key: "C",
+    parts: [{ name: "G", bars: ["e0:16"] }],
+  });
+  const otherBars = other.parts[0].bars;
+  rerender(<Score song={other} bars={otherBars} notation active={0} follow onSeek={onSeek} {...noSection} />);
+  expect(scrolled).not.toHaveBeenCalled();
+  rerender(withSection(null));
+  await waitFor(() => expect(container.querySelector("[data-row] svg") !== null).toBe(true));
+
   // A press that the browser takes away, to scroll the page, does nothing.
   fireEvent.pointerDown(row, { ...pointer, clientX: 0 });
   fireEvent.pointerMove(row, { ...pointer, clientX: 40 });

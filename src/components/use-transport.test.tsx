@@ -103,6 +103,18 @@ test("a section is in the bars of the song on show: a scale whose Loop plays one
   expect(result.current).toMatchObject({ loop: true, song: looped });
 });
 
+test("Loop that goes on past the end of the looped scale wraps in time, with no count-in", async () => {
+  const looped = loadSong({ ...source, parts: [{ name: "Guitar", bars: bars.slice(0, -1) }] });
+  const { result } = renderHook(() => useTransport(song, looped));
+  await act(async () => result.current.play());
+  // In the last bar, which the looped scale leaves out.
+  audio.audioTime.mockReturnValue(4.5);
+  await act(async () => result.current.setLoop(true));
+  const [hits, clicks = []] = audio.playHits.mock.calls[1];
+  expect(hits.map((h) => h.at * 16)).toEqual([0, 16, 32]);
+  expect(clicks.every((c) => c.bus === "metronome")).toBe(true);
+});
+
 test("a seek to the end of a song that plays starts it again from the top, after the count-in", async () => {
   const { result } = renderHook(() => useTransport(song));
   await act(async () => result.current.play());

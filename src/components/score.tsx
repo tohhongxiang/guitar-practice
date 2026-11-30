@@ -77,6 +77,8 @@ export function Score({
   const host = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLDivElement>(null);
   const drawn = useRef<Drawn[]>([]);
+  // The bars that `drawn` is the drawing of. Other bars (another part) have no drawing until the next one is done.
+  const drawnBars = useRef<Bar[]>(undefined);
   // The row that the page followed the playhead to, by its first bar: a redraw makes new rows.
   const followed = useRef<string>(undefined);
   const [width, setWidth] = useState(0);
@@ -118,6 +120,7 @@ export function Score({
           return;
         }
         drawn.current = next.value.notes;
+        drawnBars.current = bars;
         drawnOnce.current = true;
         restoreTopRow(target, kept);
         setBoxes(next.value.bars.map((box) => ({ ...box, top: box.row.offsetTop, height: box.row.offsetHeight })));
@@ -134,7 +137,7 @@ export function Score({
     const playhead = head.current;
     if (!host.current || !playhead) return;
     for (const el of host.current.querySelectorAll(".vf-active")) el.classList.remove("vf-active");
-    const d = drawn.current[active];
+    const d = drawnBars.current === bars ? drawn.current[active] : undefined;
     if (!d) {
       playhead.hidden = true;
       return;
@@ -146,13 +149,13 @@ export function Score({
       height: `${d.row.offsetHeight}px`,
     });
     playhead.hidden = false;
-  }, [active, boxes]);
+  }, [active, boxes, bars]);
 
-  // The page goes with the playhead: to each new row of a song that plays, and to a playhead that a click, a section
-  // or the end of a drag left out of view. A redraw alone (another part) keeps the page where it is, so this does not
-  // depend on the drawing.
+  // The page goes with the playhead: to each new row of a song that plays, and to a playhead that a click, a new
+  // section or the end of a drag left out of view. A redraw alone (another part) keeps the page where it is: this
+  // does not depend on the drawing, and does nothing while the drawing is of other bars.
   useEffect(() => {
-    const row = drawn.current[active]?.row;
+    const row = drawnBars.current === bars ? drawn.current[active]?.row : undefined;
     if (!row) return;
     // A drag holds the page still, so the bars stay under the pointer. It can scroll the page itself: when it ends,
     // the page goes back to the row of the playhead, also the one that it followed before.
@@ -167,7 +170,7 @@ export function Score({
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
       });
     followed.current = follow ? row.dataset.bar : undefined;
-  }, [active, follow, dragging]);
+  }, [active, follow, dragging, section, bars]);
 
   const marked = draft ?? section;
   const boxed = marked ? segments(boxes, marked) : [];
