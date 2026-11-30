@@ -1,0 +1,2 @@
+# Biome formats with LF: check out text files with LF on every platform, whatever core.autocrlf says.
+* text=auto eol=lf
