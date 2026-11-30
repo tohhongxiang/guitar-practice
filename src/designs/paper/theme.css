@@ -2049,14 +2049,11 @@ html[data-design="paper"] {
     visibility: hidden;
   }
   /* A tooltip that says the word under its button again is left out. "Stop at the end" (Loop on) says more: it stays. */
-  &:has(
-      [data-slot="transport"]
-        :is([data-caption="Restart"], [data-caption="Loop"]:not([aria-pressed="true"]), [data-caption="Notes"]):is(
-          :hover,
-          :focus-visible
-        )
-    )
-    [data-slot="tooltip-content"] {
+  /* One plain selector per button: the same rule with a descendant step in its :has() makes Firefox draw the song
+     score 2s slower. Only the transport has these captions. */
+  &:has([data-caption="Restart"]:is(:hover, :focus-visible)) [data-slot="tooltip-content"],
+  &:has([data-caption="Loop"]:not([aria-pressed="true"]):is(:hover, :focus-visible)) [data-slot="tooltip-content"],
+  &:has([data-caption="Notes"]:is(:hover, :focus-visible)) [data-slot="tooltip-content"] {
     visibility: hidden;
   }
 

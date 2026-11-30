@@ -381,7 +381,8 @@ html[data-design="book"] {
     white-space: nowrap;
   }
   /* A title page has no running head: the name is the title under it. The guitar stays as the link home. */
-  html[data-design="book"]:has(main[data-slot="home"]) [data-slot="nav-wordmark"] {
+  /* Only a child of <body>: a :has() that searches the whole page makes Firefox draw the song score 3s slower. */
+  html[data-design="book"] body:has(> main[data-slot="home"]) [data-slot="nav-wordmark"] {
     visibility: hidden;
   }
 }
