@@ -18,7 +18,7 @@ The song player has these controls:
 - A switch to show or hide the notation.
 - Seek: click a note in the score, or use the position slider.
 
-All pages have a light mode and a dark mode.
+All pages have a light mode and a dark mode. The design looks like a hand-written songbook. Titles and chord names use a handwriting font. Small text uses a typewriter font. The controls are boxes drawn in pencil.
 
 ## Run the app locally
 
@@ -48,7 +48,7 @@ bun run build
 bun run start
 ```
 
-The build downloads the Inter font from Google Fonts, so it needs a network connection.
+The build downloads the Courier Prime font from Google Fonts, so it needs a network connection.
 
 ### Checks
 
@@ -74,8 +74,9 @@ src/
     songs/             Song list
       [slug]/          Song player, sidebar, controls, transport hook
         [[...version]]/  The page: /songs/<slug> or /songs/<slug>/<version>
-  components/          Shared components (score, chord diagram)
+  components/          Shared components (score, chord diagram, fretboard, nav)
     ui/                Basic controls (button, select, slider)
+  designs/paper/       The design: styles, fonts and textures
   lib/
     music.ts           Chords, scales, tuning, chord detection
     songs.ts           Song format, validation, timing
@@ -130,6 +131,19 @@ flowchart TD
 - **Songs.** `loadVersions` merges each version file with the song's `metadata.json`. Zod checks the result, then the app expands it into parts and bars. A file with an error stops the load.
 - **Playback.** `lib/songs.ts` changes bars into timed notes. `lib/audio.ts` plays these notes with the guitar samples.
 
+### Design
+
+All styles of the design are in [`src/designs/paper/theme.css`](src/designs/paper/theme.css). Its rules apply to `html[data-design="paper"]` and are not in a CSS layer, so they override the Tailwind classes of the components.
+
+| File                 | Contents                                                                                                               |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `fonts.ts`           | Loads the fonts with `next/font`: the hand (Excalifont), the sharp and flat signs, and the typewriter (Courier Prime). |
+| `excalifont-*.woff2` | Excalifont as a variable font, weight 300 to 700. Weight 400 is the original drawing.                                  |
+| `variable-hand.py`   | Makes the variable fonts from the static Excalifont files. The comment at the top of the file tells how to run it.     |
+| `tex/crumple.mjs`    | Writes the paper textures `tex/crease-light.avif` and `tex/crease-dark.avif`.                                          |
+
+Add `?mode=light` or `?mode=dark` to a URL to show a page in that mode. This is useful for screenshots.
+
 ### Add a song
 
 Each song is a folder. The folder name is the song's URL.
@@ -181,4 +195,5 @@ To transcribe a tab, sheet or video with Claude Code, use the [`transcribe-song`
 
 ## Credits
 
-The guitar samples come from the FluidR3_GM soundfont (MIT licence). See [`public/samples/guitar/README.md`](public/samples/guitar/README.md).
+- The guitar samples come from the FluidR3_GM soundfont (MIT licence). See [`public/samples/guitar/README.md`](public/samples/guitar/README.md).
+- The fonts Excalifont and Courier Prime are under the SIL Open Font License 1.1. The sharp and flat font is drawn from Excalifont, under the same licence.
