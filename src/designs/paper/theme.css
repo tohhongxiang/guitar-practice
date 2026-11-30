@@ -1390,10 +1390,14 @@ html[data-design="paper"] {
       justify-content: center;
     }
   }
-  /* No chord yet: a pencilled question mark, with what to do typed under it. */
+  /* No chord yet: a large pencilled question mark, with what to do typed under it, in the middle of the room left
+     under the buttons. */
+  [data-slot="finder-result"][data-empty] {
+    justify-content: center;
+  }
   [data-slot="finder-result"][data-empty] > [data-slot="chord-symbol"] {
     color: var(--graphite);
-    font-size: var(--text-4xl);
+    font-size: var(--text-6xl);
     rotate: -2deg;
   }
   /* Nothing to list: drawn as the empty finder. A pencilled sign, with typed words under it. */
@@ -1531,11 +1535,11 @@ html[data-design="paper"] {
     }
   }
 
-  /* The row reaches a little into the margin, so its wash has room around the words, which keep the page edge. */
+  /* The wash of a row stays inside the rules, with room around the words. */
   [data-slot="song-row"] {
-    margin-inline: calc(-1 * var(--space-3));
+    margin-inline: 0;
     padding: var(--space-3);
-    border-radius: var(--radius);
+    border-radius: var(--space-2);
     background: transparent;
     transition: background-color var(--fast) var(--ease);
 
@@ -1546,6 +1550,7 @@ html[data-design="paper"] {
       }
       &:hover [data-slot="song-title"] {
         background: var(--tex-mark) center 60% / 100% 80% no-repeat;
+        color: var(--on-mark);
       }
     }
     /* Pressed, on a touch screen too. */
@@ -1555,6 +1560,7 @@ html[data-design="paper"] {
     }
     &:active [data-slot="song-title"] {
       background: var(--tex-mark) center 60% / 100% 80% no-repeat;
+      color: var(--on-mark);
     }
   }
 
@@ -1759,9 +1765,14 @@ html[data-design="paper"] {
       text-align: right;
       color: var(--ink);
     }
+    /* One width for every tempo (the hand has no even figures), so the slider beside it stays still while it counts. */
     p span:first-child {
+      display: inline-block;
+      width: 3ch;
       font-size: var(--text-pencil-lg);
+      font-variant-numeric: tabular-nums;
       font-weight: 400;
+      text-align: right;
     }
     p span:last-child {
       color: var(--graphite);
@@ -1919,8 +1930,8 @@ html[data-design="paper"] {
   [data-slot="transport"]:not([data-folded]) {
     padding-bottom: max(var(--space-8), calc(env(safe-area-inset-bottom) + var(--space-6)));
   }
-  /* The row of tools is one gap wide from end to end: the gap from a tool to Play is the gap between two tools, so Play
-     is one more step of the row. The tools stand close to Play on both sides, also when one side has fewer of them. */
+  /* One gap between the tools. They stand at the two ends of the row, away from Play: a volume slider opens toward
+     Play, into free room, so Play and the tools before the slider stay where they are. */
   [data-slot="transport"]
     div:not([data-slot="volume"]):has(
       > .icon-button[data-caption],
@@ -1928,14 +1939,6 @@ html[data-design="paper"] {
       > div > [data-caption="Restart"]
     ) {
     column-gap: var(--space-4);
-  }
-  [data-slot="transport"] .grid:has(> div > [data-caption="Restart"]) {
-    > div:first-child {
-      justify-content: flex-end;
-    }
-    > div:last-child {
-      justify-content: flex-start;
-    }
   }
   /* The word under a transport button: typed, small, in full ink. It says what the icon means. */
   .icon-button[data-caption]::after,
@@ -2149,10 +2152,10 @@ html[data-design="paper"] {
     [data-slot="transport"]:not([data-folded]) {
       padding-bottom: var(--space-10);
     }
-    /* The tools stand close to Play, in one row under the middle of the seek bar: a short move of the pointer from one to
-       the next. The seek bar stays longer than the row. */
+    /* The tools are one row under the middle of the seek bar: a short move of the pointer from one to the next. The row
+       has room for an open slider beside Play. The seek bar stays longer than the row. */
     [data-slot="transport"] .grid:has(> div > [data-caption="Restart"]) {
-      width: min(100%, 36rem);
+      width: min(100%, 42rem);
       margin-inline: auto;
     }
   }

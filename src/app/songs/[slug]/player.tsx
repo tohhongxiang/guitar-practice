@@ -161,7 +161,12 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
               <FoldButton folded={folded} onClick={() => setFolded(!folded)} />
             </div>
 
-            <div className={cn("grid grid-cols-[1fr_auto_1fr] items-center", folded && "max-md:hidden")}>
+            <div
+              className={cn(
+                "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center",
+                folded && "max-md:hidden",
+              )}
+            >
               <div {...controls.row} className="flex items-center gap-3">
                 <Button
                   variant="ghost"
