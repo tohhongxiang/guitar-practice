@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type * as VexFlow from "vexflow/bravura";
 import { keyScale, pretty, TUNING, written } from "@/lib/music";
+import { cn } from "@/lib/utils";
 import { type Bar, bendAmount, NOTE_VALUES, noteMidi, type Song, type SongNote, TRIPLET } from "@/lib/songs";
 
 type VF = typeof VexFlow;
@@ -120,6 +121,9 @@ export function Score({
   const shown = useRef({ active: -1, follow: false });
   const [width, setWidth] = useState(0);
   const [version, setVersion] = useState(0);
+  // Rows of the first drawing that are on the page already: the skeleton stands for the rest.
+  const [rowsDrawn, setRowsDrawn] = useState(0);
+  const drawnOnce = useRef(false);
 
   useEffect(() => {
     if (!wrap.current) return;
@@ -135,9 +139,26 @@ export function Score({
     loadVexFlow().then((VF) => {
       if (cancelled) return;
       const kept = topRow(target);
-      drawn.current = render(VF, target, song, bars, notation, width, barMin);
-      restoreTopRow(target, kept);
-      setVersion((v) => v + 1);
+      const rows = render(VF, target, song, bars, notation, width, barMin);
+      // The first drawing goes a few rows a task, so the rows in view show at once and the page stays live. A redraw
+      // (another part, the notation, a new width) goes in one task: the page never shows half a score in place of one.
+      const progressive = !drawnOnce.current;
+      const step = () => {
+        if (cancelled) return;
+        const end = performance.now() + 12;
+        let next = rows.next();
+        while (!next.done && (!progressive || performance.now() < end)) next = rows.next();
+        if (!next.done) {
+          setRowsDrawn(next.value);
+          setTimeout(step);
+          return;
+        }
+        drawn.current = next.value;
+        drawnOnce.current = true;
+        restoreTopRow(target, kept);
+        setVersion((v) => v + 1);
+      };
+      step();
     });
     return () => {
       cancelled = true;
@@ -205,7 +226,9 @@ export function Score({
         onClick={seek}
         className="cursor-pointer [&_[data-row]+[data-row]]:mt-9 [&_svg]:overflow-visible [&_.vf-active_text]:fill-primary [&_.vf-stave]:opacity-50 [&_[fill=black]]:fill-current [&_[stroke=black]]:stroke-current"
       />
-      {!version && width > 0 && <ScoreSkeleton bars={bars} notation={notation} width={width} barMin={barMin} />}
+      {!version && width > 0 && (
+        <ScoreSkeleton bars={bars} notation={notation} width={width} barMin={barMin} skip={rowsDrawn} />
+      )}
     </div>
   );
 }
@@ -222,11 +245,14 @@ function ScoreSkeleton({
   notation,
   width,
   barMin,
+  skip,
 }: {
   bars: Bar[];
   notation: boolean;
   width: number;
   barMin: number;
+  /** Rows drawn already, above the skeleton. */
+  skip: number;
 }) {
   const lead = notation ? LEAD.notation : LEAD.tab;
   const at = notation ? SKELETON.notation : SKELETON.tab;
@@ -235,7 +261,7 @@ function ScoreSkeleton({
   const barW = (width - BAR_NUMBER_ROOM - lead - 1) / perRow;
   const rows = Array.from({ length: Math.ceil(bars.length / perRow) }, (_, r) =>
     bars.slice(r * perRow, (r + 1) * perRow),
-  );
+  ).slice(skip);
   const lines = (top: number, count: number, gap: number) =>
     Array.from({ length: count }, (_, i) => (
       <line key={`${top}-${i}`} x1={BAR_NUMBER_ROOM} x2={width - 1} y1={top + i * gap} y2={top + i * gap} />
@@ -244,7 +270,10 @@ function ScoreSkeleton({
     <div
       data-slot="score-skeleton"
       aria-hidden
-      className="animate-pulse text-muted-foreground/50 motion-reduce:animate-none [&>svg+svg]:mt-9"
+      className={cn(
+        "animate-pulse text-muted-foreground/50 motion-reduce:animate-none [&>svg+svg]:mt-9",
+        skip > 0 && "mt-9",
+      )}
     >
       {rows.map((row, r) => (
         <svg key={r} width={width} height={at.height} className="block" stroke="currentColor" fill="currentColor">
@@ -511,7 +540,7 @@ function drawNavigation(
     if (typeof sign === "number") top.setRepetitionType(sign, sign === R.SEGNO_LEFT ? lift : lift - 14);
 }
 
-function render(
+function* render(
   VF: VF,
   host: HTMLElement,
   song: Song,
@@ -519,7 +548,7 @@ function render(
   notation: boolean,
   width: number,
   barMin: number,
-): Drawn[] {
+): Generator<number, Drawn[]> {
   host.replaceChildren();
   const lead = notation ? LEAD.notation : LEAD.tab;
   let currentKey = song.key;
@@ -865,6 +894,7 @@ function render(
     for (const { o, y } of placed) o.draw(y + shift);
     for (const { after } of tabs) after();
     renderer.resize(width, height + shift);
+    yield r + 1;
   }
   return drawn;
 }

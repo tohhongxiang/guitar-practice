@@ -61,9 +61,15 @@ test("draws the part in rows, marks the playing note and seeks to the note click
   const { container, rerender } = render(
     <Score song={song} bars={bars} notation active={-1} follow={false} onSeek={onSeek} />,
   );
-  await waitFor(() => expect(container.querySelectorAll("[data-row] svg").length).toBeGreaterThan(1), {
-    timeout: 10_000,
-  });
+  // The first drawing goes row by row: it is whole when the skeleton is gone.
+  await waitFor(
+    () => {
+      expect(container.querySelectorAll("[data-row] svg").length).toBeGreaterThan(1);
+      // A boolean: a failed check that prints the whole skeleton, on every change of the page, never ends.
+      expect(container.querySelector("[data-slot=score-skeleton]") === null).toBe(true);
+    },
+    { timeout: 10_000 },
+  );
   expect(container.textContent).toContain("♩︎ = 120Soul");
   expect(container.querySelector(".vf-active")).toBeNull();
 
