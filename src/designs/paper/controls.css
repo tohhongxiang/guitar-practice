@@ -240,15 +240,19 @@
     border-radius: 0;
     font-size: var(--type-sm);
 
-    &[data-highlighted] {
+    /* The wash is for the item under the pointer, or reached by the keys. An open list also focuses the chosen item,
+       but from a click that focus does not show: the marker alone marks the chosen item. */
+    &:hover,
+    &[data-highlighted]:focus-visible {
       background: var(--paper-tint);
       color: var(--ink);
     }
-    /* The chosen item: the marker over its name, as over the part that plays. */
+    /* The chosen item: the marker over its name, as over the part that plays. The marker reaches a little over and
+       under the line, so the letters sit inside it. The negative margins keep the row as high as the others. */
     &[data-selected] [data-slot="select-item-text"] {
-      margin-inline: -0.25em;
-      padding-inline: 0.25em;
-      background: var(--tex-mark) center 60% / 100% 80% no-repeat;
+      margin: -0.15em -0.25em;
+      padding: 0.15em 0.25em;
+      background: var(--tex-mark) center / 100% 100% no-repeat;
       color: var(--on-mark);
       font-weight: 700;
     }
