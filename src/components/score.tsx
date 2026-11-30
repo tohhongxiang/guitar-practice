@@ -1,7 +1,7 @@
 "use client";
 
 import { XIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { IconButton } from "@/components/ui/button";
 import { type Bar, noteMidi, type Section, type Song } from "@/lib/songs";
 import { cn, scroller } from "@/lib/utils";
@@ -15,6 +15,13 @@ function inView(el: HTMLElement) {
   const r = el.getBoundingClientRect();
   return r.top >= view.top && r.bottom <= view.bottom;
 }
+
+/** Scrolls a row to the top of its view. Chrome ignores reduced motion for a smooth scroll: the jump is chosen here. */
+const reveal = (row: HTMLElement) =>
+  row.scrollIntoView({
+    block: "start",
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+  });
 
 const rows = (host: HTMLElement) => [...host.querySelectorAll<HTMLElement>("[data-row]")];
 
@@ -151,9 +158,9 @@ export function Score({
     playhead.hidden = false;
   }, [active, boxes, bars]);
 
-  // The page goes with the playhead: to each new row of a song that plays, and to a playhead that a click, a new
-  // section or the end of a drag left out of view. A redraw alone (another part) keeps the page where it is: this
-  // does not depend on the drawing, and does nothing while the drawing is of other bars.
+  // The page goes with the playhead: to each new row of a song that plays, and to a playhead that a click or the end
+  // of a drag left out of view. A redraw alone (another part) keeps the page where it is: this does not depend on
+  // the drawing, and does nothing while the drawing is of other bars.
   useEffect(() => {
     const row = drawnBars.current === bars ? drawn.current[active]?.row : undefined;
     if (!row) return;
@@ -163,14 +170,19 @@ export function Score({
       followed.current = undefined;
       return;
     }
-    if (follow ? row.dataset.bar !== followed.current : !inView(row))
-      // Chrome ignores reduced motion for a smooth scroll: the jump is chosen here.
-      row.scrollIntoView({
-        block: "start",
-        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-      });
+    if (follow ? row.dataset.bar !== followed.current : !inView(row)) reveal(row);
     followed.current = follow ? row.dataset.bar : undefined;
-  }, [active, follow, dragging, section, bars]);
+  }, [active, follow, dragging, bars]);
+
+  // A new section shows where its playhead waits, also when the playhead did not move. A cleared section leaves the
+  // page where the eye is.
+  const revealPlayhead = useEffectEvent(() => {
+    const row = drawnBars.current === bars ? drawn.current[active]?.row : undefined;
+    if (row && !inView(row)) reveal(row);
+  });
+  useEffect(() => {
+    if (section) revealPlayhead();
+  }, [section]);
 
   const marked = draft ?? section;
   const boxed = marked ? segments(boxes, marked) : [];

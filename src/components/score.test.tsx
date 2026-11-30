@@ -158,7 +158,7 @@ test("draws the part in rows, marks the playing note and seeks to the note click
   rerender(withSection(null));
 
   // Another part has no drawing yet when its first note is the playhead: the page does not go to a row of the old
-  // drawing. A new section brings the row of the playhead into view.
+  // drawing.
   scrolled.mockClear();
   const other = loadSong({
     slug: "o",
@@ -187,6 +187,20 @@ test("draws the part in rows, marks the playing note and seeks to the note click
   expect(container.querySelectorAll("[data-slot=section]")).toHaveLength(rows);
   fireEvent.click(container.querySelector("[data-slot=section-clear]") as Element);
   expect(onSection).toHaveBeenLastCalledWith(null);
+
+  // A new section brings the row of its playhead into view, also when the playhead did not move. A cleared section
+  // leaves the page where it is. Here every row is under the view.
+  const rect = (top: number, bottom: number) => ({ top, bottom, left: 0, right: 0, width: 0, height: bottom - top });
+  const placed = spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    return (this.hasAttribute("data-row") ? rect(900, 1100) : rect(0, 800)) as DOMRect;
+  });
+  rerender(withSection(null));
+  scrolled.mockClear();
+  rerender(withSection({ from: 0, to: 0 }));
+  expect(scrolled).toHaveBeenCalledTimes(1);
+  rerender(withSection(null));
+  expect(scrolled).toHaveBeenCalledTimes(1);
+  placed.mockRestore();
 }, 30_000);
 
 test("a grace note's slur joins the chord note on its own string", async () => {
