@@ -1343,13 +1343,21 @@ html[data-design="paper"] {
   }
 
   /* Play and Clear are the playbar's Play stamp and one of its tools, at the size of Play, with a ruled ring. */
+  /* The two buttons are the actions of the page: large, as Play of a playbar is. */
   [data-slot="finder-actions"] {
     margin-top: var(--space-6);
-    gap: var(--space-4);
+    gap: var(--space-6);
 
+    :is([data-slot="play-button"], .icon-button) {
+      width: 4.5rem;
+      height: 4.5rem;
+
+      svg {
+        width: 1.75rem;
+        height: 1.75rem;
+      }
+    }
     .icon-button {
-      width: 3rem;
-      height: 3rem;
       box-shadow: inset 0 0 0 var(--hairline) var(--rule-strong);
     }
     /* A typed word under each button says what its icon means, as under the tools of the playbar. The button keeps its
@@ -1365,9 +1373,9 @@ html[data-design="paper"] {
         position: absolute;
         top: 100%;
         left: 50%;
-        translate: -50% var(--space-1-5);
+        translate: -50% var(--space-2);
         color: var(--ink);
-        font: var(--type-sm) / 1 var(--font-type);
+        font: var(--type) / 1 var(--font-type);
         white-space: nowrap;
         pointer-events: none;
       }
@@ -1564,8 +1572,12 @@ html[data-design="paper"] {
     }
   }
 
-  /* As wide as its words, so the marker covers the title and not the whole column. */
+  /* As wide as its words, so the marker covers the title and not the whole column, and a little past its first and
+     last letter. */
   [data-slot="song-title"] {
+    margin-inline: -0.25em;
+    padding-inline: 0.25em;
+    box-decoration-break: clone;
     justify-self: start;
     font-family: var(--font-hand);
     font-size: var(--text-lg);

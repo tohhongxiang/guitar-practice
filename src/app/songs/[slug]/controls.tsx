@@ -330,7 +330,8 @@ export function VolumeControl({
   return (
     <div
       data-slot="volume"
-      data-open={open || active || undefined}
+      // Only a slider opened by the pointer or the keys gets the wash: an always-open one, as in the parts menu, has none.
+      data-open={active || undefined}
       onPointerEnter={(e) => e.pointerType === "mouse" && onActivate?.()}
       className="group/volume flex items-center rounded-full transition-colors data-open:bg-muted has-focus-visible:bg-muted"
     >
