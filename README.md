@@ -6,7 +6,7 @@ THX Guitar Practice is a web app for guitar practice. It runs fully in the brows
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | **Home** (`/`)               | Go to each of the four pages.                                                                              |
 | **Chords** (`/chords`)       | Look at chord shapes with finger numbers. Filter by root, quality and extension. Click a shape to hear it. |
-| **Scales** (`/scales`)       | Select a key, a scale and a tempo. See the notes in notation and tab. Play or loop the scale.              |
+| **Scales** (`/scales`)       | Select a key, a scale and a tempo. See the notes in notation and tab. Play or loop the scale or some bars. |
 | **Chord finder** (`/finder`) | Put notes on a fretboard. The app names the chord and plays it.                                            |
 | **Songs** (`/songs`)         | Search the song list. Play a song with notation and tab.                                                   |
 
@@ -17,6 +17,21 @@ The song player has these controls:
 - A switch between the versions of a song, for example Studio and Easy. Only one version plays at a time.
 - A switch to show or hide the notation.
 - Seek: click a note in the score, or use the position slider.
+- Section loop: drag across bars in the score to mark a section. Loop then repeats only those bars, with a count-in before each pass. The button on the box of the section clears it.
+
+The playbar has these keys. Each tool shows its key while the pointer is on the playbar.
+
+| Key         | Action                                                              |
+| ----------- | ------------------------------------------------------------------- |
+| `Space`     | Play or pause.                                                      |
+| `R`         | Go back to the start of the song, or of the section, and stop.      |
+| `L`         | Set Loop on or off.                                                 |
+| `M`         | Mute the guitar part on show, or bring back its volume.             |
+| `C`         | Mute the click (the metronome), or bring back its volume.           |
+| `N`         | Show or hide the notation.                                          |
+| `<` and `>` | Play slower or faster (song player). `,` and `.` do the same.       |
+| `[` and `]` | Put the start or the end of the section at the bar of the playhead. |
+| `Escape`    | Clear the section.                                                  |
 
 All pages have a light mode and a dark mode. The design looks like a hand-written songbook. Titles and chord names use a handwriting font. Small text uses a typewriter font. The controls are boxes drawn in pencil.
 
@@ -98,7 +113,7 @@ flowchart TD
         pages["Chords, Scales,<br/>Chord finder pages"]
         list["Song list and sidebar"]
         player["Song player"]
-        transport["transport.tsx, use-transport.ts<br/>play, pause, speed, position"]
+        transport["transport.tsx, use-transport.ts, use-hotkeys.ts<br/>play, pause, speed, position, section, keys"]
         score["score.tsx<br/>notation and tab"]
 
         music["lib/music.ts"]

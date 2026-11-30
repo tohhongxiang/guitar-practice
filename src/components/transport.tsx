@@ -18,11 +18,13 @@ import {
 } from "lucide-react";
 import { Drawer } from "@base-ui/react/drawer";
 import { useRef, useState, useSyncExternalStore } from "react";
+import type { Section } from "@/lib/songs";
 import { Button, IconButton, PlayButton } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
 import { Tip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { useHotkeys } from "./use-hotkeys";
 import type { TransportControls } from "./use-transport";
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2];
@@ -33,6 +35,9 @@ const SPEED_STEP = 0.05;
 /** A speed as it is written everywhere: "1×", "0.75×". */
 const times = (s: number) => `${Number(s.toFixed(2))}×`;
 const clampSpeed = (s: number) => Math.round(Math.min(SPEED_MAX, Math.max(SPEED_MIN, s)) * 100) / 100;
+
+/** The bars of a section in words, numbered as the score numbers them: "bar 9", "bars 9–12". */
+const barsOf = ({ from, to }: Section) => (from === to ? `bar ${from + 1}` : `bars ${from + 1}–${to + 1}`);
 
 /** Seconds as m:ss. */
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -143,15 +148,19 @@ export function VolumeControl({
   label,
   value,
   onChange,
+  onMute,
   open = false,
   active = false,
   onActivate,
   icon,
   caption,
+  hotkey,
 }: {
   label: string;
   value: number;
   onChange: (v: number) => void;
+  /** Mutes it, or brings back the level it had. */
+  onMute: () => void;
   /** Always open, as in the parts menu. */
   open?: boolean;
   /** Open while the mouse is on it or next to it (see useOpenControl). */
@@ -160,8 +169,9 @@ export function VolumeControl({
   icon?: LucideIcon;
   /** The label under the button, in the transport. */
   caption?: string;
+  /** The key that mutes it, shown on the button of the transport. */
+  hotkey?: string;
 }) {
-  const unmuted = useRef(1);
   const sheet = useSheet();
   const Icon = icon ?? (value === 0 ? VolumeXIcon : value < 0.5 ? Volume1Icon : Volume2Icon);
   const muteLabel = `${value === 0 ? "Unmute" : "Mute"} ${label}`;
@@ -173,10 +183,8 @@ export function VolumeControl({
       label={(captioned && channel) || muteLabel}
       caption={captioned ? caption : undefined}
       aria-pressed={captioned && caption ? value > 0 : undefined}
-      onClick={() => {
-        if (value > 0) unmuted.current = value;
-        onChange(value > 0 ? 0 : unmuted.current);
-      }}
+      aria-keyshortcuts={captioned ? hotkey : undefined}
+      onClick={onMute}
     >
       <Icon />
     </IconButton>
@@ -243,7 +251,7 @@ export function VolumeControl({
 
 /** Picks the part on show, with a volume for each part. Nothing for a song with one part. */
 function PartsMenu({
-  transport: { song, volumes, setPartVolume },
+  transport: { song, volumes, setPartVolume, toggleMute },
   part,
   onPart,
 }: {
@@ -282,7 +290,13 @@ function PartsMenu({
                   {p.name}
                 </span>
               </button>
-              <VolumeControl label={p.name} value={volumes[i]} onChange={(v) => setPartVolume(i, v)} open />
+              <VolumeControl
+                label={p.name}
+                value={volumes[i]}
+                onChange={(v) => setPartVolume(i, v)}
+                onMute={() => toggleMute(i)}
+                open
+              />
             </li>
           ))}
         </ul>
@@ -293,9 +307,13 @@ function PartsMenu({
 
 function SpeedMenu({ transport: { speed, setSpeed, changeSpeed } }: { transport: TransportControls }) {
   const change = (s: number) => changeSpeed(clampSpeed(s));
+  const slower = () => change(speed - SPEED_STEP);
+  const faster = () => change(speed + SPEED_STEP);
+  // The keys of the speed on a video player, with or without Shift.
+  useHotkeys({ "<": slower, ",": slower, ">": faster, ".": faster });
   const sheet = useSheet();
   const trigger = (
-    <IconButton label="Playback speed" caption={times(speed)} aria-pressed={speed !== 1}>
+    <IconButton label="Playback speed" caption={times(speed)} aria-pressed={speed !== 1} aria-keyshortcuts="< >">
       <GaugeIcon />
     </IconButton>
   );
@@ -305,7 +323,7 @@ function SpeedMenu({ transport: { speed, setSpeed, changeSpeed } }: { transport:
         {times(speed)}
       </p>
       <div className="flex items-center gap-3">
-        <Button variant="secondary" size="icon" aria-label="Slower" onClick={() => change(speed - SPEED_STEP)}>
+        <Button variant="secondary" size="icon" aria-label="Slower" onClick={slower}>
           <MinusIcon />
         </Button>
         <Slider
@@ -318,7 +336,7 @@ function SpeedMenu({ transport: { speed, setSpeed, changeSpeed } }: { transport:
           onValueChange={setSpeed}
           onValueCommitted={change}
         />
-        <Button variant="secondary" size="icon" aria-label="Faster" onClick={() => change(speed + SPEED_STEP)}>
+        <Button variant="secondary" size="icon" aria-label="Faster" onClick={faster}>
           <PlusIcon />
         </Button>
       </div>
@@ -357,7 +375,8 @@ function SpeedMenu({ transport: { speed, setSpeed, changeSpeed } }: { transport:
 
 /**
  * The playbar at the foot of a page: the seek bar, then Restart, the guitar and click volumes, Play, Loop and Notes.
- * On a narrow or a short screen it folds to its seek bar and Play.
+ * On a narrow or a short screen it folds to its seek bar and Play. Each tool has a key, and shows it while the pointer
+ * or the keys are on the playbar (transport.css).
  */
 export function Transport({
   transport,
@@ -385,10 +404,28 @@ export function Transport({
   /** A speed menu, for a page with no tempo control of its own. */
   speedMenu?: boolean;
 }) {
-  const { pos, total, count, state, playing, loop, setLoop, start, pause, setPos, volumes, metronome } = transport;
+  const { count, state, playing, loop, setLoop, section, play, pause, restart, volumes, metronome } = transport;
   // A folded transport shows as folded only where it can fold: on a narrow or a short screen (transport.css).
   const [folded, setFolded] = useState(false);
   const controls = useOpenControl();
+  const toggle = () => {
+    if (playing) return pause();
+    play();
+    // The music needs the room: the transport folds. Its chevron opens it again.
+    setFolded(true);
+  };
+  // Each key is on its button as aria-keyshortcuts. The two ends of a section have no button: the tip of Loop names them.
+  useHotkeys({
+    Space: toggle,
+    R: restart,
+    M: () => transport.toggleMute(part),
+    C: () => transport.toggleMute("metronome"),
+    L: () => setLoop(!loop),
+    N: !noScore && (() => onNotation(!notation)),
+    "[": () => transport.markSection("from"),
+    "]": () => transport.markSection("to"),
+    Escape: section && (() => transport.setSection(null)),
+  });
 
   return (
     <footer data-slot="transport" data-folded={folded || undefined} className="@container shrink-0 pt-4">
@@ -404,16 +441,9 @@ export function Transport({
             loading={state === "loading"}
             count={count}
             tip="Play (after a four-beat count-in)"
+            hotkey="Space"
             className="z-1 col-span-full row-start-2 justify-self-center"
-            onClick={
-              playing
-                ? pause
-                : () => {
-                    start(pos >= total ? 0 : pos);
-                    // The music needs the room: the transport folds. Its chevron opens it again.
-                    setFolded(true);
-                  }
-            }
+            onClick={toggle}
           />
           <div data-slot="seek-row" className="col-span-full row-start-1 flex items-center gap-2">
             <div className="min-w-0 flex-1">
@@ -437,23 +467,16 @@ export function Transport({
             className="col-span-full row-start-2 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center"
           >
             <div {...controls.row} className="flex items-center">
-              <IconButton
-                label="Restart"
-                caption="Restart"
-                {...controls.plain}
-                onClick={() => {
-                  // Back to the start, stopped: Play starts it.
-                  pause();
-                  setPos(0);
-                }}
-              >
+              <IconButton label="Restart" caption="Restart" aria-keyshortcuts="R" {...controls.plain} onClick={restart}>
                 <RotateCcwIcon />
               </IconButton>
               <VolumeControl
                 label={transport.song.parts[part].name}
                 value={volumes[part]}
                 onChange={(v) => transport.setPartVolume(part, v)}
+                onMute={() => transport.toggleMute(part)}
                 caption="Guitar"
+                hotkey="M"
                 {...controls.control("volume")}
               />
               <VolumeControl
@@ -461,7 +484,9 @@ export function Transport({
                 icon={MetronomeIcon}
                 value={metronome}
                 onChange={transport.setMetronome}
+                onMute={() => transport.toggleMute("metronome")}
                 caption="Click"
+                hotkey="C"
                 {...controls.control("metronome")}
               />
             </div>
@@ -470,8 +495,27 @@ export function Transport({
             <span aria-hidden className="size-12" />
 
             <div className="flex items-center justify-end">
-              <Tip label={loop ? "Stop at the end" : undefined}>
-                <IconButton label="Loop" caption="Loop" aria-pressed={loop} onClick={() => setLoop(!loop)}>
+              {/* With a section, the word under Loop is its bars: the section shows here when the score does not. */}
+              <Tip
+                label={
+                  section
+                    ? `${loop ? "Play" : "Loop"} ${barsOf(section)}${loop ? " once" : ""}`
+                    : `${loop ? "Stop at the end" : "Loop the song"}. To loop some bars, drag across them in the score, or press [ and ] at their two ends.`
+                }
+              >
+                <IconButton
+                  label={section ? `Loop ${barsOf(section)}` : "Loop"}
+                  caption={
+                    section
+                      ? barsOf(section)
+                          .replace(/^bars /, "")
+                          .replace("bar", "Bar")
+                      : "Loop"
+                  }
+                  aria-pressed={loop}
+                  aria-keyshortcuts="L"
+                  onClick={() => setLoop(!loop)}
+                >
                   <RepeatIcon />
                 </IconButton>
               </Tip>
@@ -481,6 +525,7 @@ export function Transport({
                   label="Show notation"
                   caption="Notes"
                   aria-pressed={notation}
+                  aria-keyshortcuts="N"
                   disabled={noScore}
                   onClick={() => onNotation(!notation)}
                 >
@@ -491,6 +536,10 @@ export function Transport({
           </div>
         </div>
       </div>
+      {/* A section made with the keys has nothing else that says so to a screen reader. */}
+      <p role="status" className="sr-only">
+        {section && `Section: ${barsOf(section)}`}
+      </p>
     </footer>
   );
 }

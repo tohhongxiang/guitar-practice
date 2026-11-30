@@ -4,9 +4,11 @@ import {
   BEAT,
   barStarts,
   countInFrom,
+  type Section,
   type Song,
   schedule,
   secondsPerSixteenth,
+  sectionSpan,
   tempoScale,
   unwarp,
   warp,
@@ -14,6 +16,9 @@ import {
 
 type Clock = { t0: number; from: number; sixteenth: number };
 type TransportState = "paused" | "loading" | "playing";
+type Span = ReturnType<typeof sectionSpan>;
+/** What has a volume: a part of the song, or the metronome. */
+type Channel = number | "metronome";
 
 const positionAt = (song: Song, c: Clock) => {
   const passed = (audioTime() - c.t0) / c.sixteenth;
@@ -21,21 +26,36 @@ const positionAt = (song: Song, c: Clock) => {
   return passed < 0 ? c.from + passed / tempoScale(song, c.from) : unwarp(song, warp(song, c.from) + passed);
 };
 
+/** Where playing from `from` ends: at the end of the section, if it starts before that, else at `otherwise`. */
+const endFrom = (span: Span, from: number, otherwise: number) => (span && from < span.end ? span.end : otherwise);
+
 /** `looped`: the song as it plays with Loop on, if it differs. A scale that ends on its first note leaves out its last
  * note, so that note plays once. */
 export function useTransport(written: Song, looped?: Song) {
   const [loop, setLoop] = useState(false);
-  const song = loop && looped ? looped : written;
+  // A section belongs to the song it was marked in: another song has none.
+  const [marked, setMarked] = useState<{ song: Song; section: Section } | null>(null);
+  const section = marked?.song === written ? marked.section : null;
+  /** What plays with a loop setting and a section. A section plays as written: its end is not the end of the song. */
+  const arranged = (loop: boolean, section: Section | null) => {
+    const song = loop && looped && !section ? looped : written;
+    return { song, span: section && sectionSpan(song.parts[0], section) };
+  };
+  const { song, span } = arranged(loop, section);
   const [speed, setSpeed] = useState(1);
   // The level of each part, and of the metronome.
   const [volumes, setVolumes] = useState(() => song.parts.map(() => 1));
   const [metronome, setMetronome] = useState(0);
+  // The level a channel had when it was muted: unmute brings it back.
+  const audible = useRef(new Map<Channel, number>());
   const [pos, setPos] = useState(0);
   const [count, setCount] = useState<number | null>(null);
   const [state, setState] = useState<TransportState>("paused");
   const clock = useRef<Clock | null>(null);
   const total = barStarts(song.parts[0].played).at(-1) ?? 0;
   const playing = state !== "paused";
+  /** Where a pass starts: at the section, or at the top of the song. */
+  const origin = span?.start ?? 0;
 
   const now = () => (clock.current ? Math.max(clock.current.from, positionAt(song, clock.current)) : pos);
 
@@ -48,16 +68,17 @@ export function useTransport(written: Song, looped?: Song) {
     setPos(p);
   };
 
-  const start = async (from: number, { atSpeed = speed, countIn = true, on = song } = {}) => {
-    // A change of speed or a loop keeps playing, so only a start from a pause shows as loading.
+  const start = async (from: number, { atSpeed = speed, countIn = true, as = { song, span } } = {}) => {
+    // A count-in starts in silence.
     if (countIn || !playing) {
       clock.current = null;
       stopAll();
-      setState("loading");
     }
+    // A change of speed or a loop keeps playing, so only a start from a pause shows as loading.
+    if (!playing) setState("loading");
     setPos(from);
-    const sixteenth = secondsPerSixteenth(on.bpm, atSpeed);
-    const { hits, clicks, lead } = schedule(on, from, sixteenth, countIn);
+    const sixteenth = secondsPerSixteenth(as.song.bpm, atSpeed);
+    const { hits, clicks, lead } = schedule(as.song, from, sixteenth, countIn, endFrom(as.span, from, Infinity));
     let t0: number | null;
     try {
       t0 = await playHits(hits, clicks);
@@ -70,6 +91,15 @@ export function useTransport(written: Song, looped?: Song) {
     setState("playing");
   };
 
+  /** Plays on from the playhead, or from the start of a pass if the song is at its end. */
+  const play = () => start(pos >= total ? origin : pos);
+
+  /** Back to the start of a pass, stopped: Play starts it. */
+  const restart = () => {
+    pause();
+    setPos(origin);
+  };
+
   const changeSpeed = (next: number) => {
     setSpeed(next);
     if (playing) start(now(), { atSpeed: next, countIn: false });
@@ -78,13 +108,59 @@ export function useTransport(written: Song, looped?: Song) {
   const changeLoop = (next: boolean) => {
     setLoop(next);
     // With a looped song, Loop changes the notes: what is still to play is scheduled again.
-    if (looped && playing) start(now(), { countIn: false, on: next ? looped : written });
+    if (looped && playing) start(now(), { countIn: false, as: arranged(next, section) });
   };
 
-  // The frame loop below lives longer than one render, so it reads the newest loop setting and start from here.
-  const latest = useRef({ loop, start });
+  /** Marks the bars to practise, or clears them with null. A new section has Loop on and is stopped at its first bar,
+   * as a click in the score stops at its note. A song that plays goes on when its section is cleared. */
+  const changeSection = (next: Section | null) => {
+    const as = arranged(loop, next);
+    if (next && !as.span) return;
+    setMarked(next && { song: written, section: next });
+    if (as.span) {
+      pause();
+      setLoop(true);
+      setPos(as.span.start);
+    }
+    // The bars after the section are not scheduled yet.
+    else if (playing) start(now(), { countIn: false, as });
+  };
+
+  /** The printed bar that plays at a position, counted from 0. */
+  const barAt = (p: number) => {
+    const { bars, played } = song.parts[0];
+    return bars.indexOf(
+      played[
+        Math.min(
+          played.length - 1,
+          barStarts(played).findLastIndex((s) => s <= p),
+        )
+      ],
+    );
+  };
+
+  /** Moves one end of the section to the bar of the playhead. With no section, or with an end on the wrong side of the
+   * other one, the section is that bar alone. */
+  const markSection = (end: keyof Section) => {
+    const bar = barAt(now());
+    const next = { from: bar, to: bar, ...section, [end]: bar };
+    changeSection(next.from <= next.to ? next : { from: bar, to: bar });
+  };
+
+  const setPartVolume = (part: number, v: number) => setVolumes((vs) => vs.map((x, i) => (i === part ? v : x)));
+
+  const toggleMute = (channel: Channel) => {
+    const level = channel === "metronome" ? metronome : volumes[channel];
+    if (level > 0) audible.current.set(channel, level);
+    const next = level > 0 ? 0 : (audible.current.get(channel) ?? 1);
+    if (channel === "metronome") setMetronome(next);
+    else setPartVolume(channel, next);
+  };
+
+  // The frame loop below lives longer than one render, so it reads the newest loop setting, section and start from here.
+  const latest = useRef({ loop, span, start });
   useEffect(() => {
-    latest.current = { loop, start };
+    latest.current = { loop, span, start };
   });
 
   useEffect(() => {
@@ -93,15 +169,19 @@ export function useTransport(written: Song, looped?: Song) {
     const tick = () => {
       const c = clock.current;
       const p = c ? positionAt(song, c) : 0;
-      if (c && p >= total) {
+      const { loop, span, start } = latest.current;
+      const end = c ? endFrom(span, c.from, total) : 0;
+      if (c && p >= end) {
         clock.current = null;
-        if (!latest.current.loop) {
+        if (!loop) {
           setState("paused");
-          setPos(total);
+          // A section played once is ready for the next pass. A song stays at its end.
+          setPos(span && end === span.end ? span.start : total);
           return;
         }
         // No clock until the audio is scheduled again. The frame loop keeps running and waits for it.
-        latest.current.start(0, { countIn: false });
+        // Each pass of a section has its count-in: time to move the hand back. A whole song loops in time.
+        start(span?.start ?? 0, { countIn: !!span });
       } else if (c) {
         setCount(p < c.from ? Math.floor((p - countInFrom(c.from)) / BEAT) + 1 : null);
         setPos(Math.max(c.from, p));
@@ -137,15 +217,22 @@ export function useTransport(written: Song, looped?: Song) {
     setSpeed,
     loop,
     setLoop: changeLoop,
+    section,
+    setSection: changeSection,
+    markSection,
+    barAt,
     volumes,
-    setPartVolume: (part: number, v: number) => setVolumes((vs) => vs.map((x, i) => (i === part ? v : x))),
+    setPartVolume,
     metronome,
     setMetronome,
+    toggleMute,
     song,
     /** Seconds played, and seconds left, at the speed set. */
     elapsed: warp(song, pos) * secondsPerSixteenth(song.bpm, speed),
     remaining: (warp(song, total) - warp(song, pos)) * secondsPerSixteenth(song.bpm, speed),
     start,
+    play,
+    restart,
     pause,
     changeSpeed,
   };

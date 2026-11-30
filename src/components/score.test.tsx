@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { fireEvent, render, waitFor } from "@testing-library/react";
-import { loadSong, SONGS, timeline } from "@/lib/songs";
+import { loadSong, type Section, SONGS, timeline } from "@/lib/songs";
 import { Score } from "./score";
 import { fitWidths } from "./score-render";
 
@@ -89,6 +89,48 @@ test("draws the part in rows, marks the playing note and seeks to the note click
   if (!row) throw new Error("no rows drawn");
   fireEvent.click(row, { clientX: 0 });
   expect(onSeek).toHaveBeenCalledWith(0);
+
+  // A drag across bars marks a section, and the click that ends it does not move the playhead.
+  const onSection = mock<(section: Section | null) => void>(() => {});
+  rerender(
+    <Score song={song} bars={bars} notation active={first} follow={false} onSeek={onSeek} onSection={onSection} />,
+  );
+  onSeek.mockClear();
+  const pointer = { isPrimary: true, button: 0, pointerId: 1 };
+  fireEvent.pointerDown(row, { ...pointer, clientX: 0, clientY: 0 });
+  fireEvent.pointerMove(row, { ...pointer, clientX: 3, clientY: 0 });
+  expect(container.querySelector("[data-slot=section]")).toBeNull();
+  fireEvent.pointerMove(row, { ...pointer, clientX: 40, clientY: 0 });
+  expect(container.querySelectorAll("[data-slot=section]")).toHaveLength(1);
+  fireEvent.pointerUp(row, { ...pointer, clientX: 40, clientY: 0 });
+  fireEvent.click(row, { clientX: 40 });
+  // The test page has no layout: every bar is at the same place, so the drag stays in the first one.
+  expect(onSection).toHaveBeenCalledWith({ from: 0, to: 0 });
+  expect(onSeek).not.toHaveBeenCalled();
+
+  // A press that does not move is still a click, and the box of a section has a button that clears it.
+  fireEvent.pointerDown(row, { ...pointer, clientX: 0, clientY: 0 });
+  fireEvent.pointerUp(row, { ...pointer, clientX: 0, clientY: 0 });
+  fireEvent.click(row, { clientX: 0 });
+  expect(onSeek).toHaveBeenCalledWith(0);
+  rerender(
+    <Score
+      song={song}
+      bars={bars}
+      notation
+      active={first}
+      follow={false}
+      onSeek={onSeek}
+      section={{ from: 1, to: bars.length - 1 }}
+      onSection={onSection}
+    />,
+  );
+  // One box for each row that holds a bar of the section.
+  expect(container.querySelectorAll("[data-slot=section]")).toHaveLength(
+    container.querySelectorAll("[data-row]").length,
+  );
+  fireEvent.click(container.querySelector("[data-slot=section-clear]") as Element);
+  expect(onSection).toHaveBeenLastCalledWith(null);
 }, 30_000);
 
 test("a grace note's slur joins the chord note on its own string", async () => {

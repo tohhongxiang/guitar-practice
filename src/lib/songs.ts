@@ -103,6 +103,8 @@ export type Bar = {
 };
 /** `bars` as printed; `played` in playing order, repeats and jumps unrolled, sharing the same Bar objects. */
 type Part = { name: string; bars: Bar[]; played: Bar[] };
+/** A run of printed bars to practise, counted from 0, both ends included. */
+export type Section = { from: number; to: number };
 export type Song = {
   slug: string;
   version: string;
@@ -222,6 +224,16 @@ export function barStarts(bars: Bar[]) {
   const starts = [0];
   for (const bar of bars) starts.push(starts[starts.length - 1] + barLength(bar));
   return starts;
+}
+
+/** When a section plays, in sixteenths: from where its first bar first plays to where its last bar next ends. Nothing
+ * for bars that the part lacks. */
+export function sectionSpan({ bars, played }: Pick<Part, "bars" | "played">, { from, to }: Section) {
+  const first = played.indexOf(bars[from]);
+  const last = played.indexOf(bars[to], first);
+  if (first < 0 || last < 0) return null;
+  const starts = barStarts(played);
+  return { start: starts[first], end: starts[last + 1] };
 }
 
 export function timeline(bars: Bar[]) {
@@ -357,7 +369,8 @@ export function unwarp(song: Song, time: number) {
   return at + (time - passed) / scale;
 }
 
-export function schedule(song: Song, from: number, sixteenth: number, countIn: boolean) {
+/** The notes and the clicks from `from` on, up to `until`: a note that starts at `until` or later is left out. */
+export function schedule(song: Song, from: number, sixteenth: number, countIn: boolean, until = Infinity) {
   const bars = song.parts[0].played;
   const starts = barStarts(bars);
   const beats = bars.flatMap((bar, b) =>
@@ -376,10 +389,14 @@ export function schedule(song: Song, from: number, sixteenth: number, countIn: b
       ...(glides && { glides: glides.map((g) => ({ ...g, at: since(g.at) })) }),
     };
   };
-  const hits = song.parts.flatMap((p, part) => songHits(p.played, from, 1).map((h) => ({ ...timed(h), part })));
+  const hits = song.parts.flatMap((p, part) =>
+    songHits(p.played, from, 1)
+      .filter((h) => from + h.at < until - 1e-6)
+      .map((h) => ({ ...timed(h), part })),
+  );
   // shortcut: the count-in is four quarter notes in every time signature, count the first bar's beats if that confuses.
   const clicks: Click[] = countIn ? [0, 1, 2, 3].map((i) => ({ at: i * BEAT * countSixteenth, accent: i === 0 })) : [];
-  for (const b of beats.filter((b) => b >= from))
+  for (const b of beats.filter((b) => b >= from && b < until))
     clicks.push({ at: lead + after(b), accent: starts.includes(b), bus: "metronome" });
   return { hits, clicks, lead };
 }

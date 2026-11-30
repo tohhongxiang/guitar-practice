@@ -103,6 +103,71 @@
     mix-blend-mode: var(--playhead-blend);
   }
 
+  /* A section to practise is a box in pencil around its bars, on a light wash: the mark a player draws on a sheet.
+     The marker pen stays the playhead, which moves inside the box. The box covers one system, as the playhead does,
+     and is a little wider than its bars, so its sides stand clear of the bar lines. */
+  [data-slot="section"]::before {
+    content: "";
+    position: absolute;
+    inset: var(--system-top) calc(-1 * var(--space-1)) var(--system-bottom);
+    border: var(--hairline) solid transparent;
+    border-radius: var(--box-radius);
+    border-image: var(--box-ink);
+    background: var(--wash);
+  }
+  /* A section that goes on in the next row has no line at its end, and none at its start in that row. */
+  [data-slot="section"][data-open~="end"]::before {
+    right: 0;
+    border-image-width: 12px 0 12px 12px;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+  [data-slot="section"][data-open~="start"]::before {
+    left: 0;
+    border-image-width: 12px 12px 12px 0;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+  [data-slot="section"][data-open="start end"]::before {
+    border-image-width: 12px 0;
+  }
+  /* The button that clears a section sits on the top line of its box, before the bar line that ends the last bar: the
+     number of the next bar stays in view. The pencilled ring is the icon: the button around it is the target, which a
+     phone makes larger. */
+  [data-slot="score"] [data-slot="section-clear"] {
+    width: var(--control-xs);
+    height: var(--control-xs);
+    translate: -100% calc(var(--system-top) - 50%);
+
+    svg {
+      width: var(--icon);
+      height: var(--icon);
+      padding: 3px;
+      border: var(--hairline) solid var(--rule-strong);
+      border-radius: 50%;
+      background: var(--paper);
+    }
+    @media (hover: hover) {
+      &:hover {
+        background: none;
+      }
+      &:hover svg {
+        border-color: var(--ink);
+        background: var(--paper-tint);
+      }
+    }
+    &:active {
+      background: none;
+    }
+    /* Its key stands before it, over the line of the box: after it, the key would leave the sheet. */
+    &::before {
+      top: 50%;
+      right: 100%;
+      left: auto;
+      translate: 0 -50%;
+    }
+  }
+
   /* The score and the fretboard of a scale scroll under its head: they fade in at the top, as they fade out at the foot. */
   /* The head of a scale: its width decides whether the title is one line or two. */
   [data-slot="scale-head"] {

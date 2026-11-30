@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { Score } from "@/components/score";
 import { Transport } from "@/components/transport";
 import { useTransport } from "@/components/use-transport";
-import { barStarts, type Song, songVersion, tempoRange, timeline, versionsOf } from "@/lib/songs";
+import { type Song, songVersion, tempoRange, timeline, versionsOf } from "@/lib/songs";
 import { replaceQuery } from "@/lib/utils";
 import { SongSearch } from "./song-search";
 
@@ -46,17 +46,6 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
   const written = useMemo(() => timeline(bars), [bars]);
   const current = events.findLast((e) => e.start <= pos)?.event;
   const active = written.findIndex((w) => w.event === current);
-  const starts = useMemo(() => barStarts(played), [played]);
-  // The printed number of the bar playing at p.
-  const barAt = (p: number) =>
-    bars.indexOf(
-      played[
-        Math.min(
-          played.length - 1,
-          starts.findLastIndex((s) => s <= p),
-        )
-      ],
-    ) + 1;
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -91,6 +80,8 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
           notation={notation}
           active={active}
           follow={state === "playing"}
+          section={transport.section}
+          onSection={transport.setSection}
           onSeek={(i) => {
             // A repeated event plays more than once: go to the time it plays nearest to now.
             const times = events.filter((e) => e.event === written[i]?.event).map((e) => e.start);
@@ -105,7 +96,7 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
       <Transport
         transport={transport}
         label="Song position"
-        valueText={(v) => `Bar ${barAt(v)} of ${bars.length}`}
+        valueText={(v) => `Bar ${transport.barAt(v) + 1} of ${bars.length}`}
         part={part}
         notation={notation}
         onNotation={setNotation}

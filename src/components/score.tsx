@@ -1,9 +1,11 @@
 "use client";
 
+import { XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { type Bar, noteMidi, type Song } from "@/lib/songs";
+import { IconButton } from "@/components/ui/button";
+import { type Bar, noteMidi, type Section, type Song } from "@/lib/songs";
 import { cn } from "@/lib/utils";
-import { BAR_NUMBER_ROOM, type Drawn, loadVexFlow, render, rowLayout } from "./score-render";
+import { BAR_NUMBER_ROOM, type BarBox, type Drawn, loadVexFlow, render, rowLayout } from "./score-render";
 
 const BAR_MIN = 240;
 
@@ -39,6 +41,29 @@ function restoreTopRow(host: HTMLElement, kept: ReturnType<typeof topRow>) {
   view.scrollTop += row.getBoundingClientRect().top - view.getBoundingClientRect().top - kept.offset;
 }
 
+/** A bar on the page: its box in its row, and where that row stands in the score. */
+type Box = BarBox & { top: number; height: number };
+
+/** A section as one box a row: from its first bar in the row to its last. */
+const segments = (boxes: Box[], { from, to }: Section) =>
+  [...Map.groupBy(boxes.slice(from, to + 1), (box) => box.row).values()].map((row) => {
+    const [first, last] = [row[0], row[row.length - 1]];
+    return { top: first.top, height: first.height, left: first.x, width: last.x + last.width - first.x };
+  });
+
+/** The bar under a point of the screen: in the row at its height, the bar at its x. Outside them, the nearest one. */
+function barUnder(boxes: Box[], x: number, y: number) {
+  let [best, least] = [-1, Infinity];
+  boxes.forEach((box, i) => {
+    const row = box.row.getBoundingClientRect();
+    const left = row.left + box.x;
+    // The row counts first, then the bar in it.
+    const far = Math.max(row.top - y, 0, y - row.bottom) * 1e4 + Math.max(left - x, 0, x - left - box.width);
+    if (far < least) [best, least] = [i, far];
+  });
+  return best;
+}
+
 export function Score({
   song,
   bars,
@@ -46,6 +71,8 @@ export function Score({
   active,
   follow,
   onSeek,
+  section = null,
+  onSection,
   barMin = BAR_MIN,
   tempo = true,
 }: {
@@ -55,6 +82,10 @@ export function Score({
   active: number;
   follow: boolean;
   onSeek: (index: number) => void;
+  /** The bars to practise: the score draws a box around them. */
+  section?: Section | null;
+  /** With it, a drag across bars marks a section, and the box has a button that clears it. */
+  onSection?: (section: Section | null) => void;
   /** The least width of a bar. A row holds as many bars as fit at this width. */
   barMin?: number;
   /** Shows the tempo and style above the first row. */
@@ -67,7 +98,14 @@ export function Score({
   const followed = useRef<HTMLElement>(null);
   const shown = useRef({ active: -1, follow: false });
   const [width, setWidth] = useState(0);
-  const [version, setVersion] = useState(0);
+  // The bars of the last drawing. A new drawing makes a new list.
+  const [boxes, setBoxes] = useState<Box[]>([]);
+  // A press that can become a drag across bars: its bar, and where it began.
+  const press = useRef<{ bar: number; x: number; y: number } | null>(null);
+  // The section while a drag draws it.
+  const [draft, setDraft] = useState<Section | null>(null);
+  // A drag ends with a click: that click does not move the playhead.
+  const dragged = useRef(false);
   // Bars of the first drawing that are on the page already: the skeleton stands for the rest.
   const [barsDrawn, setBarsDrawn] = useState(0);
   const drawnOnce = useRef(false);
@@ -100,10 +138,10 @@ export function Score({
           setTimeout(step);
           return;
         }
-        drawn.current = next.value;
+        drawn.current = next.value.notes;
         drawnOnce.current = true;
         restoreTopRow(target, kept);
-        setVersion((v) => v + 1);
+        setBoxes(next.value.bars.map((box) => ({ ...box, top: box.row.offsetTop, height: box.row.offsetHeight })));
       };
       step();
     });
@@ -138,10 +176,10 @@ export function Score({
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
       });
     followed.current = follow ? d.row : null;
-  }, [active, version, follow]);
+  }, [active, boxes, follow]);
 
   const seek = (e: React.MouseEvent) => {
-    if (!(e.target instanceof Element)) return;
+    if (dragged.current || !(e.target instanceof Element)) return;
     const row = e.target.closest<HTMLElement>("[data-row]");
     if (!row) return;
     const x = e.clientX - row.getBoundingClientRect().left;
@@ -151,6 +189,35 @@ export function Score({
     });
     if (best >= 0) onSeek(best);
   };
+
+  const beginPress = (e: React.PointerEvent) => {
+    dragged.current = false;
+    if (!onSection || !e.isPrimary || e.button !== 0 || !boxes.length) return;
+    press.current = { bar: barUnder(boxes, e.clientX, e.clientY), x: e.clientX, y: e.clientY };
+  };
+  const drag = (e: React.PointerEvent) => {
+    const from = press.current;
+    if (!from) return;
+    if (!draft) {
+      // A small move is still a click. A finger moves more than a mouse before it means to drag.
+      if (Math.hypot(e.clientX - from.x, e.clientY - from.y) < (e.pointerType === "touch" ? 12 : 6)) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    const bar = barUnder(boxes, e.clientX, e.clientY);
+    const next = { from: Math.min(from.bar, bar), to: Math.max(from.bar, bar) };
+    setDraft((d) => (d?.from === next.from && d.to === next.to ? d : next));
+  };
+  const endPress = (e: React.PointerEvent) => {
+    if (draft && e.type === "pointerup") {
+      dragged.current = true;
+      onSection?.(draft);
+    }
+    press.current = null;
+    setDraft(null);
+  };
+  const marked = draft ?? section;
+  const boxed = marked ? segments(boxes, marked) : [];
+  const end = boxed.at(-1);
 
   return (
     <div ref={wrap} data-slot="score" className="relative">
@@ -162,13 +229,40 @@ export function Score({
         </p>
       )}
       <div ref={head} hidden data-slot="playhead" className="pointer-events-none absolute w-[22px]" />
-      {/* VexFlow owns these children; it hard-codes black stems, so recolour them for dark mode. */}
+      {boxed.map((box, i) => (
+        <div
+          key={i}
+          data-slot="section"
+          // A section that goes on in the row before or after has an open side there.
+          data-open={[i > 0 && "start", i < boxed.length - 1 && "end"].filter(Boolean).join(" ") || undefined}
+          className="pointer-events-none absolute"
+          style={box}
+        />
+      ))}
+      {/* VexFlow owns these children; it hard-codes black stems, so recolour them for dark mode. A finger scrolls the
+          page up and down, so a drag to the side is free to mark bars. */}
       <div
         ref={host}
         onClick={seek}
-        className="cursor-pointer [&_[data-row]+[data-row]]:mt-9 [&_svg]:overflow-visible [&_.vf-active_text]:fill-spot [&_[fill=black]]:fill-current [&_[stroke=black]]:stroke-current"
+        onPointerDown={beginPress}
+        onPointerMove={drag}
+        onPointerUp={endPress}
+        onPointerCancel={endPress}
+        className="cursor-pointer touch-pan-y touch-pinch-zoom select-none [&_[data-row]+[data-row]]:mt-9 [&_svg]:overflow-visible [&_.vf-active_text]:fill-spot [&_[fill=black]]:fill-current [&_[stroke=black]]:stroke-current"
       />
-      {!version && width > 0 && (
+      {section && !draft && end && (
+        <IconButton
+          label="Clear the section"
+          aria-keyshortcuts="Escape"
+          data-slot="section-clear"
+          className="absolute"
+          style={{ top: end.top, left: end.left + end.width }}
+          onClick={() => onSection?.(null)}
+        >
+          <XIcon />
+        </IconButton>
+      )}
+      {!boxes.length && width > 0 && (
         <ScoreSkeleton bars={bars} notation={notation} width={width} barMin={barMin} skip={barsDrawn} />
       )}
     </div>

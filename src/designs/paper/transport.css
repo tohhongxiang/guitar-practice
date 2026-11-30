@@ -113,6 +113,55 @@
     white-space: nowrap;
     pointer-events: none;
   }
+  /* The key of a tool: a typed key cap on its top right corner, where a round button leaves the corner free. The
+     caps show while the pointer is on the playbar or the keys are in it: on its way to a tool, the hand learns the
+     key that does the same. They wait a moment, so a pointer that only crosses the playbar shows none. A touch screen
+     has no keys: it shows none. */
+  [data-slot="transport"] [aria-keyshortcuts] {
+    position: relative;
+  }
+  [aria-keyshortcuts]::before {
+    content: attr(aria-keyshortcuts);
+    position: absolute;
+    z-index: 1;
+    top: calc(-1 * var(--space-1));
+    left: calc(100% - var(--space-3));
+    padding: 2px var(--space-1) 1px;
+    border: var(--hairline) solid var(--rule-strong);
+    border-bottom-width: var(--rule-thick);
+    border-radius: var(--radius);
+    background: var(--paper-slip);
+    color: var(--ink);
+    font-family: var(--font-type);
+    font-size: var(--type-xs);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--fast) var(--ease);
+  }
+  /* Play has no word under it: its key stands there, on the line of the words. */
+  [data-slot="play-button"][aria-keyshortcuts]::before {
+    top: 100%;
+    left: 50%;
+    translate: -50% var(--space-1);
+  }
+  @media (hover: hover) {
+    [data-slot="transport"]:hover [aria-keyshortcuts]::before {
+      opacity: 1;
+      transition-delay: 300ms;
+    }
+    [data-slot="section-clear"]:hover::before {
+      opacity: 1;
+    }
+  }
+  [data-slot="transport"]:has(:focus-visible) [aria-keyshortcuts]::before,
+  [data-slot="section-clear"]:focus-visible::before {
+    opacity: 1;
+  }
+
   /* A volume: its slider opens beside the button, on a wash, while the pointer or the keys are on it. The always-open
      slider of a part in the parts menu has a wash only while the keys are on it: a printed tint, on the slip. */
   [data-slot="volume"]:has(:focus-visible) {

@@ -13,6 +13,7 @@ import {
   parseMarks,
   SONGS,
   schedule,
+  sectionSpan,
   songHits,
   tempoRange,
   timeline,
@@ -474,4 +475,27 @@ test("a song plays its bars in playing order and checks its jumps", () => {
   expect(song.parts[0].played.map((b) => b.events[0].notes[0].fret)).toEqual([0, 1, 0, 3]);
   expect(schedule(song, 0, 1, false).hits.map((h) => h.at)).toEqual([0, 16, 32, 48]);
   expect(() => loadSong(file([{ notes: "e0:16", jump: "D.S. al Coda" }]))).toThrow(/no bar with .*segno/);
+});
+
+test("a section plays from where its first bar first plays to where its last bar next ends", () => {
+  const [part] = loadSong(
+    file([
+      { notes: "e0:16", repeat: "start" },
+      { notes: "e1:16", ending: 1, repeat: "end" },
+      { notes: "e3:16", ending: 2 },
+    ]),
+  ).parts;
+  // The bars play 1 2 1 3.
+  expect(sectionSpan(part, { from: 0, to: 0 })).toEqual({ start: 0, end: 16 });
+  expect(sectionSpan(part, { from: 0, to: 1 })).toEqual({ start: 0, end: 32 });
+  // Bar 3 plays after the repeat: the section holds the repeat.
+  expect(sectionSpan(part, { from: 1, to: 2 })).toEqual({ start: 16, end: 64 });
+  expect(sectionSpan(part, { from: 1, to: 9 })).toBeNull();
+});
+
+test("schedule leaves out the notes and the clicks from `until` on", () => {
+  const song = loadSong(file(["e0:8 e1:8", "e2:16", "e3:16"]));
+  const { hits, clicks } = schedule(song, 8, 1, false, 32);
+  expect(hits.map((h) => h.at)).toEqual([0, 8]);
+  expect(clicks.map((c) => c.at)).toEqual([0, 4, 8, 12, 16, 20]);
 });

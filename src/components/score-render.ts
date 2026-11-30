@@ -6,6 +6,8 @@ import { type Bar, bendAmount, NOTE_VALUES, noteMidi, type Song, type SongNote, 
 type VF = typeof VexFlow;
 type Context = VexFlow.RenderContext;
 export type Drawn = { els: SVGElement[]; x: number; row: HTMLElement };
+/** Where a bar is drawn: its row, and its place in the row. */
+export type BarBox = { row: HTMLElement; x: number; width: number };
 type Anchor<N> = { note: N; index: number; row: HTMLElement };
 type Held = { stave?: Anchor<VexFlow.StaveNote>; tab?: Anchor<VexFlow.TabNote>; fret: number | null };
 type BarDrawing = {
@@ -336,7 +338,7 @@ export function* render(
   notation: boolean,
   width: number,
   barMin: number,
-): Generator<number, Drawn[]> {
+): Generator<number, { notes: Drawn[]; bars: BarBox[] }> {
   host.replaceChildren();
   const { lead, perRow, evenW } = rowLayout(width, notation, barMin, bars.length);
   /** The width that the bars of a full row share. */
@@ -350,6 +352,7 @@ export function* render(
   const tabY = notation ? staveY + 95 : chordY;
   const height = new VF.TabStave(0, tabY, 100).getYForLine(5) + 34;
   const drawn: Drawn[] = [];
+  const boxes: BarBox[] = [];
   const held: Held[] = [];
   // Tab numbers are centred on a note's x, noteheads start there: move the tab half a head right to line them up.
   const halfHead = notation ? new VF.StaveNote({ keys: ["b/4"], duration: "q" }).getGlyphWidth() / 2 : 0;
@@ -646,7 +649,8 @@ export function* render(
           ctx.closeGroup();
           return [staff, marks];
         },
-        after: () =>
+        after: () => {
+          boxes.push({ row, x, width: w });
           bar.events.forEach((_, k) => {
             const tn = tabNotes[k];
             drawn.push({
@@ -656,7 +660,8 @@ export function* render(
               x: tn.getAbsoluteX(),
               row,
             });
-          }),
+          });
+        },
       });
       labels.push(() => drawLabels(drawing, startX, chordY, changes));
       anchors.push({
@@ -727,5 +732,5 @@ export function* render(
     shares = undefined;
     yield first;
   }
-  return drawn;
+  return { notes: drawn, bars: boxes };
 }

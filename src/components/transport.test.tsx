@@ -6,22 +6,8 @@ import { renderSettled } from "../../test/render";
 
 function Harness({ start }: { start: number }) {
   const [value, setValue] = useState(start);
-  return <VolumeControl label="Guitar" value={value} onChange={setValue} />;
+  return <VolumeControl label="Guitar" value={value} onChange={setValue} onMute={() => setValue(0)} />;
 }
-
-test("mute drops the level to zero and unmute brings back the level it had", async () => {
-  await renderSettled(<Harness start={0.4} />);
-  fireEvent.click(screen.getByRole("button", { name: "Mute Guitar" }));
-  expect(screen.getByLabelText("Guitar volume").getAttribute("aria-valuenow")).toBe("0");
-  fireEvent.click(screen.getByRole("button", { name: "Unmute Guitar" }));
-  expect(screen.getByLabelText("Guitar volume").getAttribute("aria-valuenow")).toBe("0.4");
-});
-
-test("unmuting something that started muted turns it fully up", async () => {
-  await renderSettled(<Harness start={0} />);
-  fireEvent.click(screen.getByRole("button", { name: "Unmute Guitar" }));
-  expect(screen.getByLabelText("Guitar volume").getAttribute("aria-valuetext")).toBe("100%");
-});
 
 test("on a touch screen or a phone the volume button opens a sheet with the mute button and the slider", async () => {
   const matchMedia = window.matchMedia;
@@ -50,8 +36,14 @@ function Row() {
       <button type="button" {...controls.plain}>
         Restart
       </button>
-      <VolumeControl label="Guitar" value={1} onChange={() => {}} {...controls.control("volume")} />
-      <VolumeControl label="metronome" value={0} onChange={() => {}} {...controls.control("metronome")} />
+      <VolumeControl label="Guitar" value={1} onChange={() => {}} onMute={() => {}} {...controls.control("volume")} />
+      <VolumeControl
+        label="metronome"
+        value={0}
+        onChange={() => {}}
+        onMute={() => {}}
+        {...controls.control("metronome")}
+      />
     </div>
   );
 }

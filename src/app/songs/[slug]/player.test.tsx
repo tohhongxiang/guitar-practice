@@ -94,6 +94,53 @@ test("muting the shown part sets its level to zero", async () => {
   ]);
 });
 
+test("the keys of the playbar play, mute, loop and mark a section, and each tool shows its key", async () => {
+  await renderSettled(<Player slug={song.slug} />);
+  const press = (key: string, target: Element = document.body) => fireEvent.keyDown(target, { key });
+  await act(async () => press(" "));
+  expect(audio.playHits).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("button", { name: "Pause" }).getAttribute("aria-keyshortcuts")).toBe("Space");
+  press(" ");
+  expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+
+  audio.setVolume.mockClear();
+  press("m");
+  press("c");
+  expect(audio.setVolume.mock.calls).toEqual([
+    [0, 0],
+    [1, 1],
+    [1, "metronome"],
+  ]);
+  press("l");
+  expect(screen.getByRole("button", { name: "Loop" }).getAttribute("aria-pressed")).toBe("true");
+  press("l");
+  press("n");
+  expect(screen.getByRole("button", { name: "Show notation" }).getAttribute("aria-pressed")).toBe("false");
+  press(">");
+  expect(screen.getByRole("button", { name: "Playback speed" }).getAttribute("data-caption")).toBe("1.05×");
+  press(",");
+  expect(screen.getByRole("button", { name: "Playback speed" }).getAttribute("data-caption")).toBe("1×");
+
+  // The two ends of a section, at the bar of the playhead. Loop names the bars, and Escape clears them.
+  press("]");
+  const loop = screen.getByRole("button", { name: "Loop bar 1" });
+  expect(loop.getAttribute("aria-pressed")).toBe("true");
+  expect(loop.getAttribute("data-caption")).toBe("Bar 1");
+  expect(screen.getByRole("status").textContent).toBe("Section: bar 1");
+  press("Escape");
+  expect(screen.getByRole("button", { name: "Loop" })).toBeTruthy();
+
+  // A key with Ctrl is the browser's, and a key typed into a field is text.
+  const plays = audio.playHits.mock.calls.length;
+  fireEvent.keyDown(document.body, { key: "r", ctrlKey: true });
+  const field = document.body.appendChild(document.createElement("input"));
+  press(" ", field);
+  press("l", field);
+  field.remove();
+  expect(audio.playHits.mock.calls.length).toBe(plays);
+  expect(screen.getByRole("button", { name: "Loop" }).getAttribute("aria-pressed")).toBe("true");
+});
+
 test("the URL picks the shown part, and picking a part writes it to the URL", async () => {
   route.search = "part=guitar-2";
   await renderSettled(<Player slug={song.slug} />);
