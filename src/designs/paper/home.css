@@ -25,10 +25,6 @@
     [data-slot="inlay"] {
       fill: color-mix(in srgb, var(--ink) 30%, transparent);
     }
-    /* The scale covers the strings at the 5th and 7th frets: their inlays would show as stray marks between two notes. */
-    [data-slot="inlay"]:is(:nth-of-type(2), :nth-of-type(3)) {
-      display: none;
-    }
     /* The fret numbers: typed, in the second ink. 18 units of the drawing are 13px at its full width. */
     text {
       fill: var(--ink-soft);
@@ -63,16 +59,8 @@
   [data-slot="home-link"] {
     display: block;
     height: 100%;
-    margin: 0;
     padding: var(--space-1);
     border-radius: var(--radius);
-    background: transparent;
-
-    @media (hover: hover) {
-      &:hover {
-        background: transparent;
-      }
-    }
   }
   [data-slot="home-link-blurb"] {
     display: block;
@@ -90,7 +78,6 @@
     font-size: var(--text-lg); /* "Chord finder" fits a quarter of the neck */
     font-weight: 400;
     line-height: 1.2;
-    letter-spacing: 0;
     /* A ruled line under each name says it is a link. Under the pointer it is the ballpoint ink. */
     text-decoration: underline var(--hairline) var(--rule-strong);
     text-underline-offset: 0.16em;

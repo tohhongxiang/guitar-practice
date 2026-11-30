@@ -1,5 +1,7 @@
 /* 12. The transport bar */
 :root {
+  --tool-gap: var(--space-4); /* between the tools of the playbar, and between them and Play */
+
   /* The double rule of the running head, turned over: the thin rule on top, the heavy rule under it. */
   [data-slot="transport"] {
     margin-inline: var(--margin);
@@ -9,8 +11,7 @@
   }
 
   /* The score scrolls on under the transport: its last lines fade into the paper, so the cut reads as a page that goes on. */
-  main[data-slot="page"]:has(+ [data-slot="transport"]),
-  [data-slot="scroller"]:has(+ [data-slot="transport"]) {
+  main[data-slot="page"]:has(+ [data-slot="transport"]) {
     mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent);
   }
 
@@ -47,7 +48,6 @@
   /* Icon buttons: a 20px icon in full ink, drawn a little heavier than the text icons. */
   .icon-button {
     border-radius: 50%;
-    background: transparent;
     color: var(--ink);
 
     svg {
@@ -67,7 +67,7 @@
     /* On: a short stroke of the marker pen under the icon, clear of its strokes, and a heavier pen. A channel of a phone
        opens a slip, so it is not a toggle: data-audible marks it while it sounds. */
     &:is([aria-pressed="true"], [data-audible="true"]) {
-      background: var(--tex-mark) center bottom var(--rule-thick) / 70% var(--mark-y) no-repeat;
+      background: var(--mark-under);
       color: var(--ink);
       svg {
         stroke-width: 2.25;
@@ -76,7 +76,7 @@
     /* Under the pointer: the mark over the wash of a hover. */
     @media (hover: hover) {
       &:is([aria-pressed="true"], [data-audible="true"]):hover {
-        background: var(--tex-mark) center bottom var(--rule-thick) / 70% var(--mark-y) no-repeat var(--wash);
+        background: var(--mark-under) var(--wash);
       }
     }
   }
@@ -86,15 +86,11 @@
   [data-slot="transport"] {
     padding-bottom: max(var(--space-8), calc(env(safe-area-inset-bottom) + var(--space-6)));
   }
-  /* One gap between the tools. They stand at the two ends of the row, away from Play: a volume slider opens toward
-     Play, into free room, so Play and the tools before the slider stay where they are. */
-  [data-slot="transport"]
-    div:not([data-slot="volume"]):has(
-      > .icon-button[data-caption],
-      > [data-slot="volume"],
-      > div > [data-caption="Restart"]
-    ) {
-    column-gap: var(--space-4);
+  /* One gap between the tools, and between them and Play. They stand at the two ends of the row, away from Play: a
+     volume slider opens toward Play, into free room, so Play and the tools before the slider stay where they are. */
+  [data-slot="transport-tools"],
+  [data-slot="transport-tools"] > div {
+    column-gap: var(--tool-gap);
   }
   /* The word under a transport button: typed, small, in full ink. It says what the icon means. A touch screen shows no
      tooltip, so the word is always in view. It hangs below the button, so the round button keeps its size. */
@@ -107,20 +103,21 @@
     position: absolute;
     top: 100%;
     left: 50%;
-    line-height: 1;
-    letter-spacing: 0;
-    white-space: nowrap;
-    pointer-events: none;
-  }
-  .icon-button[data-caption]::after,
-  [data-slot="fold-button"]::after {
     translate: -50% var(--space-1);
     color: var(--ink);
     font-family: var(--font-type);
     font-size: var(--type-phone);
     font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0;
+    white-space: nowrap;
+    pointer-events: none;
   }
-  /* A volume: its slider opens beside the button, on a wash, while the pointer or the keys are on it. */
+  /* A volume: its slider opens beside the button, on a wash, while the pointer or the keys are on it. The always-open
+     slider of a part in the parts menu has a wash only while the keys are on it: a printed tint, on the slip. */
+  [data-slot="volume"]:has(:focus-visible) {
+    background: var(--paper-tint);
+  }
   [data-slot="transport"] [data-slot="volume"] {
     &[data-open],
     &:has(:focus-visible) {
@@ -156,15 +153,16 @@
   &:not(.dark) [data-slot="transport"] .icon-button:not([data-slot="play-button"]):focus-visible {
     border-color: transparent;
     outline-color: var(--ink);
-    outline-offset: 3px;
-    box-shadow: none;
+  }
+  /* The ring of a tool is close to it: 1px out, it stays clear of the word that hangs under the tool. */
+  [data-slot="transport"] .icon-button[data-caption]:focus-visible {
+    outline-offset: var(--hairline);
   }
 
   /* Nothing to play or clear: a blank stamp, as the other controls that cannot act. A faded stamp is muddy: blue on
      cream turns lilac, gold on navy turns olive. */
   [data-slot="play-button"]:disabled,
   [data-slot="finder-actions"] .icon-button:disabled {
-    opacity: 1;
     border: var(--hairline) dashed var(--ink-off);
     background: transparent;
     box-shadow: none;
@@ -175,33 +173,39 @@
     opacity: 0.4;
   }
 
-  /* The fold button of the phone is a ruled chevron. Open, it has a word under it as the other tools have: "Hide tools"
-     folds the playbar to its seek bar and Play. The button keeps its own name for a screen reader. */
-  [data-slot="fold-button"][aria-expanded] {
-    position: relative;
-    overflow: visible;
+  /* The fold button shows where the playbar can fold: on a narrow or a short screen. It is a quiet typed toggle at the
+     end of the seek row: its word, then its chevron, on one line. "Hide tools" folds the playbar to its seek bar and
+     Play. The button keeps its own name for a screen reader. */
+  [data-slot="transport"] [data-slot="fold-button"][aria-expanded] {
+    flex-direction: row-reverse;
+    gap: var(--space-1);
+    width: auto;
+    padding-inline: var(--space-2);
+    border-radius: var(--radius);
     background: transparent;
-    box-shadow: inset 0 0 0 var(--hairline) var(--rule-strong);
     @media (hover: hover) {
       &:hover {
         background: var(--wash);
       }
     }
+    svg {
+      width: var(--space-4);
+      height: var(--space-4);
+    }
     &::after {
       content: "Hide tools" / "";
-      position: absolute;
-      top: 100%;
-      left: 50%;
+      color: var(--ink);
+      font-family: var(--font-type);
+      font-size: var(--type-xs);
+      font-weight: 400;
       line-height: 1;
       white-space: nowrap;
-      pointer-events: none;
     }
   }
   [data-slot="parts-button"] {
     border: var(--hairline) solid transparent;
     border-radius: var(--box-radius);
     border-image: var(--box);
-    background: transparent;
     color: var(--ink-soft);
     &[aria-expanded="true"] {
       border-image: var(--box-ink);
@@ -217,9 +221,6 @@
 
   /* Inside a popover or a sheet */
   :is([data-slot="popover-content"], [data-slot="sheet"]) {
-    p[data-slot="speed-title"] {
-      font-weight: 400;
-    }
     p[data-slot="speed-value"] {
       font-family: var(--font-hand);
       font-size: var(--text-2xl);
@@ -241,18 +242,15 @@
     }
     [data-slot="speed-presets"] > button {
       justify-content: center; /* the word in the middle of its box, also when the box is a tall phone target */
-      border-radius: 0;
-      background: transparent;
       box-shadow: var(--hairline) 0 0 var(--rule);
       font-size: var(--type-sm);
-      font-weight: 400;
       @media (hover: hover) {
         &:hover {
           background: var(--wash);
         }
       }
       &[aria-pressed="true"] {
-        background: var(--tex-mark) center / calc(100% - var(--mark-x)) calc(100% - var(--mark-y)) no-repeat;
+        background: var(--mark-box);
         color: var(--on-mark);
         font-weight: 700;
       }
@@ -269,7 +267,7 @@
       button[aria-pressed="true"] [data-slot="part-name"] {
         margin-inline: -0.25em;
         padding-inline: 0.25em;
-        background: var(--tex-mark) center 60% / 100% 80% no-repeat;
+        background: var(--mark-words);
         color: var(--on-mark);
         font-weight: 700;
       }
@@ -291,6 +289,7 @@
 @media (min-width: 48rem) {
   :root {
     --tool: 2.75rem;
+    --tool-gap: var(--space-8);
 
     [data-slot="transport"] .icon-button {
       width: var(--tool);
@@ -298,14 +297,6 @@
     }
     [data-slot="transport"] .icon-button[data-caption]::after {
       font-size: var(--type-sm);
-    }
-    [data-slot="transport"]
-      div:not([data-slot="volume"]):has(
-        > .icon-button[data-caption],
-        > [data-slot="volume"],
-        > div > [data-caption="Restart"]
-      ) {
-      column-gap: var(--space-8);
     }
     [data-slot="transport"] {
       padding-bottom: var(--space-10);
@@ -333,6 +324,63 @@
       z-index: 1;
       align-self: end;
       max-width: calc((100% - 36rem) / 2 - var(--space-4));
+    }
+  }
+}
+
+/* The playbar folds to its seek bar and Play where the screen is narrow or short: a phone, or a tablet on its side
+   (the `folds` variant in globals.css is the same query). Folded, Play stands beside the seek row and the tools are
+   gone. The chevron stands alone: the seek bar takes the room of the word, to be long enough to scrub. The row has the
+   same space under the double rule as under the row, and more under it where the home bar of a phone needs it. The
+   heavy rule lies in the top padding, one rule's width under the thin rule. */
+@media (max-width: 47.99rem), (max-height: 44.99rem) {
+  :root [data-slot="transport"][data-folded] {
+    padding-block: calc(var(--space-5) + 2 * var(--rule-thick))
+      max(var(--space-5), calc(env(safe-area-inset-bottom) + var(--space-2)));
+
+    [data-slot="play-button"] {
+      grid-area: 1 / 1;
+    }
+    [data-slot="seek-row"] {
+      grid-column: 2;
+    }
+    [data-slot="transport-tools"] {
+      display: none;
+    }
+    [data-slot="fold-button"][aria-expanded] {
+      min-width: var(--target);
+      &::after {
+        content: none;
+      }
+    }
+  }
+}
+/* A very small phone (320px) has no room for Play between the tools. Play stands beside the seek row there too, the
+   chevron stands alone, and the six tools share the row. */
+@media (max-width: 22.49rem) {
+  :root [data-slot="transport"] {
+    [data-slot="play-button"] {
+      grid-area: 1 / 1;
+    }
+    [data-slot="seek-row"] {
+      grid-column: 2;
+    }
+    [data-slot="fold-button"][aria-expanded] {
+      min-width: var(--target);
+      &::after {
+        content: none;
+      }
+    }
+    &:not([data-folded]) [data-slot="transport-tools"] {
+      display: flex;
+      justify-content: space-between;
+
+      > div {
+        display: contents;
+      }
+      > span {
+        display: none;
+      }
     }
   }
 }

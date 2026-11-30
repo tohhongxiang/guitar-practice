@@ -38,11 +38,6 @@
       var(--tex-crease) 0 0 / 1200px local,
       var(--paper);
   }
-  /* A page inside a box that scrolls moves with that box's copy: a second copy would start a new tile at its edge. */
-  [data-slot="scroller"] [data-slot="page"] {
-    background: none;
-  }
-
   /* The shade of the edges is fixed, above the page and the menus, as light on a sheet is. */
   body::after {
     content: "";
@@ -64,9 +59,8 @@
     stroke-width: 1.5;
   }
 
-  /* Focus: one clear ring in the spot colour, in place of the soft rings of the components. */
+  /* Focus: one clear ring in the spot colour, on every control. The components have no ring of their own. */
   :focus-visible {
-    --tw-ring-shadow: 0 0 #0000;
     outline: var(--rule-thick) solid var(--ring);
     outline-offset: var(--rule-thick);
   }

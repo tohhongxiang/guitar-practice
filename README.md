@@ -134,7 +134,14 @@ flowchart TD
 
 ### Design
 
-All styles of the design are in [`src/designs/paper/`](src/designs/paper/). `theme.css` imports one CSS file for each part of the design: tokens, the sheet, the nav bar, the controls, one file for each page, the transport bar, the phone layout and reduced motion. The import order is important, because a later file overrides an earlier one. The rules are not in a CSS layer, so they override the Tailwind classes of the components.
+All styles of the design are in [`src/designs/paper/`](src/designs/paper/). `theme.css` imports one CSS file for each part of the design: tokens, the sheet, the nav bar, the controls, one file for each page, the transport bar, the phone layout and reduced motion. The import order is important, because a later file overrides an earlier one.
+
+The components and the design have separate jobs:
+
+- A component has Tailwind classes for its layout: flex, grid, gaps and sizes.
+- The design draws the look: colours, type, borders and states. It selects each part by its `data-slot` attribute.
+- The rules of the design are not in a CSS layer, so they override a Tailwind class. Do not put a class on a component for a property that the design sets on that part.
+- Where the design has no rule for a part, a component can use a colour class. The colour classes have the names of the inks and papers in `tokens.css`: `text-ink-soft`, `fill-paper`, `fill-spot`.
 
 | File                 | Contents                                                                                                               |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------- |

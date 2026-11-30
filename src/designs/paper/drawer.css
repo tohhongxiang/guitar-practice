@@ -22,7 +22,6 @@
     padding: var(--space-2);
     color: var(--ink-soft);
     font-size: var(--type-sm);
-    font-weight: 400;
     @media (hover: hover) {
       &:hover {
         color: var(--ink);
@@ -54,9 +53,7 @@
       linear-gradient(to left, var(--slip-rim), transparent 7px),
       var(--tex-crease) 0 0 / 1200px,
       var(--paper-slip);
-    box-shadow: none;
     mask: var(--tear-right);
-    color: var(--ink);
   }
   [data-slot="drawer-head"] {
     padding: var(--space-4) var(--space-3) var(--space-3) var(--space-5);
@@ -83,9 +80,7 @@
       linear-gradient(to bottom, var(--slip-rim), transparent 7px),
       var(--tex-crease) 0 0 / 1200px,
       var(--paper-slip);
-    box-shadow: none;
     mask: var(--tear-top);
-    color: var(--ink);
   }
   [data-slot="sheet-handle"] {
     background: var(--rule-strong);
@@ -108,7 +103,6 @@
     margin-inline: calc(-1 * var(--space-2));
     padding: var(--space-1-5) var(--space-2) var(--space-1-5) calc(var(--space-2) + var(--space-4));
     border-radius: var(--radius);
-    background: transparent;
     font-family: var(--font-hand);
     font-size: var(--text-base);
     line-height: 1.3;
@@ -127,7 +121,7 @@
         display: inline;
         margin-inline: calc(-1 * var(--space-1));
         padding-inline: var(--space-1);
-        background: var(--tex-mark) center / 100% 100% no-repeat;
+        background: var(--mark-fill);
         box-decoration-break: clone;
         color: var(--on-mark);
       }

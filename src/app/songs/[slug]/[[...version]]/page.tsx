@@ -10,11 +10,17 @@ export const generateStaticParams = () =>
 
 type Params = Pick<PageProps<"/songs/[slug]/[[...version]]">, "params">;
 
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const { slug, version: [version] = [] } = await params;
-  const song = songVersion(slug, version);
+/** The song of an address. Nothing for an unknown song or version, and for an address with more parts than a version. */
+async function songOf({ params }: Params) {
+  const { slug, version: [version, ...rest] = [] } = await params;
+  return rest.length ? undefined : songVersion(slug, version);
+}
+
+export async function generateMetadata(props: Params): Promise<Metadata> {
+  const song = await songOf(props);
+  if (!song) return { title: "Page not found" };
   // Only a song with several versions names the version.
-  return song ? { title: versionsOf(slug).length > 1 ? `${song.title} [${song.version}]` : song.title } : {};
+  return { title: versionsOf(song.slug).length > 1 ? `${song.title} [${song.version}]` : song.title };
 }
 
 export default function SongPage({ params }: PageProps<"/songs/[slug]/[[...version]]">) {
@@ -25,8 +31,8 @@ export default function SongPage({ params }: PageProps<"/songs/[slug]/[[...versi
   );
 }
 
-async function Song({ params }: Params) {
-  const { slug, version: [version, ...rest] = [] } = await params;
-  if (!songVersion(slug, version) || rest.length) notFound();
-  return <Player key={`${slug}/${version ?? ""}`} slug={slug} version={version} />;
+async function Song(props: Params) {
+  const song = await songOf(props);
+  if (!song) notFound();
+  return <Player key={`${song.slug}/${song.version}`} slug={song.slug} version={song.version} />;
 }

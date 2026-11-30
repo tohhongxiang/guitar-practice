@@ -1,11 +1,9 @@
 /* 5. Controls */
 :root {
-  /* Buttons are printed boxes. A button has data-variant and data-size; a popover or tooltip trigger replaces its
-     data-slot. */
+  /* Buttons are printed boxes. A button has data-variant and data-size. */
   [data-variant] {
     border-radius: var(--radius);
     font-size: var(--type-sm);
-    font-weight: 400;
     transition-duration: var(--fast);
 
     /* The plain button: no box until the pointer is on it. */
@@ -23,29 +21,24 @@
       background: var(--wash-strong);
     }
 
-    /* Outline: a box drawn in pencil. */
+    /* Outline: a box drawn in pencil. The border image is the box: the colour of the border never shows. */
     &[data-variant="outline"] {
-      border-color: transparent;
       border-radius: var(--box-radius);
       border-image: var(--box);
-      background: transparent;
       color: var(--ink);
       &[aria-expanded="true"] {
-        border-color: transparent;
         border-image: var(--box-ink);
         background: var(--wash);
       }
       @media (hover: hover) {
         &:hover {
-          border-color: transparent;
           border-image: var(--box-ink);
           background: var(--wash);
         }
       }
       &[data-active] {
-        border-color: transparent;
         border-image: var(--box-ink);
-        background: var(--tex-mark) center / calc(100% - var(--mark-x)) calc(100% - var(--mark-y)) no-repeat;
+        background: var(--mark-box);
         color: var(--on-mark);
         svg {
           color: var(--on-mark);
@@ -56,7 +49,6 @@
     /* Secondary: a ruled circle (the slower and faster buttons). */
     &[data-variant="secondary"] {
       border-color: var(--rule-strong);
-      background: transparent;
       @media (hover: hover) {
         &:hover {
           border-color: var(--ink);
@@ -81,7 +73,6 @@
     /* A control that cannot act is not inked: its words in faded ink, its box a dashed pencil line.
        Play and the round tools fade instead, as one piece (section on the playbar). */
     &:disabled:not([data-slot="play-button"], .icon-button) {
-      opacity: 1;
       color: var(--ink-off);
       svg {
         color: var(--ink-off);
@@ -121,22 +112,17 @@
   [data-slot="select-trigger"] {
     height: var(--control);
     padding: 0 var(--space-3) 0 var(--space-4);
-    border-color: transparent;
     border-radius: var(--box-radius);
     border-image: var(--box);
-    background: transparent;
     color: var(--ink);
     font-size: var(--type-sm);
-    font-style: normal;
 
     &[data-popup-open] {
-      border-color: transparent;
       border-image: var(--box-ink);
       background: var(--wash);
     }
     @media (hover: hover) {
       &:hover {
-        border-color: transparent;
         border-image: var(--box-ink);
         background: var(--wash);
       }
@@ -151,22 +137,18 @@
     input {
       height: var(--control);
       padding-left: var(--space-8);
-      border-color: transparent;
       border-radius: var(--box-radius);
       border-image: var(--box);
-      background: transparent;
       font-size: var(--type-sm);
 
       &::placeholder {
         color: var(--ink-soft);
       }
       &:focus-visible {
-        border-color: transparent;
         border-image: var(--box-ink);
       }
       @media (hover: hover) {
         &:hover {
-          border-color: transparent;
           border-image: var(--box-ink);
         }
       }
@@ -191,7 +173,6 @@
      on the sheet: its shadow is on the box that places it, so it follows the tear. */
   [data-slot="select-content"],
   [data-slot="popover-content"] {
-    border-radius: 0;
     background:
       linear-gradient(
         to top,
@@ -201,9 +182,7 @@
       ),
       var(--tex-crease) 0 0 / 1200px,
       var(--paper-slip);
-    box-shadow: none;
     mask: var(--tear-bottom);
-    color: var(--ink);
     font-size: var(--type-sm);
   }
   :is([data-slot="select-positioner"], [data-slot="popover-positioner"]) {
@@ -237,7 +216,6 @@
   [data-slot="select-item"] {
     padding-block: var(--space-1-5);
     padding-left: var(--space-2);
-    border-radius: 0;
     font-size: var(--type-sm);
 
     /* The wash is for the item under the pointer, or reached by the keys. An open list also focuses the chosen item,
@@ -252,7 +230,7 @@
     &[data-selected] [data-slot="select-item-text"] {
       margin: -0.15em -0.25em;
       padding: 0.15em 0.25em;
-      background: var(--tex-mark) center / 100% 100% no-repeat;
+      background: var(--mark-fill);
       color: var(--on-mark);
       font-weight: 700;
     }
@@ -265,20 +243,11 @@
     background: var(--ink);
     color: var(--paper);
     font-size: var(--type-sm);
-
-    > :last-child {
-      border-radius: 0;
-    }
   }
 
   /* Sliders: a ruled line, with a notehead for the thumb. */
-  [data-slot="slider"] {
-    color: var(--ink);
-  }
   [data-slot="slider-track"] {
     height: var(--rule-thick);
-    overflow: visible;
-    border-radius: 0;
     background: color-mix(in srgb, var(--ink) 38%, transparent);
   }
   [data-slot="slider-range"] {
@@ -288,7 +257,6 @@
     width: var(--notehead-w);
     height: var(--notehead-h);
     background: var(--ink);
-    box-shadow: none;
     rotate: -22deg;
     transition: background-color var(--fast) var(--ease);
 
@@ -320,20 +288,16 @@
   /* Segmented controls: a printed table of boxes. The marker pen marks the chosen box. */
   [data-slot="segmented"] {
     gap: var(--hairline);
-    padding: 0;
     overflow: hidden;
     border: var(--hairline) solid var(--rule-strong);
     border-radius: var(--radius);
-    background: transparent;
   }
   [data-slot="segment"] {
-    border-radius: 0;
     box-shadow:
       var(--hairline) 0 0 var(--rule),
       0 var(--hairline) 0 var(--rule);
     color: var(--ink);
     font-size: var(--type-sm);
-    font-weight: 400;
 
     @media (hover: hover) {
       &:hover {
@@ -356,20 +320,16 @@
   }
   /* The same mark on the chosen box, until the sliding highlight is there. */
   :not(nav) > [data-slot="segmented"]:not(:has(> [data-slot="pill"])) > [data-slot="segment"][data-active] {
-    background: var(--tex-mark) center / calc(100% - var(--mark-x)) calc(100% - var(--mark-y)) no-repeat;
+    background: var(--mark-box);
   }
 
   /* Note names: written in the hand, as the chord names are, not controls. The root has a rule of the spot under it and
      a typed "root" under that. One look on every page: the notes of a scale and the notes of a found chord. */
   [data-slot="note-chip"] {
     min-width: 0;
-    padding: 0;
-    border-radius: 0;
-    background: transparent;
     color: var(--ink);
     font-family: var(--font-hand);
     font-size: var(--text-lg);
-    font-weight: 400;
 
     &[data-root] {
       position: relative;

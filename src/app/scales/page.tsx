@@ -3,22 +3,14 @@
 import { FileMusicIcon, GuitarIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { cx, Neck, NoteDot, PositionBox, y } from "@/components/fretboard";
+import { boxSpan, cx, FAINT, Neck, NoteDot, PositionBox, y } from "@/components/fretboard";
 import { Fretboard } from "@/components/fretboard-frame";
 import { Score } from "@/components/score";
-import { ICON_BUTTON, Transport } from "@/components/transport";
-import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Transport } from "@/components/transport";
+import { IconButton } from "@/components/ui/button";
+import { Select, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tip } from "@/components/ui/tooltip";
 import { useTransport } from "@/components/use-transport";
 import {
   nameIn,
@@ -27,21 +19,25 @@ import {
   positionFret,
   pretty,
   type Root,
+  ROOT_OPTIONS,
   ROOTS,
   SCALE_GROUPS,
+  SCALES,
   type ScaleShape,
   scaleKey,
   scalePosition,
   TUNING,
 } from "@/lib/music";
 import { loadSong, timeline } from "@/lib/songs";
-import { cn } from "@/lib/utils";
+import { replaceQuery } from "@/lib/utils";
 
 const STRINGS = "EADGBe";
 const PER_BAR = 4;
 // The tempo the scale is written at. The tempo slider plays it faster or slower: it is the one tempo control of the page.
 const BPM = 120;
-const SCALES = SCALE_GROUPS.flatMap((g) => g.scales);
+const SCALE_OPTIONS = SCALE_GROUPS.flatMap((g) =>
+  g.scales.map((s) => ({ value: s.name, label: s.name, group: g.name })),
+);
 /** The positions of the third select: all five, one after another, or one of the five. */
 const POSITION_ITEMS = [
   { value: "all", label: "All positions" },
@@ -53,9 +49,6 @@ const slug = (name: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
-// The selects of the title are the title: its size and its hand.
-const TITLE_SELECT =
-  "h-auto rounded-none border-0 bg-transparent px-2 py-0.5 font-[inherit] text-[length:inherit] [&_svg:not([class*='size-'])]:size-5";
 
 /** The positions a choice plays, in order: position 2 is [1]. All positions go up the neck from the lowest fret and back
  * down, as one position goes up its box and back down: the top position plays once. */
@@ -108,7 +101,7 @@ export default function ScalesPage() {
     ] as const)
       if (first) next.delete(name);
       else next.set(name, value);
-    window.history.replaceState(null, "", next.size ? `?${next}` : window.location.pathname);
+    replaceQuery(next);
   }, [root, scale, position]);
   const [notation, setNotation] = useState(true);
   // The fretboard shows first: the score is one click away.
@@ -143,9 +136,8 @@ export default function ScalesPage() {
   // The position that plays: each plays its box up and back down, so it holds twice its notes, less one.
   const runEnds = runs.map((_, i) => runs.slice(0, i + 1).reduce((sum, r) => sum + 2 * r.notes.length - 1, 0));
   const playingRun = runEnds.findIndex((end) => active < end);
-  // The middle of the box that plays: a board wider than the screen keeps it in view.
-  const focusFrets = (runs[playingRun] ?? runs[0]).notes.map((n) => n.fret);
-  const focusX = (cx(Math.min(...focusFrets)) + cx(Math.max(...focusFrets))) / 2;
+  // The box that plays: a board wider than the screen keeps it in view.
+  const focus = boxSpan((runs[playingRun] ?? runs[0]).notes.map((n) => n.fret));
   const rootLabel = pretty(root.label);
   const positionLabel = POSITION_ITEMS.find((p) => p.value === position)!.label;
   // How fast the transport plays the scale, at a tempo.
@@ -157,7 +149,8 @@ export default function ScalesPage() {
     pause();
     setPos(0);
     change();
-    scroller.current?.scrollTo({ top: 0 });
+    // On a short screen the page is the box that scrolls (score.css), not the scroller.
+    for (const box of [scroller.current, scroller.current?.parentElement]) box?.scrollTo({ top: 0 });
   };
 
   return (
@@ -171,87 +164,52 @@ export default function ScalesPage() {
           <div className="flex flex-wrap items-baseline gap-x-5 gap-y-3">
             <div data-slot="scale-title" className="mr-auto flex max-w-full flex-col gap-2">
               {/* The title is three selects in one box: the key, the scale, then the position. */}
-              <h1 data-slot="page-title" className="max-w-full text-3xl font-semibold tracking-tight">
-                <span data-slot="title-picker" className="inline-flex max-w-full rounded-lg border">
+              <h1 data-slot="page-title" className="max-w-full">
+                <span data-slot="title-picker" className="inline-flex max-w-full border">
                   <Select
-                    items={ROOTS.map((r) => ({ value: r.key, label: pretty(r.label) }))}
+                    aria-label="Key"
+                    data-field="key"
+                    options={ROOT_OPTIONS}
                     value={root.key}
-                    onValueChange={(k) => k !== null && show(() => setRoot(ROOTS.find((r) => r.key === k)!))}
+                    onChange={(k) => show(() => setRoot(ROOTS.find((r) => r.key === k)!))}
+                    inTitle
                   >
-                    <SelectTrigger aria-label="Key" data-field="key" className={TITLE_SELECT}>
-                      {/* As wide as the widest key, so the title does not move when the key changes. The other keys are
+                    {/* As wide as the widest key, so the title does not move when the key changes. The other keys are
                         drawn by CSS, invisible, in the same cell: no screen reader or text query reads them. A phone
                         has no width to spare: there the key is as wide as its name. */}
-                      <span className="grid">
-                        {ROOTS.map((r) => (
-                          <span
-                            key={r.key}
-                            aria-hidden
-                            data-label={pretty(r.label)}
-                            className="invisible col-start-1 row-start-1 before:content-[attr(data-label)] max-md:hidden"
-                          />
-                        ))}
-                        <SelectValue className="col-start-1 row-start-1" />
-                      </span>
-                    </SelectTrigger>
-                    <SelectContent data-title align="start" alignItemWithTrigger={false}>
-                      {ROOTS.map((r) => (
-                        <SelectItem key={r.key} value={r.key}>
-                          {pretty(r.label)}
-                        </SelectItem>
+                    <span className="grid">
+                      {ROOT_OPTIONS.map((k) => (
+                        <span
+                          key={k.value}
+                          aria-hidden
+                          data-label={k.label}
+                          className="invisible col-start-1 row-start-1 before:content-[attr(data-label)] max-md:hidden"
+                        />
                       ))}
-                    </SelectContent>
+                      <SelectValue className="col-start-1 row-start-1" />
+                    </span>
                   </Select>{" "}
                   <Select
-                    items={SCALES.map((x) => ({ value: x.name, label: x.name }))}
+                    aria-label="Scale"
+                    data-field="scale"
+                    options={SCALE_OPTIONS}
                     value={scale.name}
-                    onValueChange={(n) => n !== null && show(() => setScale(SCALES.find((x) => x.name === n)!))}
-                  >
-                    <SelectTrigger aria-label="Scale" data-field="scale" className={cn(TITLE_SELECT, "border-l")}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent data-title align="start" alignItemWithTrigger={false}>
-                      {SCALE_GROUPS.map((g) => (
-                        <SelectGroup key={g.name}>
-                          <SelectLabel>{g.name}</SelectLabel>
-                          {g.scales.map((x) => (
-                            <SelectItem key={x.name} value={x.name}>
-                              {x.name}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      ))}
-                    </SelectContent>
-                  </Select>{" "}
+                    onChange={(n) => show(() => setScale(SCALES.find((x) => x.name === n)!))}
+                    inTitle
+                  />{" "}
                   <Select
-                    items={POSITION_ITEMS}
+                    aria-label="Position"
+                    data-field="position"
+                    options={POSITION_ITEMS}
                     value={position}
-                    onValueChange={(p) => p !== null && show(() => setPosition(p))}
-                  >
-                    <SelectTrigger aria-label="Position" data-field="position" className={cn(TITLE_SELECT, "border-l")}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent data-title align="start" alignItemWithTrigger={false}>
-                      {POSITION_ITEMS.map((p) => (
-                        <SelectItem key={p.value} value={p.value}>
-                          {p.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    onChange={(p) => show(() => setPosition(p))}
+                    inTitle
+                  />
                 </span>
               </h1>
               <ol className="flex flex-wrap gap-1.5" aria-label="Notes">
                 {noteNames(tonic, scale).map((n, i) => (
-                  <li
-                    key={n}
-                    data-slot="note-chip"
-                    data-root={i === 0 || undefined}
-                    className={cn(
-                      "rounded-md px-2 py-0.5 font-medium",
-                      i === 0 ? "bg-foreground text-background" : "bg-muted text-muted-foreground",
-                    )}
-                  >
+                  <li key={n} data-slot="note-chip" data-root={i === 0 || undefined}>
                     {n}
                   </li>
                 ))}
@@ -259,12 +217,11 @@ export default function ScalesPage() {
             </div>
             {/* The tempo is at the top right of the score, where a printed score has its tempo mark. */}
             <div data-slot="tempo" className="w-80 max-sm:w-full">
-              <p className="text-center leading-none">
-                <span className="text-2xl font-semibold tabular-nums">{bpm}</span>{" "}
-                <span className="text-xs text-muted-foreground">BPM</span>
+              <p className="leading-none">
+                <span className="text-2xl">{bpm}</span> <span className="text-xs">BPM</span>
               </p>
               <Slider
-                className="mt-1 text-foreground"
+                className="mt-1"
                 min={60}
                 max={300}
                 step={1}
@@ -283,24 +240,11 @@ export default function ScalesPage() {
                   ["Fretboard", GuitarIcon, showBoard, setShowBoard],
                 ] as const
               ).map(([label, Icon, on, set]) => (
-                <Tooltip key={label}>
-                  <TooltipTrigger
-                    render={
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={label}
-                        aria-pressed={on}
-                        data-slot="view-toggle"
-                        className={cn(ICON_BUTTON, "border")}
-                        onClick={() => set(!on)}
-                      >
-                        <Icon />
-                      </Button>
-                    }
-                  />
-                  <TooltipContent>{`${on ? "Hide" : "Show"} ${label.toLowerCase()}`}</TooltipContent>
-                </Tooltip>
+                <Tip key={label} label={`${on ? "Hide" : "Show"} ${label.toLowerCase()}`}>
+                  <IconButton label={label} aria-pressed={on} className="border" onClick={() => set(!on)}>
+                    <Icon />
+                  </IconButton>
+                </Tip>
               ))}
             </div>
           </div>
@@ -310,7 +254,6 @@ export default function ScalesPage() {
           data-slot="scroller"
           className="flex min-h-0 flex-1 flex-col overflow-y-auto px-(--margin) pb-2"
         >
-          <div data-slot="score-gap" className="h-6" />
           {/* Four quarter notes need less room than a bar of a song, so the whole scale fits one row on a wide screen. */}
           {showScore && (
             <Score
@@ -331,7 +274,7 @@ export default function ScalesPage() {
           {/* The box of the position on the fretboard of the chord finder, or all five boxes. The note that plays has a ring. */}
           {showBoard && (
             <Fretboard
-              focus={focusX}
+              focus={focus}
               label={`The ${rootLabel} ${scale.name} scale, ${positionLabel.toLowerCase()}, on the fretboard. The roots are solid.`}
             >
               <Neck bare={box.map((n) => n.fret)} />
@@ -350,8 +293,8 @@ export default function ScalesPage() {
                 const dim = !runs[playingRun]?.notes.some((o) => o.string === n.string && o.fret === n.fret);
                 return (
                   <g key={`${n.string},${n.fret}`} data-slot="scale-note" data-dim={dim || undefined}>
-                    {dim && <circle cx={cx(n.fret)} cy={y(n.string)} r={13} className="fill-background" />}
-                    <g opacity={dim ? (position === "all" ? 0.5 : 0.1) : undefined}>
+                    {dim && <circle cx={cx(n.fret)} cy={y(n.string)} r={13} className="fill-paper" />}
+                    <g opacity={dim ? (position === "all" ? FAINT : 0.1) : undefined}>
                       <NoteDot
                         s={n.string}
                         f={n.fret}

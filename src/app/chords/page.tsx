@@ -4,16 +4,27 @@ import { useEffect, useRef, useState } from "react";
 import { SearchXIcon } from "lucide-react";
 import { ChordDiagram, FingerLegend } from "@/components/chord-diagram";
 import { EmptyState } from "@/components/empty-state";
-import { FilterSelect } from "@/components/filter-select";
 import { KeyGrid } from "@/components/key-grid";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/ui/select";
 import { strum } from "@/lib/audio";
-import { CHORDS, positionMidi, pretty, QUALITIES, ROOTS, suffixLabel } from "@/lib/music";
+import { CHORDS, positionMidi, pretty, QUALITIES, ROOT_OPTIONS, suffixLabel } from "@/lib/music";
+import { cn } from "@/lib/utils";
 
 const ANY = { value: "any", label: "Any" };
 const ANY_ROOT = { ...ANY, wide: true };
 // Rows drawn at a time. All 529 at once freeze the page for half a second when a filter changes.
 const BATCH = 24;
+
+/** A select with its label over it. `className` is for the label. */
+function FilterSelect({ label, className, ...props }: { label: string } & React.ComponentProps<typeof Select>) {
+  return (
+    <label data-slot="field" className={cn("flex flex-col gap-2 text-sm", className)}>
+      {label}
+      <Select className="w-full" {...props} />
+    </label>
+  );
+}
 
 export default function ChordsPage() {
   const [root, setRoot] = useState("any");
@@ -56,21 +67,25 @@ export default function ChordsPage() {
     <div data-slot="split" className="flex min-h-0 flex-1 flex-col overflow-y-auto md:flex-row md:overflow-hidden">
       <aside
         data-slot="sidebar"
-        className="space-y-6 border-b p-5 max-md:order-2 md:w-64 md:shrink-0 md:overflow-y-auto md:border-r md:border-b-0"
+        className="space-y-6 border-b max-md:order-2 md:shrink-0 md:overflow-y-auto md:border-r md:border-b-0"
       >
-        <div className="space-y-2">
-          <h2 data-slot="label" className="text-sm font-medium text-muted-foreground">
+        {/* The root is a grid of keys where there is room for it. A phone has a select: thirteen keys in its width are
+            too small to read and to tap. */}
+        <div className="space-y-2 max-md:hidden">
+          <h2 data-slot="label" className="text-sm">
             Root
           </h2>
-          <KeyGrid
+          <KeyGrid label="Root" value={root} onChange={setRoot} options={[ANY_ROOT, ...ROOT_OPTIONS]} />
+        </div>
+        {/* Quality and Extension are side by side on a phone, so the chords start higher on the screen. */}
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-1 md:gap-6">
+          <FilterSelect
             label="Root"
+            className="col-span-full md:hidden"
             value={root}
             onChange={setRoot}
-            options={[ANY_ROOT, ...ROOTS.map((r) => ({ value: r.key, label: pretty(r.label) }))]}
+            options={[ANY, ...ROOT_OPTIONS]}
           />
-        </div>
-        {/* Side by side on a phone, so the chords start higher on the screen. */}
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-1 md:gap-6">
           <FilterSelect
             label="Quality"
             value={quality}
@@ -88,9 +103,7 @@ export default function ChordsPage() {
           />
         </div>
         <div className="flex items-center justify-between">
-          <p data-slot="count" className="text-sm text-muted-foreground">
-            {chords.length} chords
-          </p>
+          <p data-slot="count">{chords.length} chords</p>
           {filtered && (
             <Button variant="ghost" size="sm" onClick={clearFilters}>
               Clear filters
@@ -98,7 +111,7 @@ export default function ChordsPage() {
           )}
         </div>
         <div className="space-y-2 border-t pt-5">
-          <h2 data-slot="label" className="text-sm font-medium text-muted-foreground">
+          <h2 data-slot="label" className="text-sm">
             Fingers
           </h2>
           <FingerLegend />
@@ -107,13 +120,9 @@ export default function ChordsPage() {
 
       {/* On a phone this box has no frame of its own (display: contents): its two parts go above and below the filters. */}
       <main data-slot="page" className="max-md:contents md:flex-1 md:overflow-y-auto md:px-10 md:pt-8 md:pb-24">
-        <header data-slot="page-head" className="max-md:order-1 max-md:pt-8 max-md:pb-6">
-          <h1 data-slot="page-title" className="text-3xl font-semibold tracking-tight">
-            Chords
-          </h1>
-          <p data-slot="page-lede" className="mt-2 text-muted-foreground">
-            Choose a shape to hear it.
-          </p>
+        <header data-slot="page-head" className="max-md:order-1">
+          <h1 data-slot="page-title">Chords</h1>
+          <p data-slot="page-lede">Choose a shape to hear it.</p>
         </header>
         <div ref={list} data-slot="chord-list" className="max-md:order-3 max-md:pb-24">
           {chords.length === 0 ? (
@@ -128,26 +137,26 @@ export default function ChordsPage() {
               <section
                 key={`${c.key}|${c.suffix}`}
                 data-slot="chord-row"
-                className="grid gap-4 border-b py-8 [contain-intrinsic-size:auto_260px] [content-visibility:auto] lg:grid-cols-[9rem_1fr] lg:gap-6"
+                className="grid gap-4 border-b py-8 [contain-intrinsic-size:auto_260px] [content-visibility:auto] lg:gap-6"
               >
                 <div>
-                  <h2 data-slot="chord-name" className="text-4xl leading-none font-semibold tracking-tight">
+                  <h2 data-slot="chord-name" className="leading-none">
                     {pretty(c.key)}
-                    <span className="relative -top-3 ml-0.5 text-xl font-medium">{pretty(suffixLabel(c.suffix))}</span>
+                    <span className="relative ml-0.5 text-xl">{pretty(suffixLabel(c.suffix))}</span>
                   </h2>
-                  <p data-slot="chord-meta" className="mt-2 text-sm text-muted-foreground">
+                  <p data-slot="chord-meta" className="text-sm">
                     {c.quality}
                     {c.extension !== "triad" && `, ${pretty(c.extension)}`}
                   </p>
                 </div>
-                <ul className="flex flex-wrap gap-x-4 gap-y-4">
+                <ul>
                   {c.positions.map((position, n) => (
                     <li key={n}>
                       <button
                         onClick={() => strum(positionMidi(position))}
                         aria-label={`Play ${c.name}, voicing ${n + 1}`}
                         data-slot="chord-card"
-                        className="rounded-xl p-1 transition-[background-color,scale] duration-150 ease-out hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-[0.97]"
+                        className="active:scale-[0.97]"
                       >
                         <ChordDiagram position={position} />
                       </button>

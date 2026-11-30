@@ -50,6 +50,12 @@ beforeAll(() => {
       return { x: 0, y: -8, width: textWidth(this.textContent), height: 10 };
     },
   });
+  Object.defineProperty(SVGElement.prototype, "getComputedTextLength", {
+    configurable: true,
+    value(this: SVGElement) {
+      return textWidth(this.textContent);
+    },
+  });
   Object.defineProperty(document, "fonts", { configurable: true, value: { load: async () => [] } });
   Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: () => {} });
 });
@@ -104,6 +110,57 @@ test("a grace note's slur joins the chord note on its own string", async () => {
     const [, from, , , , to] = (slur.getAttribute("d") ?? "").match(/-?[\d.]+/g)!.map(Number);
     expect(Math.abs(from - to)).toBeLessThan(15);
   }
+}, 30_000);
+
+test("each slide of a chord ends at the fret number of its own string", async () => {
+  const slid = loadSong({
+    slug: "slide",
+    title: "Slide",
+    artist: "Test",
+    bpm: 100,
+    key: "C",
+    parts: [{ name: "Guitar", bars: ["B8+G6:1 B10s+G8s:1 B8:2 B8:4 B8:8"] }],
+  });
+  const { container } = render(
+    <Score song={slid} bars={slid.parts[0].bars} notation={false} active={-1} follow={false} onSeek={() => {}} />,
+  );
+  await waitFor(() => expect(container.querySelector("[data-slot=score-skeleton]") === null).toBe(true), {
+    timeout: 10_000,
+  });
+  // A slide is a slanted line, 6px high: "M x y L x y".
+  const ends = [...container.querySelectorAll("[data-row] path")]
+    .map((path) => (path.getAttribute("d") ?? "").match(/-?[\d.]+/g)?.map(Number) ?? [])
+    .filter((d) => d.length === 4 && d[0] !== d[2] && Math.abs(d[1] - d[3]) === 6)
+    .map((d) => d[2]);
+  // The numbers in the order of the page: 6 and 8, then 8 and 10 that the slides go to.
+  const lefts = [...container.querySelectorAll(".vf-tabnote > text")].map((text) => Number(text.getAttribute("x")));
+  expect(ends.sort()).toEqual([lefts[2] - 2, lefts[3] - 2].sort());
+}, 30_000);
+
+test("a row holds fewer bars where fast notes at two-digit frets need the room", async () => {
+  const run = (fret: number) =>
+    loadSong({
+      slug: "run",
+      title: "Run",
+      artist: "Test",
+      bpm: 100,
+      key: "C",
+      parts: [{ name: "Guitar", bars: Array<string>(4).fill(`e${fret}:1*16`) }],
+    });
+  const firstBars = async (song: ReturnType<typeof run>) => {
+    const { container, unmount } = render(
+      <Score song={song} bars={song.parts[0].bars} notation active={-1} follow={false} onSeek={() => {}} />,
+    );
+    await waitFor(() => expect(container.querySelector("[data-slot=score-skeleton]") === null).toBe(true), {
+      timeout: 10_000,
+    });
+    const starts = [...container.querySelectorAll<HTMLElement>("[data-row]")].map((row) => row.dataset.bar);
+    unmount();
+    return starts;
+  };
+  // Four bars fit one row of 1100px at one digit a note. At two digits a bar needs more than a quarter of the row.
+  expect(await firstBars(run(5))).toEqual(["0"]);
+  expect((await firstBars(run(12))).length).toBeGreaterThan(1);
 }, 30_000);
 
 test("fitWidths widens a crowded bar and keeps the others even", () => {

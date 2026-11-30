@@ -21,9 +21,12 @@ function inView(el: HTMLElement) {
 
 const rows = (host: HTMLElement) => [...host.querySelectorAll<HTMLElement>("[data-row]")];
 
-/** The first bar of the topmost row in view, and how far that row sits from the view's top. */
+/** The first bar of the topmost row in view, and how far that row sits from the view's top. Nothing for a page at its
+ * top: it stays there, with what is over the score in view. */
 function topRow(host: HTMLElement) {
-  const top = scroller(host).getBoundingClientRect().top;
+  const view = scroller(host);
+  if (view.scrollTop === 0) return undefined;
+  const top = view.getBoundingClientRect().top;
   const row = rows(host).find((r) => r.getBoundingClientRect().bottom > top);
   return row && { bar: Number(row.dataset.bar), offset: row.getBoundingClientRect().top - top };
 }
@@ -65,8 +68,8 @@ export function Score({
   const shown = useRef({ active: -1, follow: false });
   const [width, setWidth] = useState(0);
   const [version, setVersion] = useState(0);
-  // Rows of the first drawing that are on the page already: the skeleton stands for the rest.
-  const [rowsDrawn, setRowsDrawn] = useState(0);
+  // Bars of the first drawing that are on the page already: the skeleton stands for the rest.
+  const [barsDrawn, setBarsDrawn] = useState(0);
   const drawnOnce = useRef(false);
 
   useEffect(() => {
@@ -93,7 +96,7 @@ export function Score({
         let next = rows.next();
         while (!next.done && (!progressive || performance.now() < end)) next = rows.next();
         if (!next.done) {
-          setRowsDrawn(next.value);
+          setBarsDrawn(next.value);
           setTimeout(step);
           return;
         }
@@ -152,26 +155,21 @@ export function Score({
   return (
     <div ref={wrap} data-slot="score" className="relative">
       {tempo && (
-        <p data-slot="score-tempo" className="mb-1 ml-10 font-serif">
+        <p data-slot="score-tempo" className="ml-10">
           {/* U+FE0E asks for the text glyph, not a colour emoji. */}
           ♩︎ = {song.bpm}
           {song.style && <i className="ml-2">{song.style}</i>}
         </p>
       )}
-      <div
-        ref={head}
-        hidden
-        data-slot="playhead"
-        className="pointer-events-none absolute w-[22px] rounded-md bg-primary/15"
-      />
+      <div ref={head} hidden data-slot="playhead" className="pointer-events-none absolute w-[22px]" />
       {/* VexFlow owns these children; it hard-codes black stems, so recolour them for dark mode. */}
       <div
         ref={host}
         onClick={seek}
-        className="cursor-pointer [&_[data-row]+[data-row]]:mt-9 [&_svg]:overflow-visible [&_.vf-active_text]:fill-primary [&_[fill=black]]:fill-current [&_[stroke=black]]:stroke-current"
+        className="cursor-pointer [&_[data-row]+[data-row]]:mt-9 [&_svg]:overflow-visible [&_.vf-active_text]:fill-spot [&_[fill=black]]:fill-current [&_[stroke=black]]:stroke-current"
       />
       {!version && width > 0 && (
-        <ScoreSkeleton bars={bars} notation={notation} width={width} barMin={barMin} skip={rowsDrawn} />
+        <ScoreSkeleton bars={bars} notation={notation} width={width} barMin={barMin} skip={barsDrawn} />
       )}
     </div>
   );
@@ -195,14 +193,15 @@ function ScoreSkeleton({
   notation: boolean;
   width: number;
   barMin: number;
-  /** Rows drawn already, above the skeleton. */
+  /** Bars drawn already, above the skeleton. */
   skip: number;
 }) {
   const at = notation ? SKELETON.notation : SKELETON.tab;
   const { lead, perRow, evenW: barW } = rowLayout(width, notation, barMin, bars.length);
-  const rows = Array.from({ length: Math.ceil(bars.length / perRow) }, (_, r) =>
-    bars.slice(r * perRow, (r + 1) * perRow),
-  ).slice(skip);
+  const rest = bars.slice(skip);
+  const rows = Array.from({ length: Math.ceil(rest.length / perRow) }, (_, r) =>
+    rest.slice(r * perRow, (r + 1) * perRow),
+  );
   const lines = (top: number, count: number, gap: number) =>
     Array.from({ length: count }, (_, i) => (
       <line key={`${top}-${i}`} x1={BAR_NUMBER_ROOM} x2={width - 1} y1={top + i * gap} y2={top + i * gap} />
@@ -211,10 +210,7 @@ function ScoreSkeleton({
     <div
       data-slot="score-skeleton"
       aria-hidden
-      className={cn(
-        "animate-pulse text-muted-foreground/50 motion-reduce:animate-none [&>svg+svg]:mt-9",
-        skip > 0 && "mt-9",
-      )}
+      className={cn("animate-pulse text-ink-soft/50 motion-reduce:animate-none [&>svg+svg]:mt-9", skip > 0 && "mt-9")}
     >
       {rows.map((row, r) => (
         <svg key={r} width={width} height={at.height} className="block" stroke="currentColor" fill="currentColor">

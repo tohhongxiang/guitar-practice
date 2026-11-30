@@ -2,6 +2,7 @@
 @media (max-width: 47.99rem) {
   :root {
     --margin: var(--space-4);
+    --tool-gap: var(--space-1-5);
 
     [data-slot="nav"] > nav {
       gap: 0;
@@ -104,41 +105,21 @@
       > :not(:last-child) {
         margin-block-end: var(--space-2);
       }
-      /* "Any" and the twelve roots say what the grid is: no heading. */
-      [data-slot="label"] {
-        display: none;
-      }
-      [data-slot="label"] + * {
-        margin-top: var(--space-1-5);
-      }
-      /* The root: one row of seven boxes and one of six. "Any" takes two. */
-      [data-slot="segmented"] {
-        grid-template-columns: repeat(7, minmax(0, 1fr));
-      }
-      [data-slot="segment"] {
-        padding-inline: 0;
-        font-size: var(--type-phone);
-        &[data-wide] {
-          grid-column: span 2;
-        }
-      }
-      /* Quality and Extension: the label at the left of its field. */
+      /* A label stands close over its field, and clear of the field over it. */
       [data-slot="field"] {
-        flex-direction: row;
-        align-items: center;
-        gap: var(--space-2);
-
-        [data-slot="select-trigger"] {
-          flex: 1;
-          min-width: 0;
-        }
+        gap: var(--space-1);
       }
       /* The legend of the fingers: one small line, without its heading or rule. */
       > :has(> [data-slot="finger-legend"]) {
         padding-top: 0;
         border-top: 0;
+
+        [data-slot="label"] {
+          display: none;
+        }
       }
       [data-slot="finger-legend"] {
+        margin-top: var(--space-1-5);
         font-size: var(--type-xs);
         column-gap: var(--space-3);
       }
@@ -197,9 +178,6 @@
       > div {
         row-gap: var(--space-2);
       }
-    }
-    [data-slot="scroller"] > [data-slot="score-gap"] {
-      height: 0;
     }
     /* The title of a scale (two lines in its box, score.css) is in a smaller hand on a phone: the longest scale,
        "Natural minor (Aeolian)", fits a 360px phone. */
@@ -299,21 +277,6 @@
     [data-slot="transport"] {
       padding-top: var(--space-3);
     }
-    /* Only a phone folds the playbar. Folded, the chevron stands alone: the seek bar takes the room of the word, to be
-       long enough to scrub. The button keeps its name, and a tap opens the tools with their words. The row has the same
-       space under the double rule as under the row, and more under it where the home bar of a phone needs it. The heavy
-       rule lies in the top padding, one rule's width under the thin rule. */
-    [data-slot="transport"][data-folded] {
-      padding-block: calc(var(--space-5) + 2 * var(--rule-thick))
-        max(var(--space-5), calc(env(safe-area-inset-bottom) + var(--space-2)));
-
-      [data-slot="fold-button"][aria-expanded] {
-        min-width: var(--target);
-        &::after {
-          content: none;
-        }
-      }
-    }
     /* Seven tools share the width of the sheet. Each is a 44px target. A word is wider than its button: the words are set
        closer, and the row is inset a little, so "Restart" and "Notes" stay inside the margins and two words keep a clear gap. */
     [data-slot="transport"] .icon-button:not([data-slot="play-button"], [data-slot="fold-button"]) {
@@ -327,39 +290,9 @@
     [data-slot="transport-tools"] {
       padding-inline: var(--space-1);
     }
-    [data-slot="transport"]
-      div:not([data-slot="volume"]):has(
-        > .icon-button[data-caption],
-        > [data-slot="volume"],
-        > div > [data-caption="Restart"]
-      ) {
-      column-gap: var(--space-1-5);
-    }
     /* A scale has no chord names: the next system moves up into their space. */
     [data-slot="scroller"] [data-slot="score"] [data-row] + [data-row] {
       margin-top: calc(-1 * var(--space-6));
-    }
-    /* The fold button is a quiet typed toggle at the end of the seek row: its word, then its chevron, on one line. */
-    [data-slot="fold-button"][aria-expanded] {
-      flex-direction: row-reverse;
-      gap: var(--space-1);
-      width: auto;
-      min-width: 0;
-      padding-inline: var(--space-2);
-      border-radius: var(--radius);
-      box-shadow: none;
-      color: var(--ink);
-
-      svg {
-        width: var(--space-4);
-        height: var(--space-4);
-      }
-      &::after {
-        position: static;
-        color: var(--ink);
-        font-size: var(--type-xs);
-        translate: none;
-      }
     }
 
     main[data-slot="page"]:has(> [data-slot="song-bar"]) > [data-slot="score-gap"] {
@@ -368,19 +301,10 @@
   }
 }
 
-/* A narrow phone: the four links of the running head stay on one line, and the transport buttons close up. */
+/* A narrow phone: the links of the running head and the transport buttons close up. */
 @media (max-width: 23.99rem) {
-  :root [data-slot="nav-links"] {
-    gap: 0;
-  }
-  :root
-    [data-slot="transport"]
-    div:not([data-slot="volume"]):has(
-      > .icon-button[data-caption],
-      > [data-slot="volume"],
-      > div > [data-caption="Restart"]
-    ) {
-    column-gap: var(--space-2);
+  :root {
+    --tool-gap: var(--space-2);
   }
   /* No room for seven 44px tools: they keep the 40px of the component. */
   :root [data-slot="transport"] .icon-button:not([data-slot="play-button"], [data-slot="fold-button"]) {
@@ -390,5 +314,25 @@
   :root [data-slot="nav-link"] {
     padding-inline: var(--space-1);
     font-size: var(--type-xs);
+  }
+}
+
+/* A very small phone (320px). The four links of the running head stand edge to edge, to stay on one line. The tempo
+   slider of a scale has a line of its own. The playbar of this width is in transport.css. */
+@media (max-width: 22.49rem) {
+  :root [data-slot="nav-links"] {
+    gap: 0;
+  }
+  :root [data-slot="tempo"] {
+    flex-wrap: wrap;
+    row-gap: 0;
+
+    p {
+      margin-right: auto;
+    }
+    [data-slot="slider"] {
+      order: 1;
+      flex-basis: 100%;
+    }
   }
 }

@@ -1,14 +1,23 @@
 "use client";
 
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
-import { HEIGHT, LABEL, width, y } from "@/components/fretboard";
+import { HEIGHT, LABEL, PHONE_NAMES, width, y } from "@/components/fretboard";
 import { STRING_NAMES } from "@/lib/music";
 
 const WIDTH = width();
 
 /** The fretboard of the chord finder: the string names, then the neck in a frame. The notes are the children. `focus` is
- * the x of the drawing that a board too wide for its frame keeps in the middle of the view. */
-export function Fretboard({ label, focus, children }: { label: string; focus?: number; children: ReactNode }) {
+ * the x-range of the drawing that a board too wide for its frame keeps in view: in the middle, or from its left edge
+ * when the view is narrower than the range. */
+export function Fretboard({
+  label,
+  focus,
+  children,
+}: {
+  label: string;
+  focus?: [number, number];
+  children: ReactNode;
+}) {
   // On a narrow screen the board scrolls sideways. The design marks when more frets are out of view.
   const scroller = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
@@ -24,25 +33,28 @@ export function Fretboard({ label, focus, children }: { label: string; focus?: n
   // Only the board scrolls, sideways: the page around it keeps its own scroll. It is in place at once when it shows, and
   // glides to a new focus after that.
   const placed = useRef(false);
+  const [from, to] = focus ?? [];
   useEffect(() => {
     const el = scroller.current;
     const svg = el?.firstElementChild;
-    if (focus === undefined || !el || !svg) return;
+    if (from === undefined || to === undefined || !el || !svg) return;
     // The drawing can be drawn larger than its size: from a tablet up it grows to fill the frame.
     const scale = svg.getBoundingClientRect().width / (WIDTH - LABEL);
+    const [left, right] = [from, to].map((x) => (x - LABEL) * scale);
     el.scrollTo({
-      left: (focus - LABEL) * scale - el.clientWidth / 2,
+      // The string names of a phone lie over the left edge of the view: a range that starts there starts clear of them.
+      left: right - left > el.clientWidth ? left - PHONE_NAMES : (left + right - el.clientWidth) / 2,
       behavior: !placed.current || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
     });
     placed.current = true;
-  }, [focus]);
+  }, [from, to]);
 
   return (
     <div
       data-slot="fretboard"
-      // The size of the drawings, for a design that scales them to fill the frame.
+      // The size of the drawings: the design scales them to fill the frame (finder.css).
       style={{ "--board-height": `${HEIGHT}px`, "--board-ratio": HEIGHT / WIDTH } as CSSProperties}
-      className="mx-auto mt-8 flex w-fit max-w-full rounded-xl border bg-card p-4"
+      className="flex max-w-full border p-4"
     >
       {/* The string names stay in view while the board scrolls. */}
       <svg
@@ -54,16 +66,7 @@ export function Fretboard({ label, focus, children }: { label: string; focus?: n
         aria-hidden
       >
         {STRING_NAMES.map((name, s) => (
-          <text
-            key={s}
-            data-slot="string-label"
-            x={LABEL - 6}
-            y={y(s) + 6}
-            fontSize="17"
-            fontWeight="700"
-            textAnchor="end"
-            className="fill-foreground"
-          >
+          <text key={s} data-slot="string-label" x={LABEL - 6} y={y(s) + 6} fontSize="17" textAnchor="end">
             {name}
           </text>
         ))}
@@ -79,7 +82,7 @@ export function Fretboard({ label, focus, children }: { label: string; focus?: n
           viewBox={`${LABEL} 0 ${WIDTH - LABEL} ${HEIGHT}`}
           width={WIDTH - LABEL}
           height={HEIGHT}
-          className="block max-w-none select-none"
+          className="select-none"
           aria-label={label}
         >
           {children}

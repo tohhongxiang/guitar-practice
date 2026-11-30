@@ -24,6 +24,11 @@
   --rule-strong: color-mix(in srgb, var(--ink) 62%, transparent); /* box outlines */
   --tex-crease: url("./tex/crease-light.avif"); /* shade and light of the creases: a 1200px tile that repeats with no seam */
   --tex-mark: url("./tex/mark-light.svg");
+  /* A stroke of the marker: inside a ruled box, over a line of words, over the whole of a part, or short, under an icon. */
+  --mark-box: var(--tex-mark) center / calc(100% - var(--mark-x)) calc(100% - var(--mark-y)) no-repeat;
+  --mark-words: var(--tex-mark) center 60% / 100% 80% no-repeat;
+  --mark-fill: var(--tex-mark) center / 100% 100% no-repeat;
+  --mark-under: var(--tex-mark) center bottom var(--rule-thick) / 70% var(--mark-y) no-repeat;
   /* The torn edge of a slip: one side of a sheet torn from a pad, 5px deep, fine jags on a slow wave. The other sides
      are cut straight. A mask, so the same in both modes. */
   --tear-strip-bottom: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 5' preserveAspectRatio='none'%3E%3Cpath d='M0 0 L0 1.4 L1.24 2.08 L3.2 1.99 L4.45 1.79 L6.51 2.77 L8.41 3.18 L10.94 2.17 L13.25 2.45 L14.71 2.84 L16.15 3.49 L18.11 3.2 L20.42 3.15 L22.18 3.03 L23.55 2.48 L24.8 3.21 L26.18 3.79 L28.12 2.33 L29.45 3.73 L31.42 3.08 L33.18 3.41 L34.94 3.17 L36.98 2.99 L38.64 3.49 L40.78 2.65 L42.47 2.15 L43.72 2.66 L46.3 2.25 L47.95 1.82 L50.32 1.57 L52.42 2.6 L54.17 2.34 L56.22 2.34 L57.89 1.97 L59.59 0.97 L60.92 2 L63.09 1.47 L65.46 1.18 L66.69 0.85 L68.84 1.55 L70.25 1.33 L72.45 0.56 L74.89 1.1 L77.26 2.1 L79.13 2.09 L81.29 2.24 L83.1 1.31 L84.36 0.9 L86.69 1.84 L88.53 1.74 L90.23 1.38 L92.2 1.75 L94.47 2.28 L96 1.4 L96 0Z'/%3E%3C/svg%3E");
@@ -91,7 +96,6 @@
   --control-xs: 1.75rem; /* the heights of buttons and fields */
   --control-sm: 2rem;
   --control: 2.25rem;
-  --control-lg: 2.5rem;
   --head: 3.75rem; /* the running head */
   --icon: 1.25rem;
   --sidebar: 17.5rem;
@@ -99,6 +103,7 @@
   --plate: 40rem; /* the width of the neck on the title page */
   --diagram: 13rem; /* the largest chord diagram */
   --diagram-min: 10.5rem;
+  --chord-name: 11.5rem; /* the widest chord name beside its diagrams: "B♭mmaj7♭5" is 177px */
   --notehead-w: 0.875rem; /* the thumb of a slider */
   --notehead-h: 0.6875rem;
   --sup-shift: -0.65em; /* the raised part of a chord name */
@@ -120,23 +125,7 @@
   --fast: 120ms;
   --slow: 220ms;
 
-  /* The tokens of the components */
-  --background: var(--paper);
-  --foreground: var(--ink);
-  --card: var(--paper);
-  --popover: var(--paper-slip);
-  --popover-foreground: var(--ink);
-  --primary: var(--spot);
-  --primary-foreground: var(--paper);
-  --secondary: var(--paper-tint);
-  --secondary-foreground: var(--ink);
-  --muted: var(--paper-tint);
-  --muted-foreground: var(--ink-soft);
-  --accent: var(--paper-tint);
-  --accent-foreground: var(--ink);
-  --border: var(--rule);
-  --input: var(--rule-strong);
-  --ring: var(--spot);
+  --ring: var(--spot); /* the focus ring */
   --string: color-mix(in srgb, var(--ink) 58%, transparent);
   --inlay: color-mix(in srgb, var(--ink) 30%, transparent); /* the dots on a fretboard */
   /* Four printing inks. Each has 4.5:1 or more against the white finger number. The index finger is plum (8.2:1), not
@@ -145,7 +134,6 @@
   --finger-2: #9a5a0a;
   --finger-3: #a4281d;
   --finger-4: #2c6e4f;
-  --font-sans: var(--font-type);
 }
 
 /* Dark mode: navy stock, ivory ink, an opaque gold paint marker with navy ink on it. */

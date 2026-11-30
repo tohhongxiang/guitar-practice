@@ -1,9 +1,6 @@
 /* 10. Songs: an index */
 :root {
   /* In place, the bar is clear and shows the sheet under it. Stuck over the list, it is a strip of the same paper. */
-  [data-slot="toolbar"] {
-    background: transparent;
-  }
   [data-slot="toolbar"][data-stuck] {
     background:
       var(--tex-crease) 0 0 / 1200px,
@@ -20,10 +17,8 @@
 
   /* The wash of a row stays inside the rules, with room around the words. */
   [data-slot="song-row"] {
-    margin-inline: 0;
     padding: var(--space-3);
     border-radius: var(--space-2);
-    background: transparent;
     transition: background-color var(--fast) var(--ease);
 
     /* Under the pointer the row darkens a little and the marker goes over its title. */
@@ -32,7 +27,7 @@
         background: var(--wash);
       }
       &:hover [data-slot="song-title"] {
-        background: var(--tex-mark) center 60% / 100% 80% no-repeat;
+        background: var(--mark-words);
         color: var(--on-mark);
       }
     }
@@ -42,7 +37,7 @@
       transition-duration: 0s;
     }
     &:active [data-slot="song-title"] {
-      background: var(--tex-mark) center 60% / 100% 80% no-repeat;
+      background: var(--mark-words);
       color: var(--on-mark);
     }
   }

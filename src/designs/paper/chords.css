@@ -8,12 +8,10 @@
     font-family: var(--font-hand);
     font-size: var(--text-3xl);
     font-weight: 400;
-    letter-spacing: 0;
 
     > span {
       top: var(--sup-shift);
       font-size: var(--text-xl);
-      font-weight: 400;
     }
   }
 
@@ -49,7 +47,6 @@
     transition: color var(--fast) var(--ease);
     @media (hover: hover) {
       &:hover {
-        background: none;
         color: var(--spot);
         --string: var(--spot);
       }
@@ -76,11 +73,22 @@
   }
 }
 
-/* A wide sheet: four columns of voicings, one for each voicing of most chords. */
-@media (min-width: 64rem) {
+/* A wide sheet: the name of a chord stands beside its voicings, in a column as wide as the widest name. So the
+   diagrams of every row start at one line. Under this width the name stands over its voicings: beside the filters
+   there is no room for the name and for diagrams as large as on a phone. */
+@media (min-width: 80rem) {
   :root [data-slot="chord-row"] {
-    grid-template-columns: minmax(5rem, max-content) minmax(0, 1fr);
+    container-type: inline-size;
+    grid-template-columns: var(--chord-name) minmax(0, 1fr);
     column-gap: var(--space-2);
+    /* The width of one of the four columns of diagrams (the rule under this one). */
+    --diagram-w: min(var(--diagram), (100cqw - var(--chord-name) - var(--space-2) - 2 * var(--space-6)) / 4);
+  }
+  /* The top of the chord letter stands on the top line of its diagrams: the nut, or the first fret line. A diagram
+     keeps a band over that line for its open and muted strings: a fifth of its width (Y0 of 150 in chord-diagram.tsx),
+     under the padding of its card. The letter starts about 2px under the top of its own line. */
+  :root [data-slot="chord-row"] > div:first-child {
+    padding-top: calc(var(--space-2) + 0.2 * (var(--diagram-w) - 2 * var(--space-2)) - 2px);
   }
   /* Four columns at the size of a diagram, spread over the row: the first starts next to the chord name, the last ends
      at the margin. The columns are the same on every row, so the diagrams stand in line down the page. */

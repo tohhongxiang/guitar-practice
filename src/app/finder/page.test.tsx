@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from "bun:test";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { type AudioStub, stubAudio } from "../../../test/audio";
 import FinderPage from "./page";
 
@@ -69,4 +69,24 @@ test("notes that make no chord say so", () => {
   fireEvent.click(fret("E", 0));
   fireEvent.click(fret("A", 1));
   expect(screen.getByText("These notes don't make a named chord.")).toBeTruthy();
+});
+
+test("the board is one stop of the Tab key, and the arrow keys move from cell to cell", () => {
+  render(<FinderPage />);
+  // The cells of the board that the Tab key reaches, by name.
+  const stops = () =>
+    [...document.querySelectorAll('rect[tabindex="0"]')].map((cell) => cell.getAttribute("aria-label"));
+  expect(stops()).toEqual(["E string, open"]);
+  expect(fret("E", 0).getAttribute("aria-describedby")).toBe(screen.getByText(/^The arrow keys move/).id);
+
+  act(() => fret("E", 0).focus());
+  fireEvent.keyDown(fret("E", 0), { key: "ArrowRight" });
+  expect(document.activeElement).toBe(fret("E", 1));
+  fireEvent.keyDown(fret("E", 1), { key: "ArrowUp" });
+  expect(document.activeElement).toBe(fret("A", 1));
+  expect(stops()).toEqual(["A string, fret 1"]);
+  // At an edge of the board the focus stays.
+  fireEvent.keyDown(fret("A", 1), { key: "ArrowLeft" });
+  fireEvent.keyDown(fret("A", 0), { key: "ArrowLeft" });
+  expect(document.activeElement).toBe(fret("A", 0));
 });

@@ -11,14 +11,14 @@ export function SearchInput({
 }) {
   return (
     <div data-slot="search" className="relative">
-      <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+      <SearchIcon className="pointer-events-none absolute top-1/2 size-4 -translate-y-1/2" />
       <input
         type="search"
         aria-label={label}
         placeholder={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 w-full rounded-md border bg-transparent pr-8 pl-8 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-search-cancel-button]:appearance-none"
+        className="w-full border pr-8 text-sm [&::-webkit-search-cancel-button]:appearance-none"
       />
       {value && (
         <button
@@ -26,7 +26,7 @@ export function SearchInput({
           data-slot="search-clear"
           aria-label="Clear search"
           onClick={() => onChange("")}
-          className="absolute top-1/2 right-1 flex size-7 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          className="absolute top-1/2 right-1 flex size-7 -translate-y-1/2 items-center justify-center transition-colors"
         >
           <XIcon className="size-4" />
         </button>

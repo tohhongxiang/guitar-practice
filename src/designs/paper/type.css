@@ -7,7 +7,6 @@
     font-size: var(--text-2xl);
     font-weight: 600;
     line-height: 1.1;
-    letter-spacing: 0;
   }
 
   [data-slot="page-lede"] {
@@ -42,7 +41,6 @@
   [data-slot="field"] {
     color: var(--ink-soft);
     font-size: var(--type-sm);
-    font-weight: 400;
   }
 
   /* Pencil: what a player writes on the sheet. Counts, tempo marks and empty states. */
@@ -79,7 +77,6 @@
 
   [data-slot="highlight"] {
     padding-inline: var(--hairline);
-    border-radius: 0;
     background: var(--mark);
     color: var(--on-mark);
   }

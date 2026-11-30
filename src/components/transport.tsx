@@ -5,13 +5,10 @@ import {
   ChevronUpIcon,
   GaugeIcon,
   ListMusicIcon,
-  LoaderIcon,
   type LucideIcon,
   MetronomeIcon,
   MinusIcon,
   MusicIcon,
-  PauseIcon,
-  PlayIcon,
   PlusIcon,
   RepeatIcon,
   RotateCcwIcon,
@@ -21,16 +18,12 @@ import {
 } from "lucide-react";
 import { Drawer } from "@base-ui/react/drawer";
 import { useRef, useState, useSyncExternalStore } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton, PlayButton } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import type { TransportControls } from "./use-transport";
-
-// "icon-button" is a hook for the design (transport.css), which shows its data-caption as a label under it.
-export const ICON_BUTTON =
-  "icon-button size-10 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground aria-pressed:text-primary aria-pressed:hover:text-primary aria-pressed:[&_svg]:stroke-[2.75] [&_svg:not([class*='size-'])]:size-5";
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2];
 const SPEED_MIN = SPEEDS[0];
@@ -41,52 +34,26 @@ const SPEED_STEP = 0.05;
 const times = (s: number) => `${Number(s.toFixed(2))}×`;
 const clampSpeed = (s: number) => Math.round(Math.min(SPEED_MAX, Math.max(SPEED_MIN, s)) * 100) / 100;
 
-/** A tooltip over a control. With no label, the control alone: its caption already says what the tooltip would. */
-function Tip({ label, children }: { label?: string; children: React.ReactElement }) {
-  if (!label) return children;
-  return (
-    <Tooltip>
-      <TooltipTrigger render={children} />
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
-  );
-}
-
 /** Seconds as m:ss. */
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 /** The position slider, with the time played on its left and the time left on its right. */
 function SeekBar({
-  pos,
-  total,
+  transport: { pos, total, elapsed, remaining, playing, pause, setPos, start },
   label,
   valueText,
-  elapsed,
-  remaining,
-  playing,
-  pause,
-  setPos,
-  resume,
 }: {
-  pos: number;
-  total: number;
+  transport: TransportControls;
   label: string;
   valueText: (pos: number) => string;
-  /** Seconds played, and seconds left. */
-  elapsed: number;
-  remaining: number;
-  playing: boolean;
-  pause: () => void;
-  setPos: (pos: number) => void;
-  /** Starts again from where a drag ended, when the drag began during playback. */
-  resume: (pos: number) => void;
 }) {
+  // A drag that began during playback starts again from where it ended.
   const wasPlaying = useRef(false);
   return (
-    <div data-slot="seek" className="flex items-center gap-3 text-xs text-muted-foreground tabular-nums">
-      <span className="w-9 text-right">{clock(elapsed)}</span>
+    <div data-slot="seek" className="flex items-center gap-3 text-xs">
+      <span className="text-right">{clock(elapsed)}</span>
       <Slider
-        className="flex-1 text-foreground"
+        className="flex-1"
         min={0}
         max={total}
         step={1}
@@ -101,58 +68,17 @@ function SeekBar({
           setPos(v);
         }}
         onValueCommitted={(v) => {
-          if (wasPlaying.current) resume(v);
+          if (wasPlaying.current) start(v);
           wasPlaying.current = false;
         }}
       />
-      <span className="w-9">−{clock(remaining)}</span>
+      <span>−{clock(remaining)}</span>
     </div>
   );
 }
 
-/** The round play and pause button. It shows the count-in number or a spinner in place of the icon. */
-export function PlayButton({
-  playing,
-  loading = false,
-  count = null,
-  tip,
-  disabled = false,
-  onClick,
-}: {
-  playing: boolean;
-  loading?: boolean;
-  count?: number | null;
-  /** The tooltip while it is stopped. None where the word under the button says "Play". */
-  tip?: string;
-  disabled?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <Tip label={playing ? "Pause" : tip}>
-      <Button
-        aria-label={playing ? "Pause" : "Play"}
-        onClick={onClick}
-        disabled={disabled}
-        data-slot="play-button"
-        className="size-12 rounded-full bg-primary text-primary-foreground hover:scale-105 hover:bg-primary active:scale-95 [&_svg:not([class*='size-'])]:size-5"
-      >
-        {count ? (
-          <span className="text-lg font-bold tabular-nums">{count}</span>
-        ) : loading ? (
-          <LoaderIcon className="animate-spin" />
-        ) : playing ? (
-          <PauseIcon className="fill-current" />
-        ) : (
-          <PlayIcon className="translate-x-px fill-current" />
-        )}
-      </Button>
-    </Tip>
-  );
-}
-
 // A touch screen has no hover, and a phone has no room beside a button: there a volume or the speed opens a sheet.
-const PHONE = "(max-width: 47.99rem)";
-const sheetQuery = `(hover: none), ${PHONE}`;
+const sheetQuery = "(hover: none), (max-width: 47.99rem)";
 const subscribeSheet = (onChange: () => void) => {
   const mq = window.matchMedia(sheetQuery);
   mq.addEventListener("change", onChange);
@@ -183,17 +109,11 @@ function Sheet({
         <Drawer.Viewport className="fixed inset-0 z-50 flex items-end">
           <Drawer.Popup
             data-slot="sheet"
-            className="w-full border-t bg-background px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-foreground shadow-xl outline-none [transform:translateY(var(--drawer-swipe-movement-y))] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:[transform:translateY(100%)] data-starting-style:[transform:translateY(100%)] data-swiping:select-none"
+            className="w-full border-t px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] [transform:translateY(var(--drawer-swipe-movement-y))] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:[transform:translateY(100%)] data-starting-style:[transform:translateY(100%)] data-swiping:select-none"
           >
             <Drawer.Content className="mx-auto flex w-full max-w-md flex-col gap-4">
-              <div
-                data-slot="sheet-handle"
-                aria-hidden
-                className="mx-auto h-1 w-10 rounded-full bg-muted-foreground/30"
-              />
-              <Drawer.Title data-slot="sheet-title" className="text-base font-semibold">
-                {title}
-              </Drawer.Title>
+              <div data-slot="sheet-handle" aria-hidden className="mx-auto h-1 w-10 rounded-full" />
+              <Drawer.Title data-slot="sheet-title">{title}</Drawer.Title>
               {children}
             </Drawer.Content>
           </Drawer.Popup>
@@ -249,24 +169,20 @@ export function VolumeControl({
   const channel = caption && (caption.toLowerCase() === label.toLowerCase() ? caption : `${caption}: ${label}`);
   // In a sheet the button has no word under it: the title of the sheet names it.
   const muteButton = (captioned: boolean) => (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label={(captioned && channel) || muteLabel}
+    <IconButton
+      label={(captioned && channel) || muteLabel}
+      caption={captioned ? caption : undefined}
       aria-pressed={captioned && caption ? value > 0 : undefined}
-      data-caption={captioned ? caption : undefined}
-      className={ICON_BUTTON}
       onClick={() => {
         if (value > 0) unmuted.current = value;
         onChange(value > 0 ? 0 : unmuted.current);
       }}
     >
       <Icon />
-    </Button>
+    </IconButton>
   );
   const slider = (
     <Slider
-      className="text-foreground"
       min={0}
       max={1}
       step={0.01}
@@ -282,25 +198,22 @@ export function VolumeControl({
       <Sheet
         title={`${caption ?? label} volume`}
         trigger={
-          <Button
-            variant="ghost"
-            size="icon"
+          <IconButton
             // It opens a sheet, so it is not a toggle: the mute button in the sheet is. The name starts with the word
             // under the button, so a speech command can say what the eye reads (WCAG 2.5.3).
-            aria-label={`${channel || label} volume`}
+            label={`${channel || label} volume`}
+            caption={caption}
             data-audible={caption ? value > 0 : undefined}
             data-slot="volume"
-            data-caption={caption}
-            className={ICON_BUTTON}
           >
             <Icon />
-          </Button>
+          </IconButton>
         }
       >
         <div className="flex items-center gap-3">
           {muteButton(false)}
           <div className="flex-1">{slider}</div>
-          <span data-slot="volume-value" className="w-10 text-right text-sm text-muted-foreground tabular-nums">
+          <span data-slot="volume-value" className="w-10 text-right text-sm tabular-nums">
             {Math.round(value * 100)}%
           </span>
         </div>
@@ -310,10 +223,10 @@ export function VolumeControl({
   return (
     <div
       data-slot="volume"
-      // Only a slider opened by the pointer or the keys gets the wash: an always-open one, as in the parts menu, has none.
+      // The design washes a slider that the pointer or the keys opened (transport.css).
       data-open={active || undefined}
       onPointerEnter={(e) => e.pointerType === "mouse" && onActivate?.()}
-      className="group/volume flex items-center rounded-full transition-colors data-open:bg-muted has-focus-visible:bg-muted"
+      className="group/volume flex items-center rounded-full transition-colors"
     >
       <Tip label={muteLabel}>{muteButton(true)}</Tip>
       <div
@@ -325,23 +238,6 @@ export function VolumeControl({
         <div className="w-24 pr-4 pl-1">{slider}</div>
       </div>
     </div>
-  );
-}
-
-/** The button that folds the transport to its seek bar and Play button. It shows on a phone only. */
-function FoldButton({ folded, onClick }: { folded: boolean; onClick: () => void }) {
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label="All player controls"
-      aria-expanded={!folded}
-      data-slot="fold-button"
-      className={cn(ICON_BUTTON, "aria-expanded:bg-transparent md:hidden")}
-      onClick={onClick}
-    >
-      {folded ? <ChevronUpIcon /> : <ChevronDownIcon />}
-    </Button>
   );
 }
 
@@ -364,11 +260,11 @@ function PartsMenu({
           <Button
             variant="ghost"
             data-slot="parts-button"
-            // A folded transport on a phone hides it with the other tools.
-            className="h-10 max-w-full justify-self-start rounded-full px-4 text-muted-foreground hover:text-foreground max-md:in-data-folded:hidden @5xl:col-start-1 @5xl:row-start-1 @5xl:mb-1"
+            // A folded transport hides it with the other tools.
+            className="h-10 max-w-full justify-self-start px-4 folds:in-data-folded:hidden @5xl:mb-1"
           >
             <ListMusicIcon />
-            <span className="truncate text-foreground">{parts[part].name}</span>
+            <span className="truncate text-ink">{parts[part].name}</span>
             <ChevronUpIcon />
           </Button>
         }
@@ -376,15 +272,11 @@ function PartsMenu({
       <PopoverContent side="top" align="start" className="w-80 p-2">
         <ul aria-label="Parts" className="max-h-72 overflow-y-auto">
           {parts.map((p, i) => (
-            <li
-              key={i}
-              data-slot="part"
-              className="flex items-center gap-1 rounded-md transition-colors hover:bg-muted"
-            >
+            <li key={i} data-slot="part" className="flex items-center gap-1 transition-colors">
               <button
                 onClick={() => onPart(i)}
                 aria-pressed={i === part}
-                className="flex min-w-0 flex-1 items-center rounded-md px-3 py-2 text-left text-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-pressed:font-semibold"
+                className="flex min-w-0 flex-1 items-center rounded-md px-3 py-2 text-left text-sm"
               >
                 <span data-slot="part-name" className="truncate">
                   {p.name}
@@ -403,30 +295,17 @@ function SpeedMenu({ transport: { speed, setSpeed, changeSpeed } }: { transport:
   const change = (s: number) => changeSpeed(clampSpeed(s));
   const sheet = useSheet();
   const trigger = (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label="Playback speed"
-      aria-pressed={speed !== 1}
-      data-caption={times(speed)}
-      className={ICON_BUTTON}
-    >
+    <IconButton label="Playback speed" caption={times(speed)} aria-pressed={speed !== 1}>
       <GaugeIcon />
-    </Button>
+    </IconButton>
   );
   const panel = (
     <>
-      <p data-slot="speed-value" className="text-center text-2xl font-semibold tabular-nums">
+      <p data-slot="speed-value" className="text-center tabular-nums">
         {times(speed)}
       </p>
       <div className="flex items-center gap-3">
-        <Button
-          variant="secondary"
-          size="icon"
-          className="rounded-full"
-          aria-label="Slower"
-          onClick={() => change(speed - SPEED_STEP)}
-        >
+        <Button variant="secondary" size="icon" aria-label="Slower" onClick={() => change(speed - SPEED_STEP)}>
           <MinusIcon />
         </Button>
         <Slider
@@ -439,23 +318,17 @@ function SpeedMenu({ transport: { speed, setSpeed, changeSpeed } }: { transport:
           onValueChange={setSpeed}
           onValueCommitted={change}
         />
-        <Button
-          variant="secondary"
-          size="icon"
-          className="rounded-full"
-          aria-label="Faster"
-          onClick={() => change(speed + SPEED_STEP)}
-        >
+        <Button variant="secondary" size="icon" aria-label="Faster" onClick={() => change(speed + SPEED_STEP)}>
           <PlusIcon />
         </Button>
       </div>
-      <div data-slot="speed-presets" className="grid grid-cols-6 gap-1.5">
+      <div data-slot="speed-presets" className="grid grid-cols-6">
         {SPEEDS.map((s) => (
           <button
             key={s}
             onClick={() => change(s)}
             aria-pressed={speed === s}
-            className="flex flex-col items-center rounded-full bg-muted py-1.5 text-xs font-medium transition-colors hover:bg-foreground/15 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-pressed:bg-foreground aria-pressed:text-background"
+            className="flex flex-col items-center py-1.5 text-xs transition-colors"
           >
             {times(s)}
           </button>
@@ -474,10 +347,8 @@ function SpeedMenu({ transport: { speed, setSpeed, changeSpeed } }: { transport:
       <Tip label={`Playback speed (${times(speed)})`}>
         <PopoverTrigger render={trigger} />
       </Tip>
-      <PopoverContent side="top" align="end" className="w-80 gap-4 p-4">
-        <p data-slot="speed-title" className="text-sm font-medium">
-          Playback speed
-        </p>
+      <PopoverContent side="top" align="end" className="gap-4 p-4">
+        <p className="text-sm">Playback speed</p>
         {panel}
       </PopoverContent>
     </Popover>
@@ -486,7 +357,7 @@ function SpeedMenu({ transport: { speed, setSpeed, changeSpeed } }: { transport:
 
 /**
  * The playbar at the foot of a page: the seek bar, then Restart, the guitar and click volumes, Play, Loop and Notes.
- * On a phone it folds to its seek bar and Play.
+ * On a narrow or a short screen it folds to its seek bar and Play.
  */
 export function Transport({
   transport,
@@ -515,65 +386,60 @@ export function Transport({
   speedMenu?: boolean;
 }) {
   const { pos, total, count, state, playing, loop, setLoop, start, pause, setPos, volumes, metronome } = transport;
+  // A folded transport shows as folded only where it can fold: on a narrow or a short screen (transport.css).
   const [folded, setFolded] = useState(false);
   const controls = useOpenControl();
 
-  const play = playing
-    ? pause
-    : () => {
-        start(pos >= total ? 0 : pos);
-        // On a phone the music needs the room: the transport folds. Its chevron opens it again.
-        if (matchMedia(PHONE).matches) setFolded(true);
-      };
-  const playButton = (
-    <PlayButton
-      playing={playing}
-      loading={state === "loading"}
-      count={count}
-      tip="Play (after a four-beat count-in)"
-      onClick={play}
-    />
-  );
-
   return (
-    <footer
-      data-slot="transport"
-      data-folded={folded || undefined}
-      className="@container shrink-0 border-t px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] max-md:data-folded:pt-3 max-md:data-folded:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-    >
-      <div className="grid gap-3 @5xl:grid-cols-[1fr_minmax(0,40rem)_1fr] @5xl:items-end">
+    <footer data-slot="transport" data-folded={folded || undefined} className="@container shrink-0 pt-4">
+      {/* On a wide playbar the design puts the parts menu and the tools in one cell (transport.css). */}
+      <div className="grid gap-3 @5xl:items-end">
         {onPart && <PartsMenu transport={transport} part={part} onPart={onPart} />}
-        <div className="flex w-full flex-col gap-3 @5xl:col-start-2">
-          <div className="flex items-center gap-2">
-            {folded && <div className="md:hidden">{playButton}</div>}
+        {/* One grid: the seek row, the tools under it, and Play in the middle of the tools. Folded, or on a very small
+            phone, the design puts Play beside the seek row (transport.css). Play is one element, so it keeps the focus
+            when the transport folds. */}
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-3">
+          <PlayButton
+            playing={playing}
+            loading={state === "loading"}
+            count={count}
+            tip="Play (after a four-beat count-in)"
+            className="z-1 col-span-full row-start-2 justify-self-center"
+            onClick={
+              playing
+                ? pause
+                : () => {
+                    start(pos >= total ? 0 : pos);
+                    // The music needs the room: the transport folds. Its chevron opens it again.
+                    setFolded(true);
+                  }
+            }
+          />
+          <div data-slot="seek-row" className="col-span-full row-start-1 flex items-center gap-2">
             <div className="min-w-0 flex-1">
-              <SeekBar
-                pos={pos}
-                total={total}
-                label={label}
-                valueText={valueText}
-                elapsed={transport.elapsed}
-                remaining={transport.remaining}
-                playing={playing}
-                pause={pause}
-                setPos={setPos}
-                resume={start}
-              />
+              <SeekBar transport={transport} label={label} valueText={valueText} />
             </div>
-            <FoldButton folded={folded} onClick={() => setFolded(!folded)} />
+            {/* Folds the transport to its seek bar and Play. It shows only where the transport can fold. Its name is
+                the word that the design shows beside the chevron. */}
+            <IconButton
+              label={folded ? "Show tools" : "Hide tools"}
+              aria-expanded={!folded}
+              data-slot="fold-button"
+              className="hidden folds:inline-flex"
+              onClick={() => setFolded(!folded)}
+            >
+              {folded ? <ChevronUpIcon /> : <ChevronDownIcon />}
+            </IconButton>
           </div>
 
           <div
             data-slot="transport-tools"
-            className={cn("grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center", folded && "max-md:hidden")}
+            className="col-span-full row-start-2 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center"
           >
-            <div {...controls.row} className="flex items-center gap-3">
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Restart"
-                data-caption="Restart"
-                className={ICON_BUTTON}
+            <div {...controls.row} className="flex items-center">
+              <IconButton
+                label="Restart"
+                caption="Restart"
                 {...controls.plain}
                 onClick={() => {
                   // Back to the start, stopped: Play starts it.
@@ -582,7 +448,7 @@ export function Transport({
                 }}
               >
                 <RotateCcwIcon />
-              </Button>
+              </IconButton>
               <VolumeControl
                 label={transport.song.parts[part].name}
                 value={volumes[part]}
@@ -600,36 +466,26 @@ export function Transport({
               />
             </div>
 
-            {playButton}
+            {/* The room of Play: the size of PlayButton (ui/button.tsx). */}
+            <span aria-hidden className="size-12" />
 
-            <div className="flex items-center justify-end gap-3">
+            <div className="flex items-center justify-end">
               <Tip label={loop ? "Stop at the end" : undefined}>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Loop"
-                  data-caption="Loop"
-                  aria-pressed={loop}
-                  className={ICON_BUTTON}
-                  onClick={() => setLoop(!loop)}
-                >
+                <IconButton label="Loop" caption="Loop" aria-pressed={loop} onClick={() => setLoop(!loop)}>
                   <RepeatIcon />
-                </Button>
+                </IconButton>
               </Tip>
               {speedMenu && <SpeedMenu transport={transport} />}
               <Tip label={notation ? "Hide notation" : "Show notation"}>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Show notation"
-                  data-caption="Notes"
+                <IconButton
+                  label="Show notation"
+                  caption="Notes"
                   aria-pressed={notation}
                   disabled={noScore}
-                  className={ICON_BUTTON}
                   onClick={() => onNotation(!notation)}
                 >
                   <MusicIcon />
-                </Button>
+                </IconButton>
               </Tip>
             </div>
           </div>

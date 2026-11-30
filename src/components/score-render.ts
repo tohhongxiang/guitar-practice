@@ -28,6 +28,14 @@ const head = (n: SongNote, dur: string) =>
 const tabFret = (n: SongNote) =>
   n.fret === null ? "X" : n.harmonic ? `<${n.fret}>` : n.trill !== undefined ? `${n.fret}(${n.trill})` : n.fret;
 export const BAR_NUMBER_ROOM = 8;
+// The width of one character of a fret number as the design types it (score.css), and the clear space after a number.
+const TAB_DIGIT = 8;
+const TAB_GAP = 4;
+// The clear space between two fret numbers that a slide or a curve joins: room for the line.
+const LINK_ROOM = 10;
+// The clear space after a chord name, and how far a name may reach into the side padding of the page (16px or more).
+const NAME_GAP = 6;
+const NAME_EDGE = 12;
 // How much further left a roll line sits than VexFlow puts it, to clear the tab numbers.
 const ROLL_ROOM = 6;
 
@@ -55,7 +63,8 @@ export const loadVexFlow = () =>
       if (fret === "X") el.setText("\uE0A9");
       return el;
     };
-    await document.fonts.load("30px Bravura");
+    // The fonts of the page too: the chord names are measured in the font of the design.
+    await Promise.all([document.fonts.load("30px Bravura"), document.fonts.ready]);
     return VF;
   })());
 
@@ -161,30 +170,64 @@ function ink(g: SVGGElement) {
   });
 }
 
-/** Draws the bar's chord names; returns its dynamics and capo or tempo changes, to lay over the tab. */
-function drawLabels(
-  { ctx, bar, tab, tabNotes }: BarDrawing,
-  startX: number,
-  chordY: number,
-  changes: string[],
-  right: number,
-) {
-  const xAt = (t: number) => {
-    const k = bar.events.findLastIndex((e) => e.at <= t + 1e-6);
-    const x0 = tabNotes[k].getAbsoluteX();
-    const x1 = k + 1 < tabNotes.length ? tabNotes[k + 1].getAbsoluteX() : tab.getNoteEndX();
-    return x0 + ((t - bar.events[k].at) / bar.events[k].length) * (x1 - x0);
-  };
+/** The x of a time in a bar (in sixteenths from its start): at its note, or between two notes. */
+function timeX({ bar, tab, tabNotes }: BarDrawing, t: number) {
+  const k = bar.events.findLastIndex((e) => e.at <= t + 1e-6);
+  const x0 = tabNotes[k].getAbsoluteX();
+  const x1 = k + 1 < tabNotes.length ? tabNotes[k + 1].getAbsoluteX() : tab.getNoteEndX();
+  return x0 + ((t - bar.events[k].at) / bar.events[k].length) * (x1 - x0);
+}
+
+/** Where each chord name of a bar starts: a little before its note. */
+const nameXs = (drawing: BarDrawing) => drawing.bar.chords.map((c) => timeX(drawing, c.at) - 2);
+
+/** Draws a chord name. The design sets its font (score.css), so its width is known only once it is drawn. */
+function drawName(ctx: Context, name: string, x: number, y: number) {
   ctx.save();
   ctx.setFont("sans-serif", 12, "bold");
-  // The layout leaves room after the last bar for its names. Should a name still run past the edge, it and the
-  // names before it move left until each fits before the edge or the name after it.
-  const names = bar.chords.map((c) => pretty(c.name));
-  const widths = names.map((n) => ctx.measureText(n).width * 1.3);
-  const xs = bar.chords.map((c) => xAt(c.at) - 2);
-  for (let i = xs.length - 1, limit = right; i >= 0; limit = xs[i] - 6, i--) xs[i] = Math.min(xs[i], limit - widths[i]);
-  names.forEach((n, i) => ctx.fillText(n, xs[i], chordY));
+  ctx.fillText(name, x, y);
   ctx.restore();
+}
+
+/** The left and the right edge of a fret number as the page draws it. `chars`: of that many of its first characters.
+ * VexFlow measures a tab note by the widest number of its chord, in a face the design replaces (score.css), so the
+ * ends it gives a curve or a slide are not at the number. */
+function fretEdges(note: VexFlow.Note, index: number, chars?: number): [number, number] {
+  const text = note.getSVGElement()?.querySelectorAll<SVGTextElement>(":scope > text")[index];
+  if (!text) return [note.getTieLeftX() + 2, note.getTieRightX() - 2];
+  const left = Number(text.getAttribute("x"));
+  return [left, left + (chars ? text.getSubStringLength(0, chars) : text.getComputedTextLength())];
+}
+
+/** Draws a curve or a slide of the tab between two places, or the places VexFlow gives it. */
+function drawLink(ctx: Context, tie: VexFlow.StaveTie, firstX?: number, lastX?: number) {
+  tie.setContext(ctx);
+  tie.synchronizeIndexes();
+  tie.renderTie({
+    firstX: firstX ?? tie.getFirstX(),
+    lastX: lastX ?? tie.getLastX(),
+    firstYs: tie.getFirstYs(),
+    lastYs: tie.getLastYs(),
+    direction: tie.getDirection(),
+  });
+}
+
+/** The last resort for the chord names of a row, in order: a name that would still run into the next name, or past
+ * `right`, moves left off its note, and so do the names before it. */
+function fitNames(names: SVGTextElement[], right: number) {
+  let limit = right;
+  for (const name of names.reverse()) {
+    const x = Math.min(Number(name.getAttribute("x")), limit - name.getComputedTextLength());
+    name.setAttribute("x", String(x));
+    limit = x - NAME_GAP;
+  }
+}
+
+/** Draws the bar's chord names, each at its note; returns its dynamics and capo or tempo changes, to lay over the tab. */
+function drawLabels(drawing: BarDrawing, startX: number, chordY: number, changes: string[]) {
+  const { ctx, bar } = drawing;
+  const xAt = (t: number) => timeX(drawing, t);
+  nameXs(drawing).forEach((x, k) => drawName(ctx, pretty(bar.chords[k].name), x, chordY));
   return [
     ...(bar.dynamics ?? []).map((d) => textOverlay(ctx, d.name, xAt(d.at) - 4, ["serif", 15, "bold", "italic"], 4)),
     ...(changes.length ? [textOverlay(ctx, changes.join("  "), startX, ["sans-serif", 11, "normal", "italic"])] : []),
@@ -296,25 +339,11 @@ export function* render(
 ): Generator<number, Drawn[]> {
   host.replaceChildren();
   const { lead, perRow, evenW } = rowLayout(width, notation, barMin, bars.length);
+  /** The width that the bars of a full row share. */
+  const rowW = evenW * perRow;
   let currentKey = song.key;
   const tempos = new Map(song.tempos?.map((t) => [t.bar - 1, t.bpm]));
   const keys = bars.map((bar) => (currentKey = bar.key ?? currentKey));
-  // A chord name starts at its note, so one late in a row's last bar runs past the staves. Leave room for the
-  // longest such tail on every row, so the names stay over their notes and all the systems end together.
-  const measure = new VF.Renderer(document.createElement("div"), VF.Renderer.Backends.SVG).getContext();
-  measure.setFont("sans-serif", 12, "bold");
-  const tail = (bar: Bar) => {
-    const end = bar.events.at(-1);
-    const length = end ? end.at + end.length : 1;
-    // The slack covers theme fonts wider than this one; the 20px is the space a bar keeps before its first note and after its last.
-    return Math.max(
-      0,
-      ...bar.chords.map((c) => measure.measureText(pretty(c.name)).width * 1.3 - (1 - c.at / length) * (evenW - 20)),
-    );
-  };
-  const room = Math.max(0, ...bars.filter((_, b) => b % perRow === perRow - 1 || b === bars.length - 1).map(tail));
-  // A row of one bar (a phone) has no width to spare: its notes would spill past the stave. There the names shift left instead.
-  const barW = evenW - (perRow > 1 ? Math.min(room, width * 0.06) : 0) / perRow;
   const navigation = bars.some((b) => b.ending || b.segno || b.coda || b.toCoda || b.fine || b.jump);
   const chordY = navigation ? 32 : 14;
   const staveY = chordY + 16;
@@ -325,16 +354,24 @@ export function* render(
   // Tab numbers are centred on a note's x, noteheads start there: move the tab half a head right to line them up.
   const halfHead = notation ? new VF.StaveNote({ keys: ["b/4"], duration: "q" }).getGlyphWidth() / 2 : 0;
 
-  // Rows drawn again with uneven bars, because an even share was too narrow for some bar's notes.
-  const fitted = new Map<number, number[]>();
-  for (let r = 0; r * perRow < bars.length; r++) {
+  // The widths of chord names as the design draws them.
+  const nameWidths = new Map<string, number>();
+  // A row holds `perRow` bars of one width. Where the notes or the chord names of a row need more room than that, the
+  // row is drawn again: with one bar less while the bars do not fit the row, then with the crowded bars wider.
+  let count = 0;
+  let shares: number[] | undefined;
+  for (let first = 0; first < bars.length; ) {
     const heldBefore = [...held];
-    const count = Math.min(perRow, bars.length - r * perRow);
-    const shares = fitted.get(r) ?? Array<number>(count).fill(barW);
+    const whole = Math.min(perRow, bars.length - first);
+    count ||= whole;
+    // The bars of the last row of a piece keep the width of the rows over it. A row that lost a bar fills the width.
+    const even = rowW / (count === whole ? perRow : count);
+    const widths = shares ?? Array<number>(count).fill(even);
     const need: number[] = [];
+    const anchors: { names: string[]; xs: number[]; startX: number; endX: number }[] = [];
     const row = document.createElement("div");
     row.dataset.row = "";
-    row.dataset.bar = String(r * perRow);
+    row.dataset.bar = String(first);
     row.style.scrollMarginTop = "12px";
     host.append(row);
     const renderer = new VF.Renderer(row, VF.Renderer.Backends.SVG);
@@ -342,7 +379,7 @@ export function* render(
     const ctx = renderer.getContext();
     ctx.setFillStyle("currentColor");
     ctx.setStrokeStyle("currentColor");
-    ctx.setBackgroundFillStyle("var(--background)");
+    ctx.setBackgroundFillStyle("var(--paper)");
     const palmMute = markLine(ctx, "P.M.");
     const tieLetters: Overlay[] = [];
     const letRing = markLine(ctx, "let ring", "italic");
@@ -352,12 +389,12 @@ export function* render(
     // Each bar's tab: drawn at the row's end, once the chord names are placed, then moved under what stacks over it.
     const tabs: { tab: VexFlow.TabStave; draw: () => SVGGElement[]; after: () => void }[] = [];
 
-    bars.slice(r * perRow, (r + 1) * perRow).forEach((bar, i) => {
-      const b = r * perRow + i;
+    bars.slice(first, first + count).forEach((bar, i) => {
+      const b = first + i;
       const barKey = keys[b];
       const scale = keyScale(barKey);
-      const x = BAR_NUMBER_ROOM + (i === 0 ? 0 : lead + shares.slice(0, i).reduce((a, b) => a + b, 0));
-      const w = (i === 0 ? lead : 0) + shares[i];
+      const x = BAR_NUMBER_ROOM + (i === 0 ? 0 : lead + widths.slice(0, i).reduce((a, b) => a + b, 0));
+      const w = (i === 0 ? lead : 0) + widths[i];
       const time = bar.time ?? "4/4";
       const stave = notation ? new VF.Stave(x, staveY, w) : undefined;
       const tab = new VF.TabStave(x, tabY, w);
@@ -380,6 +417,10 @@ export function* render(
       const staveLinks: (() => void)[] = [];
       const tabLinks: (() => void)[] = [];
       const rolls: [VexFlow.Stroke, number][] = [];
+      // Of each event: the width of its widest fret number as the design types it (none: 0), and the clear space
+      // that number needs before it.
+      const wide: number[] = [];
+      const clear: number[] = [];
 
       for (const [k, e] of bar.events.entries()) {
         const dur = NOTE_VALUES[e.length];
@@ -393,6 +434,8 @@ export function* render(
         });
         if (dur.endsWith("d")) VF.Dot.buildAndAttach([sn], { all: true });
         const played = notes.filter(({ n }) => !n.tie && !n.release);
+        wide.push(Math.max(0, ...played.map(({ n }) => String(tabFret(n)).length)) * TAB_DIGIT);
+        clear.push(played.some(({ n }) => n.hammer || n.slide) ? LINK_ROOM : TAB_GAP);
         const tn = played.length
           ? new VF.TabNote({
               positions: played.map(({ n }) => ({ str: 6 - n.string, fret: tabFret(n) })),
@@ -455,7 +498,15 @@ export function* render(
                 if (Tie === VF.StaveTie && !stave) return;
                 const tie = new Tie({ firstNote: parent, lastNote: note, firstIndexes: [index], lastIndexes: [0] });
                 Object.assign(tie.renderOptions, { cp2: 12, yShift: Tie === VF.StaveTie ? 7 : 5 });
-                tie.setContext(ctx).draw();
+                if (Tie === VF.StaveTie) {
+                  tie.setContext(ctx).draw();
+                  return;
+                }
+                // On the tab the curve goes from the middle of the fret to the middle of its grace number. A trill
+                // prints its other fret after the fret: that part is not under the curve.
+                const from = fretEdges(parent, index, n.trill === undefined ? undefined : String(n.fret).length);
+                const to = fretEdges(note, 0);
+                drawLink(ctx, tie, (from[0] + from[1]) / 2, (to[0] + to[1]) / 2);
               });
             };
             addGrace(sn, si, new VF.GraceNote({ keys: [grace.key], duration: "8", slash: true }), VF.StaveTie);
@@ -501,11 +552,12 @@ export function* render(
                   : n.hammer
                     ? new VF.TabTie(t, "")
                     : undefined;
-                tie?.setContext(ctx).draw();
+                // A slide or a curve goes from the one number to the other, 2px clear of each.
+                const x1 = fretEdges(tn, ti)[0] - 2;
+                const x0 = t.firstNote ? fretEdges(t.firstNote, onTab.index)[1] + 2 : x1 - 20;
+                if (tie) drawLink(ctx, tie, t.firstNote ? x0 : undefined, x1);
                 // The H or P goes over the tab with the other labels, so it stacks above a bend's "full" and never on it.
                 if (n.hammer) {
-                  const x1 = tn.getTieLeftX();
-                  const x0 = t.firstNote ? t.firstNote.getTieRightX() : x1 - 20;
                   const letter = up ? "H" : "P";
                   ctx.save().setFont("Academico", 10);
                   const half = ctx.measureText(letter).width / 2;
@@ -544,8 +596,23 @@ export function* render(
       const formatter = new VF.Formatter();
       if (notation) formatter.joinVoices([sv]);
       formatter.joinVoices([tv]).format(notation ? [sv, tv] : [tv], tab.getNoteEndX() - startX - 14);
+      // From here the notes of the tab know their stave, so the place of a note is its place in the row.
+      tab.setContext(ctx);
+      for (const note of tabNotes) note.setStave(tab);
+      // VexFlow's narrowest bar lets the fret numbers of fast notes touch. So measure each two numbers in a row: how
+      // many times wider the notes must stand for the tightest two to have their clear space.
+      let spread = 1;
+      for (let k = 1; k < tabNotes.length; k++) {
+        if (!wide[k - 1] || !wide[k]) continue;
+        const room = tabNotes[k].getAbsoluteX() - tabNotes[k - 1].getAbsoluteX();
+        spread = Math.max(spread, ((wide[k - 1] + wide[k]) / 2 + clear[k]) / room);
+      }
+      const notesW = Math.max(
+        formatter.getMinTotalWidth(),
+        spread > 1 ? (tab.getNoteEndX() - startX - 14) * spread : 0,
+      );
       // The share this bar needs: its notes at their narrowest, the space before them, and 8px to the barline.
-      need.push(startX - x + formatter.getMinTotalWidth() + 14 + 8 - (i === 0 ? lead : 0));
+      need.push(startX - x + notesW + 14 + 8 - (i === 0 ? lead : 0));
       // Formatting sets each roll line's offset, so move them left only after it.
       for (const [stroke, room] of rolls) stroke.setXShift(room - stroke.getXShift());
 
@@ -591,21 +658,43 @@ export function* render(
             });
           }),
       });
-      // A name may reach 12px into the page's side padding (16px or more) before it shifts left.
-      labels.push(() => drawLabels(drawing, startX, chordY, changes, width + 12));
+      labels.push(() => drawLabels(drawing, startX, chordY, changes));
+      anchors.push({
+        names: bar.chords.map((c) => pretty(c.name)),
+        xs: nameXs(drawing),
+        startX,
+        endX: tab.getNoteEndX(),
+      });
     });
-    // A bar too narrow for its notes would push them onto the barline: draw the row again, with that bar wider.
-    if (count > 1 && !fitted.has(r) && need.some((n, i) => n > shares[i])) {
-      fitted.set(
-        r,
-        fitWidths(
-          need,
-          shares.reduce((a, b) => a + b, 0),
-        ),
-      );
+    const nameWidth = (name: string) => {
+      if (!nameWidths.has(name)) {
+        const probe = ctx.openGroup();
+        drawName(ctx, name, 0, chordY);
+        ctx.closeGroup();
+        nameWidths.set(name, probe.querySelector("text")?.getComputedTextLength() ?? 0);
+        probe.remove();
+      }
+      return nameWidths.get(name) ?? 0;
+    };
+    // A chord name starts at its note. Where the next name, or the edge of the row, comes too soon after it, its bar
+    // needs more room: the notes of the bar then spread, and the name has its room over them.
+    anchors.forEach(({ names, xs, startX, endX }, i) => {
+      let grow = 0;
+      xs.forEach((x, k) => {
+        const next = xs[k + 1] ?? (i + 1 < count ? (anchors[i + 1].xs[0] ?? Infinity) : width + NAME_EDGE);
+        const short = nameWidth(names[k]) + NAME_GAP - (next - x);
+        // Only the part of the gap that is in this bar grows with the bar.
+        if (short > 0) grow = Math.max(grow, (short * (endX - startX)) / Math.max(1, Math.min(next, endX) - x));
+      });
+      // shortcut: names widen a bar by half at most. Past that the names move left off their notes (fitNames).
+      if (grow > 0) need[i] = Math.max(need[i], widths[i] + Math.min(grow, widths[i] / 2));
+    });
+    if (count > 1 && !shares && need.some((n, i) => n > widths[i])) {
+      const total = need.reduce((a, b) => a + b, 0);
+      if (total > rowW) count--;
+      else shares = fitWidths(need, Math.max(total, count * even));
       held.splice(0, held.length, ...heldBefore);
       row.remove();
-      r--;
       continue;
     }
 
@@ -614,12 +703,11 @@ export function* render(
     const drafts = tabs.map((t) => t.draw());
     palmMute.end();
     letRing.end();
-    const overlays = [
-      ...tieLetters,
-      ...palmMute.overlays(),
-      ...letRing.overlays(),
-      ...labels.flatMap((draw) => draw()),
-    ];
+    const names = ctx.openGroup();
+    const labelOverlays = labels.flatMap((draw) => draw());
+    ctx.closeGroup();
+    fitNames([...names.querySelectorAll("text")], width + NAME_EDGE);
+    const overlays = [...tieLetters, ...palmMute.overlays(), ...letRing.overlays(), ...labelOverlays];
     const sky = drafts.flatMap(([, marks]) => ink(marks));
     const floor = Math.min(...tabs.map(({ tab }) => tab.getYForLine(0))) - 4;
     const placed = overlays.map((o) => {
@@ -634,7 +722,10 @@ export function* render(
     for (const { o, y } of placed) o.draw(y + shift);
     for (const { after } of tabs) after();
     renderer.resize(width, height + shift);
-    yield r + 1;
+    first += anchors.length;
+    count = 0;
+    shares = undefined;
+    yield first;
   }
   return drawn;
 }

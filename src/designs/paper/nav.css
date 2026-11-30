@@ -9,9 +9,7 @@
 
     > nav {
       height: var(--head);
-      padding-inline: 0;
       gap: var(--space-1);
-      overflow: visible;
     }
   }
 
@@ -19,7 +17,6 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    margin: 0;
     padding: var(--space-2) var(--space-2) var(--space-2) 0;
     border-radius: var(--radius);
     color: var(--ink);
@@ -41,7 +38,6 @@
     border-radius: var(--radius);
     color: color-mix(in srgb, var(--ink) 82%, var(--paper));
     font-size: var(--type);
-    font-weight: 400;
     line-height: 1.35;
 
     /* Under the pointer: the full ink and a ruled underline, as the contents of the title page have. */
@@ -67,7 +63,6 @@
     width: var(--target);
     height: var(--target);
     margin-left: var(--space-3);
-    padding: 0;
     border-radius: 50%;
     color: var(--ink);
 
@@ -87,8 +82,7 @@
 
   /* The sliding highlight is a stroke of the marker pen. */
   [data-slot="pill"] {
-    border-radius: 0;
-    background: var(--tex-mark) center / 100% 100% no-repeat;
+    background: var(--mark-fill);
     transition-duration: var(--slow);
     transition-timing-function: var(--ease);
   }
@@ -108,16 +102,8 @@
   }
 }
 
-/* The title page has the name as its title: the running head shows only the mark. */
-@media (min-width: 48rem) {
-  :root:not(:has([data-slot="home-title"])) [data-slot="nav-wordmark"] {
-    position: static;
-    width: auto;
-    height: auto;
-    margin: 0;
-    overflow: visible;
-    clip-path: none;
-    font-size: var(--text-base);
-    white-space: nowrap;
-  }
+/* The name beside the mark. The nav bar hides it on the title page and on a phone. */
+:root [data-slot="nav-wordmark"] {
+  font-size: var(--text-base);
+  white-space: nowrap;
 }

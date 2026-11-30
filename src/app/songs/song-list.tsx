@@ -8,11 +8,11 @@ import { EmptyState } from "@/components/empty-state";
 import { SearchInput } from "@/components/search-input";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
-import { bpmRange, findSongs, SONGS, type Song, tempoRange } from "@/lib/songs";
+import { bpmRange, byTitle, findSongs, SONGS, type Song, tempoRange } from "@/lib/songs";
+import { replaceQuery } from "@/lib/utils";
 
-const byTitle = (a: Song, b: Song) => a.title.localeCompare(b.title);
 const SORTS = [
   { value: "title", label: "Title", compare: byTitle },
   {
@@ -26,6 +26,8 @@ const SORTS = [
 const MIN_BPM = Math.min(...SONGS.map((s) => bpmRange(s)[0]));
 const MAX_BPM = Math.max(...SONGS.map((s) => bpmRange(s)[1]));
 const clampBpm = (n: number) => Math.min(Math.max(n, MIN_BPM), MAX_BPM);
+/** Any tempo, as the URL would write it: the default, so the URL leaves it out. */
+const ANY_BPM = `${MIN_BPM}-${MAX_BPM}`;
 
 /** The filters, read from the URL. A value the page does not offer falls back to its default. */
 function readFilters(params: URLSearchParams) {
@@ -43,7 +45,7 @@ function Highlight({ text, words }: { text: string; words: string[] }) {
   return text.split(new RegExp(`(${escaped.join("|")})`, "i")).map((part, i) =>
     i % 2 ? (
       // biome-ignore lint/suspicious/noArrayIndexKey: the parts never reorder
-      <mark key={i} data-slot="highlight" className="rounded-sm bg-primary/25 text-inherit">
+      <mark key={i} data-slot="highlight">
         {part}
       </mark>
     ) : (
@@ -74,22 +76,18 @@ export function SongList() {
     else next.set(key, value);
     setParams(next);
   };
-  const clearTempo = () => {
-    const next = new URLSearchParams(params);
-    next.delete("bpm");
-    setParams(next);
-  };
+  const clearTempo = () => set("bpm", ANY_BPM, ANY_BPM);
 
   // Debounced: browsers throttle replaceState, and typing or dragging the slider changes the filters fast.
   useEffect(() => {
     const t = setTimeout(() => {
-      window.history.replaceState(null, "", params.size ? `?${params}` : window.location.pathname);
+      replaceQuery(params);
     }, 300);
     return () => clearTimeout(t);
   }, [params]);
 
-  // The bar is stuck once the line just above it has scrolled out of the top of the page. A design can then give it
-  // a background of its own, and leave it clear while it sits in place.
+  // The bar is stuck once the line just above it has scrolled out of the top of the page. The design then gives it
+  // a background of its own, and leaves it clear while it sits in place.
   const above = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
@@ -108,11 +106,11 @@ export function SongList() {
       <div ref={above} aria-hidden className="h-px -mb-px" />
       {/* Search, count and filters stay at the top while the list scrolls below them.
           The bar spans the page, so it also covers the hover background of the rows. */}
-      <div data-slot="toolbar" data-stuck={stuck || undefined} className="sticky top-0 z-10 bg-background pt-5 pb-3">
+      <div data-slot="toolbar" data-stuck={stuck || undefined} className="sticky top-0 z-10 pt-5 pb-3">
         <div data-slot="toolbar-row" className="px-(--margin)">
           <SearchInput label="Search by title or artist" value={q} onChange={(v) => set("q", v, "")} />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <p data-slot="count" className="text-sm text-muted-foreground tabular-nums">
+            <p data-slot="count" className="tabular-nums">
               {songs.length !== SONGS.length && (
                 <>
                   <span>{songs.length}</span> of{" "}
@@ -126,7 +124,7 @@ export function SongList() {
                   variant="ghost"
                   size="sm"
                   data-slot="clear-filters"
-                  className="text-sm font-normal text-muted-foreground"
+                  className="text-ink-soft"
                   onClick={() => setParams(new URLSearchParams())}
                 >
                   <XIcon />
@@ -141,18 +139,18 @@ export function SongList() {
                       size="sm"
                       aria-label={`Tempo: ${tempoLabel}`}
                       data-active={filtered || undefined}
-                      className="gap-1.5 text-sm font-normal tabular-nums data-active:border-primary/60 data-active:text-primary"
+                      className="gap-1.5 tabular-nums"
                     >
-                      <GaugeIcon className="size-4 text-muted-foreground in-data-active:text-primary" />
+                      <GaugeIcon className="size-4 text-ink-soft" />
                       {tempoLabel}
-                      <ChevronDownIcon className="size-4 text-muted-foreground" />
+                      <ChevronDownIcon className="size-4 text-ink-soft" />
                     </Button>
                   }
                 />
-                <PopoverContent align="end" className="w-72 gap-3 p-4">
+                <PopoverContent align="end" className="gap-3 p-4">
                   <div className="flex items-baseline justify-between">
                     <p className="font-medium">Tempo</p>
-                    <p data-slot="figures" className="text-muted-foreground tabular-nums">
+                    <p data-slot="figures" className="text-ink-soft tabular-nums">
                       {bpm[0]}–{bpm[1]} bpm
                     </p>
                   </div>
@@ -162,11 +160,11 @@ export function SongList() {
                     min={MIN_BPM}
                     max={MAX_BPM}
                     value={bpm}
-                    onValueChange={(v) => set("bpm", v.join("-"), `${MIN_BPM}-${MAX_BPM}`)}
+                    onValueChange={(v) => set("bpm", v.join("-"), ANY_BPM)}
                   />
                   <div
                     data-slot="figures"
-                    className="flex items-center justify-between text-xs text-muted-foreground tabular-nums"
+                    className="flex items-center justify-between text-xs text-ink-soft tabular-nums"
                   >
                     {MIN_BPM}
                     {filtered && (
@@ -178,18 +176,15 @@ export function SongList() {
                   </div>
                 </PopoverContent>
               </Popover>
-              <Select items={SORTS} value={sort.value} onValueChange={(v) => v !== null && set("sort", v, "title")}>
-                <SelectTrigger size="sm" aria-label="Sort by">
-                  <ArrowDownUpIcon className="text-muted-foreground" />
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent align="end" alignItemWithTrigger={false}>
-                  {SORTS.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
-                      {o.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
+              <Select
+                aria-label="Sort by"
+                options={SORTS}
+                value={sort.value}
+                onChange={(v) => set("sort", v, "title")}
+                align="end"
+              >
+                <ArrowDownUpIcon />
+                <SelectValue />
               </Select>
             </div>
           </div>
@@ -202,16 +197,13 @@ export function SongList() {
               <Link
                 href={`/songs/${s.slug}`}
                 data-slot="song-row"
-                className="-mx-4 grid items-baseline gap-x-4 gap-y-0.5 rounded-lg px-4 py-2.5 whitespace-nowrap transition-colors duration-150 hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:grid-cols-[minmax(0,1fr)_3.5rem_6.5rem_4.5rem]"
+                className="grid items-baseline gap-y-0.5 whitespace-nowrap"
               >
-                <span data-slot="song-title" className="min-w-0 font-medium whitespace-normal">
+                <span data-slot="song-title" className="min-w-0 whitespace-normal">
                   <Highlight text={s.title} words={words} />
                 </span>
                 {/* The artist has the full width of the row, under the title and its numbers. */}
-                <span
-                  data-slot="song-artist"
-                  className="text-sm whitespace-normal text-muted-foreground sm:col-span-full sm:row-start-2"
-                >
+                <span data-slot="song-artist" className="text-sm whitespace-normal">
                   <Highlight text={s.artist} words={words} />
                   {s.source && (
                     <span data-slot="song-source">
@@ -221,10 +213,7 @@ export function SongList() {
                   )}
                 </span>
                 {/* One line under the artist on a phone. From sm up, each value is a column on the line of the title. */}
-                <span
-                  data-slot="song-meta"
-                  className="flex gap-x-3 text-sm text-muted-foreground tabular-nums sm:contents"
-                >
+                <span data-slot="song-meta" className="flex text-sm sm:contents">
                   <span className="max-sm:empty:hidden sm:text-right">
                     {s.parts.length > 1 && `${s.parts.length} parts`}
                   </span>

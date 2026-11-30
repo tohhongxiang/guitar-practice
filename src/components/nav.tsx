@@ -6,9 +6,6 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { SlidingPill } from "@/components/sliding-pill";
 import { PAGES } from "@/lib/pages";
-import { cn } from "@/lib/utils";
-
-const FOCUS = "focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none";
 
 function toggleTheme() {
   const dark = document.documentElement.classList.toggle("dark");
@@ -21,41 +18,38 @@ export function Nav() {
   const pathname = usePathname();
   // A click moves the pill at once, before the page arrives. It counts only until the path changes.
   const [click, setClick] = useState<{ from: string; to: string }>();
-  const on = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const under = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
   const target = click?.from === pathname ? click.to : pathname;
-  const active = PAGES.find((p) => target === p.href || target.startsWith(`${p.href}/`))?.href;
+  const active = PAGES.find((p) => under(target, p.href))?.href;
 
   return (
-    <header data-slot="nav" className="shrink-0 border-b">
-      <nav className="flex h-14 w-full items-center gap-0.5 overflow-x-auto px-2 sm:gap-1 sm:px-4">
+    <header data-slot="nav" className="shrink-0">
+      <nav className="flex items-center">
         <Link
           href="/"
           data-slot="nav-brand"
           aria-current={pathname === "/" ? "page" : undefined}
           onClick={() => setClick({ from: pathname, to: "/" })}
-          className={cn("shrink-0 rounded-md p-2 sm:mr-2", FOCUS)}
+          className="shrink-0"
         >
-          <GuitarIcon className="size-4" />
-          <span data-slot="nav-wordmark" className="sr-only">
+          <GuitarIcon />
+          {/* The home page has the name as its title, and a phone has no room: there only the mark shows. */}
+          <span data-slot="nav-wordmark" className={pathname === "/" ? "sr-only" : "max-md:sr-only"}>
             THX Guitar Practice
           </span>
         </Link>
-        <div data-slot="nav-links" className="relative flex items-center gap-0.5 sm:gap-1">
-          <SlidingPill active={active} className="rounded-md bg-foreground/8" />
+        <div data-slot="nav-links" className="relative flex items-center">
+          <SlidingPill active={active} />
           {PAGES.map((p) => (
             <Link
               key={p.href}
               href={p.href}
               data-slot="nav-link"
               aria-label={p.short && p.label}
-              aria-current={pathname === p.href ? "page" : on(p.href) ? "true" : undefined}
+              aria-current={pathname === p.href ? "page" : under(pathname, p.href) ? "true" : undefined}
               data-active={active === p.href || undefined}
               onClick={() => setClick({ from: pathname, to: p.href })}
-              className={cn(
-                "relative flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground sm:px-3",
-                FOCUS,
-                active === p.href && "text-foreground",
-              )}
+              className="relative flex shrink-0 items-center transition-colors duration-150"
             >
               {p.short ?? p.label}
             </Link>
@@ -65,13 +59,10 @@ export function Nav() {
           onClick={toggleTheme}
           data-slot="theme-toggle"
           aria-label="Switch light or dark mode"
-          className={cn(
-            "ml-auto shrink-0 rounded-md p-2 text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground",
-            FOCUS,
-          )}
+          className="shrink-0 transition-colors duration-150"
         >
-          <MoonIcon className="size-4 dark:hidden" />
-          <SunIcon className="hidden size-4 dark:block" />
+          <MoonIcon className="dark:hidden" />
+          <SunIcon className="hidden dark:block" />
         </button>
       </nav>
     </header>

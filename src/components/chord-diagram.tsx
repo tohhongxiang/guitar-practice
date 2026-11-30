@@ -13,8 +13,11 @@ const FINGERS = ["Index", "Middle", "Ring", "Pinky"];
 
 export function ChordDiagram({ position }: { position: Position }) {
   const { frets, fingers, barres, baseFret } = position;
+  // The finger of the barre at a fret, and the strings it holds; the db leaves a few barred notes with finger 0.
+  const barreFinger = (fret: number) => fingers[frets.indexOf(fret)];
+  const barred = (s: number) => barres.includes(frets[s]) && (fingers[s] === barreFinger(frets[s]) || !fingers[s]);
   return (
-    <svg viewBox="0 0 150 172" data-slot="chord-diagram" className="w-[9.5rem]" aria-hidden>
+    <svg viewBox="0 0 150 172" data-slot="chord-diagram" aria-hidden>
       {baseFret > 1 && (
         <text x={X0 - 10} y={fy(1) + 4} fontSize="11" fontWeight="600" textAnchor="end" fill="currentColor">
           {baseFret}fr
@@ -57,9 +60,8 @@ export function ChordDiagram({ position }: { position: Position }) {
         ) : null,
       )}
       {barres.map((b) => {
-        // Only strings held by the barring finger; the db leaves a few barred notes with finger 0.
-        const finger = fingers[frets.indexOf(b)];
-        const strings = frets.flatMap((f, s) => (f === b && (fingers[s] === finger || !fingers[s]) ? [s] : []));
+        const finger = barreFinger(b);
+        const strings = frets.flatMap((f, s) => (f === b && barred(s) ? [s] : []));
         const first = strings[0];
         const last = strings[strings.length - 1];
         return (
@@ -89,14 +91,9 @@ export function ChordDiagram({ position }: { position: Position }) {
       })}
       {frets.map((f, s) =>
         // The bar above already shows a barred string.
-        f > 0 && !(barres.includes(f) && (fingers[s] === fingers[frets.indexOf(f)] || !fingers[s])) ? (
+        f > 0 && !barred(s) ? (
           <g key={s}>
-            <circle
-              cx={sx(s)}
-              cy={fy(f)}
-              r={8}
-              fill={fingerColor(fingers[s] || (barres.includes(f) ? fingers[frets.indexOf(f)] : 0))}
-            />
+            <circle cx={sx(s)} cy={fy(f)} r={8} fill={fingerColor(fingers[s])} />
             {fingers[s] > 0 && (
               <text x={sx(s)} y={fy(f) + 3.8} fontSize="11" fontWeight="700" textAnchor="middle" fill="white">
                 {fingers[s]}
@@ -106,15 +103,7 @@ export function ChordDiagram({ position }: { position: Position }) {
         ) : null,
       )}
       {STRING_NAMES.map((n, s) => (
-        <text
-          key={s}
-          x={sx(s)}
-          y={Y0 + FRETS * SY + 16}
-          fontSize="10"
-          textAnchor="middle"
-          data-slot="string-name"
-          className="fill-muted-foreground"
-        >
+        <text key={s} x={sx(s)} y={Y0 + FRETS * SY + 16} fontSize="10" textAnchor="middle" data-slot="string-name">
           {n.toUpperCase()}
         </text>
       ))}
@@ -124,11 +113,7 @@ export function ChordDiagram({ position }: { position: Position }) {
 
 export function FingerLegend() {
   return (
-    <ul
-      data-slot="finger-legend"
-      className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground"
-      aria-label="Finger colours"
-    >
+    <ul data-slot="finger-legend" className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Finger colours">
       {FINGERS.map((name, i) => (
         <li key={name} className="flex items-center gap-1.5">
           <span

@@ -30,8 +30,3 @@
     }
   }
 }
-
-/* The sticky songs toolbar paints its background over whatever reaches into it: keep the title's descenders inside the title. */
-:root [data-slot="page"] > [data-slot="page-title"]:has(+ [data-slot="toolbar"]) {
-  padding-bottom: 0.2em;
-}

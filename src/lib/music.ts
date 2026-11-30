@@ -50,6 +50,9 @@ export const pretty = (s: string) => s.replace(/#/g, "♯").replace(/(?<=[A-Gm0-
 
 export const suffixLabel = (suffix: string) => (suffix === "major" ? "" : suffix === "minor" ? "m" : suffix);
 
+/** The roots as the options of a control. */
+export const ROOT_OPTIONS = ROOTS.map((r) => ({ value: r.key, label: pretty(r.label) }));
+
 type Chord = {
   key: string;
   suffix: string;
@@ -128,6 +131,8 @@ export const SCALE_GROUPS = [
     ],
   },
 ];
+
+export const SCALES = SCALE_GROUPS.flatMap((g) => g.scales);
 
 export const noteNames = (root: string, { tonal }: ScaleShape) => Scale.get(`${root} ${tonal}`).notes.map(pretty);
 

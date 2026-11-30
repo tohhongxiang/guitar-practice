@@ -45,38 +45,42 @@ export const NOTE_VALUES: Record<number, string> = {
   [TRIPLET]: "8",
 };
 
+/** The letters after a note that say how it is played: "E5~" is tied. A slide is "s", or "S" to pick the note again. */
+const MARKS = {
+  tie: "~",
+  hammer: "h",
+  slide: "sS",
+  repick: "S",
+  slideIn: "/",
+  slideOut: ">",
+  bend: "b",
+  halfBend: "u",
+  quarterBend: "q",
+  preBend: "p",
+  release: "r",
+  vibrato: "v",
+  palmMute: "m",
+  letRing: "l",
+  staccato: ".",
+  harmonic: "n",
+  artificial: "N",
+  pinch: "P",
+  tap: "t",
+  fretTap: "T",
+  accent: "a",
+  roll: "w",
+  down: "d",
+  up: "U",
+  tremolo: "z",
+};
+type Technique = keyof typeof MARKS;
 export type SongNote = {
   string: number;
   fret: number | null;
   grace?: number;
-  tie: boolean;
-  hammer: boolean;
-  slide: boolean;
-  repick: boolean;
-  slideIn: boolean;
-  slideOut: boolean;
-  bend: boolean;
-  halfBend: boolean;
-  quarterBend: boolean;
-  preBend: boolean;
-  release: boolean;
-  vibrato: boolean;
-  palmMute: boolean;
-  letRing: boolean;
-  staccato: boolean;
-  harmonic: boolean;
-  artificial: boolean;
-  pinch: boolean;
-  tap: boolean;
-  fretTap: boolean;
   trill?: number;
-  accent: boolean;
-  roll: boolean;
-  down: boolean;
-  up: boolean;
-  tremolo: boolean;
   scrape?: boolean;
-};
+} & Record<Technique, boolean>;
 type SongEvent = { at: number; length: number; notes: SongNote[] };
 type Mark = { name: string; at: number };
 const JUMPS = ["D.S. al Coda", "D.S. al Fine", "D.C. al Coda", "D.C. al Fine"] as const;
@@ -99,7 +103,6 @@ export type Bar = {
 };
 /** `bars` as printed; `played` in playing order, repeats and jumps unrolled, sharing the same Bar objects. */
 type Part = { name: string; bars: Bar[]; played: Bar[] };
-export type Tempo = { bar: number; bpm: number };
 export type Song = {
   slug: string;
   version: string;
@@ -111,7 +114,7 @@ export type Song = {
   style?: string;
   key: string;
   capo?: number;
-  tempos?: Tempo[];
+  tempos?: { bar: number; bpm: number }[];
   parts: Part[];
 };
 
@@ -122,34 +125,15 @@ const sixteenths = (s: string) => {
   return a / b;
 };
 
-const NOTE = /^([EADGBe])(?:\((\d+)\))?(\d+|x)(?:-(\d+))?([~hsS/>burqpvm.nNPlawtTzdU]*)$/;
-const techniques = (m = "") => ({
-  tie: m.includes("~"),
-  hammer: m.includes("h"),
-  slide: m.includes("s") || m.includes("S"),
-  repick: m.includes("S"),
-  slideIn: m.includes("/"),
-  slideOut: m.includes(">"),
-  bend: m.includes("b"),
-  halfBend: m.includes("u"),
-  quarterBend: m.includes("q"),
-  preBend: m.includes("p"),
-  release: m.includes("r"),
-  vibrato: m.includes("v"),
-  palmMute: m.includes("m"),
-  letRing: m.includes("l"),
-  staccato: m.includes("."),
-  harmonic: m.includes("n"),
-  artificial: m.includes("N"),
-  pinch: m.includes("P"),
-  tap: m.includes("t"),
-  fretTap: m.includes("T"),
-  accent: m.includes("a"),
-  roll: m.includes("w"),
-  down: m.includes("d"),
-  up: m.includes("U"),
-  tremolo: m.includes("z"),
-});
+const NOTE = new RegExp(
+  String.raw`^([EADGBe])(?:\((\d+)\))?(\d+|x)(?:-(\d+))?([${Object.values(MARKS)
+    .join("")
+    .replace(/[\\\]^-]/g, "\\$&")}]*)$`,
+);
+const techniques = (marks = "") =>
+  Object.fromEntries(
+    Object.entries(MARKS).map(([name, letters]) => [name, [...letters].some((l) => marks.includes(l))]),
+  ) as Record<Technique, boolean>;
 const ACCENT = 1.4;
 // How far each string of a rolled chord sounds after the one below it, in sixteenths.
 const ROLL = 1 / 4;
@@ -656,6 +640,9 @@ export const versionsOf = (slug: string): Song[] => LIBRARY.find(([song]) => son
 /** A version of a song by name; with no name, its default version. */
 export const songVersion = (slug: string, version?: string) =>
   version ? versionsOf(slug).find((s) => s.version === version) : versionsOf(slug)[0];
+
+/** The order of the songs index. */
+export const byTitle = (a: Song, b: Song) => a.title.localeCompare(b.title);
 
 export function findSongs(query: string) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);

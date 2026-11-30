@@ -1,50 +1,97 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
-import { cva, type VariantProps } from "class-variance-authority";
+import { LoaderIcon, PauseIcon, PlayIcon } from "lucide-react";
+import { Tip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,scale] duration-150 ease-out outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-  {
-    variants: {
-      variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/80",
-        outline:
-          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
-        ghost:
-          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
-      },
-      size: {
-        default: "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        icon: "size-8",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
-    },
-  },
-);
+// The layout of each size. The design draws the look of a variant and a size by the data attributes (controls.css).
+const SIZES = {
+  default: "h-8 gap-1.5 px-2.5 text-sm",
+  xs: "gap-1 px-2 text-xs [&_svg:not([class*='size-'])]:size-3",
+  sm: "gap-1 [&_svg:not([class*='size-'])]:size-3.5",
+  icon: "size-8 text-sm",
+};
 
 function Button({
   className,
   variant = "default",
   size = "default",
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
-  // The design selects a variant and a size by these attributes.
+}: ButtonPrimitive.Props & { variant?: "default" | "outline" | "secondary" | "ghost"; size?: keyof typeof SIZES }) {
   return (
     <ButtonPrimitive
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(
+        "inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding whitespace-nowrap transition-[color,background-color,border-color,box-shadow,scale] duration-150 ease-out select-none focus-visible:border-ring active:not-aria-[haspopup]:scale-[0.97] disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        SIZES[size],
+        className,
+      )}
       {...props}
     />
   );
 }
 
-export { Button };
+/** A round tool: an icon with a name for a screen reader. "icon-button" is a hook for the design (transport.css), which
+ * draws the button and shows `caption` as a word under it. */
+function IconButton({
+  label,
+  caption,
+  className,
+  ...props
+}: React.ComponentProps<typeof Button> & { label: string; caption?: string }) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={label}
+      data-caption={caption}
+      className={cn("icon-button size-10", className)}
+      {...props}
+    />
+  );
+}
+
+/** The round play and pause button. It shows the count-in number or a spinner in place of the icon. */
+function PlayButton({
+  playing,
+  loading = false,
+  count = null,
+  tip,
+  disabled = false,
+  className,
+  onClick,
+}: {
+  playing: boolean;
+  loading?: boolean;
+  count?: number | null;
+  /** The tooltip while it is stopped. None where the word under the button says "Play". */
+  tip?: string;
+  disabled?: boolean;
+  className?: string;
+  onClick: () => void;
+}) {
+  return (
+    <Tip label={playing ? "Pause" : tip}>
+      <Button
+        aria-label={playing ? "Pause" : "Play"}
+        onClick={onClick}
+        disabled={disabled}
+        data-slot="play-button"
+        className={cn("size-12 hover:scale-105 active:scale-95 [&_svg:not([class*='size-'])]:size-5", className)}
+      >
+        {count ? (
+          <span className="text-lg font-bold tabular-nums">{count}</span>
+        ) : loading ? (
+          <LoaderIcon className="animate-spin" />
+        ) : playing ? (
+          <PauseIcon className="fill-current" />
+        ) : (
+          <PlayIcon className="translate-x-px fill-current" />
+        )}
+      </Button>
+    </Tip>
+  );
+}
+
+export { Button, IconButton, PlayButton };

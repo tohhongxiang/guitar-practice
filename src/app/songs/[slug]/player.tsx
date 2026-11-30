@@ -7,19 +7,20 @@ import { Score } from "@/components/score";
 import { Transport } from "@/components/transport";
 import { useTransport } from "@/components/use-transport";
 import { barStarts, type Song, songVersion, tempoRange, timeline, versionsOf } from "@/lib/songs";
+import { replaceQuery } from "@/lib/utils";
 import { SongSearch } from "./song-search";
 
 /** Links between a song's versions, the first being the default; nothing for a song with only one. */
 export function VersionSwitch({ versions, current }: { versions: Song[]; current: Song }) {
   if (versions.length < 2) return null;
   return (
-    <nav aria-label="Versions" data-slot="versions" className="mt-3 flex flex-wrap gap-1">
+    <nav aria-label="Versions" data-slot="versions" className="flex flex-wrap">
       {versions.map(({ slug, version }, i) => (
         <Link
           key={version}
           href={i ? `/songs/${slug}/${version}` : `/songs/${slug}`}
           aria-current={version === current.version ? "page" : undefined}
-          className="rounded-md px-3 py-1 text-sm capitalize transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-[current=page]:bg-muted aria-[current=page]:font-semibold"
+          className="text-sm capitalize transition-colors"
         >
           {version.replaceAll("-", " ")}
         </Link>
@@ -36,8 +37,7 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
   // The shown part lives in the URL (?part=lead-2) so a reload keeps it.
   const slugs = song.parts.map((p) => p.name.toLowerCase().replaceAll(" ", "-"));
   const part = Math.max(0, slugs.indexOf(useSearchParams().get("part") ?? ""));
-  const setPart = (i: number) =>
-    window.history.replaceState(null, "", i ? `?${new URLSearchParams({ part: slugs[i] })}` : window.location.pathname);
+  const setPart = (i: number) => replaceQuery(new URLSearchParams(i ? { part: slugs[i] } : {}));
   const [notation, setNotation] = useState(true);
 
   const { bars, played } = song.parts[part];
@@ -62,21 +62,14 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <main data-slot="page" className="min-h-0 flex-1 overflow-y-auto px-(--margin) pt-4 pb-10">
         <SongSearch slug={song.slug} />
-        <h1 data-slot="page-title" className="text-3xl font-semibold tracking-tight">
-          {song.title}
-        </h1>
-        <p data-slot="page-lede" className="mt-2 text-muted-foreground">
+        <h1 data-slot="page-title">{song.title}</h1>
+        <p data-slot="page-lede">
           {song.artist}
           {song.source && (
             <>
               {" "}·{" "}
               {song.url ? (
-                <a
-                  href={song.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline underline-offset-4 hover:text-foreground"
-                >
+                <a href={song.url} target="_blank" rel="noreferrer" className="underline">
                   {song.source}
                 </a>
               ) : (
@@ -84,9 +77,9 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
               )}
             </>
           )}
-          {/* On a phone the numbers start a line of their own, so no line ends with a separator. */}
-          <span data-slot="page-lede-numbers" className="max-sm:block">
-            <span className="max-sm:hidden"> · </span>
+          {/* Under a wide sheet the design puts the numbers on a line of their own, without the separator before them. */}
+          <span data-slot="page-lede-numbers">
+            <span> · </span>
             {`${tempoRange(song).replace(" ", "\u00a0").replace("\u2013", "\u2060\u2013\u2060")}${song.capo ? ` · Capo\u00a0${song.capo}` : ""} · ${bars.length}\u00a0bars`}
           </span>
         </p>
