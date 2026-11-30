@@ -38,6 +38,18 @@ html[data-design="paper"] {
   --rule-strong: color-mix(in srgb, var(--ink) 62%, transparent); /* box outlines */
   --tex-crease: url("./tex/crease-light.avif"); /* shade and light of the creases: a 1200px tile that repeats with no seam */
   --tex-mark: url("./tex/mark-light.svg");
+  /* The torn edge of a slip: four jagged strips, 4px deep, that repeat every 64px, round a solid middle. A mask, so the
+     same in both modes. */
+  --tear-top: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 4' preserveAspectRatio='none'%3E%3Cpath d='M0 4 L0 0 L5.23 0.93 L8.46 2.58 L13.5 1.55 L18.84 1.42 L23.25 0.66 L29.82 0.42 L34.72 1.76 L41.85 1.15 L45.28 0.65 L51.95 1.78 L57.72 1.44 L61.9 0.92 L64 0 L64 4Z'/%3E%3C/svg%3E");
+  --tear-bottom: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 4' preserveAspectRatio='none'%3E%3Cpath d='M0 0 L0 3.97 L3.97 2.27 L10.53 3.96 L15.45 1.34 L21.06 3.71 L27.12 1.12 L31.72 1.30 L34.81 1.85 L41.85 1.15 L46.29 3.50 L53.28 1.16 L59.94 1.00 L64 3.97 L64 0Z'/%3E%3C/svg%3E");
+  --tear-left: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 64' preserveAspectRatio='none'%3E%3Cpath d='M4 0 L1.04 0 L1.85 4.28 L2.86 7.4 L1.06 14.55 L0 21.92 L2.85 28.26 L2.04 34 L2.56 39.55 L2.78 44.72 L1.28 52.71 L1.52 59.77 L1.04 64 L4 64Z'/%3E%3C/svg%3E");
+  --tear-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 64' preserveAspectRatio='none'%3E%3Cpath d='M0 0 L3.89 0 L1.52 3.26 L2.95 6.8 L2.87 12.56 L3.68 17.92 L3.48 22.82 L2.35 28.68 L3.70 36.31 L1.02 44.2 L2.30 51.07 L1.42 55.92 L3.89 64 L0 64Z'/%3E%3C/svg%3E");
+  --tear:
+    linear-gradient(#000 0 0) center / calc(100% - 8px) calc(100% - 8px) no-repeat,
+    var(--tear-top) top / 64px 4px repeat-x,
+    var(--tear-bottom) bottom / 64px 4px repeat-x,
+    var(--tear-left) left / 4px 64px repeat-y,
+    var(--tear-right) right / 4px 64px repeat-y;
   --edge-shade: rgb(96 66 24 / 0.1);
 
   /* Type: the hand (Excalifont) for titles and chord names, the typewriter (Courier Prime) for all small text */
@@ -111,6 +123,8 @@ html[data-design="paper"] {
   --hairline: 1px;
   --rule-thick: 2px; /* the heavy rule, and the focus ring */
   --shadow-slip: 0 0 0 1px var(--rule-strong), 0 1px 1px rgb(58 40 12 / 0.2), 0 8px 16px -6px rgb(58 40 12 / 0.34);
+  /* The shadow of a torn slip: a drop shadow follows the tear, where a box shadow would be cut off by the mask. */
+  --drop-slip: drop-shadow(0 0 0.5px rgb(58 40 12 / 0.45)) drop-shadow(0 6px 7px rgb(58 40 12 / 0.28));
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
   --fast: 120ms;
   --slow: 220ms;
@@ -168,6 +182,7 @@ html[data-design="paper"].dark {
   --tex-mark: url("./tex/mark-dark.svg");
   --edge-shade: rgb(0 0 0 / 0.3);
   --shadow-slip: 0 0 0 1px var(--rule-strong), 0 1px 1px rgb(0 0 0 / 0.4), 0 8px 16px -6px rgb(0 0 0 / 0.6);
+  --drop-slip: drop-shadow(0 0 0.5px rgb(0 0 0 / 0.7)) drop-shadow(0 6px 7px rgb(0 0 0 / 0.5));
   /* The strings and frets are drawn clearly lighter than the inlay dots: the grid reads first, the dots under it. */
   --string: color-mix(in srgb, var(--ink) 72%, transparent);
   --inlay: color-mix(in srgb, var(--ink) 50%, transparent); /* ivory thins out on navy: 4:1, not 2.3:1 */
@@ -674,14 +689,21 @@ html[data-design="paper"] {
     }
   }
 
-  /* Menus and popovers: a slip of lighter paper that lies on the sheet. */
+  /* Menus and popovers: a slip of lighter paper, with the creases of the sheet, torn a little at its edges. It lies
+     on the sheet: its shadow is on the box that places it, so it follows the tear. */
   [data-slot="select-content"],
   [data-slot="popover-content"] {
-    border-radius: var(--radius);
-    background: var(--paper-slip);
-    box-shadow: var(--shadow-slip);
+    border-radius: 0;
+    background:
+      var(--tex-crease) 0 0 / 1200px,
+      var(--paper-slip);
+    box-shadow: none;
+    mask: var(--tear);
     color: var(--ink);
     font-size: var(--type-sm);
+  }
+  :is([data-slot="select-positioner"], [data-slot="popover-positioner"]) {
+    filter: var(--drop-slip);
   }
   /* A list as wide as its longest item, so no name is cut: at least as wide as the field, at most the sheet. */
   [data-slot="select-content"] {
@@ -1071,7 +1093,9 @@ html[data-design="paper"] {
   }
   [data-slot="drawer"] {
     border-right: var(--hairline) solid var(--rule-strong);
-    background: var(--paper-slip);
+    background:
+      var(--tex-crease) 0 0 / 1200px,
+      var(--paper-slip);
     box-shadow: var(--shadow-slip);
     color: var(--ink);
   }
@@ -1097,7 +1121,9 @@ html[data-design="paper"] {
   /* A control of the playbar on a phone: a slip of paper that rises from the foot of the sheet. */
   [data-slot="sheet"] {
     border-top: var(--hairline) solid var(--rule-strong);
-    background: var(--paper-slip);
+    background:
+      var(--tex-crease) 0 0 / 1200px,
+      var(--paper-slip);
     box-shadow: var(--shadow-slip);
     color: var(--ink);
   }
@@ -2103,8 +2129,8 @@ html[data-design="paper"] {
         font-weight: 700;
       }
     }
-    /* The parts */
-    li > button {
+    /* The parts: a row is the name and its volume. The part that plays has the marker over its name. */
+    [data-slot="part"] {
       border-radius: var(--radius);
       font-size: var(--type-sm);
       @media (hover: hover) {
@@ -2112,7 +2138,11 @@ html[data-design="paper"] {
           background: var(--wash);
         }
       }
-      &[aria-pressed="true"] {
+      button[aria-pressed="true"] [data-slot="part-name"] {
+        margin-inline: -0.25em;
+        padding-inline: 0.25em;
+        background: var(--tex-mark) center 60% / 100% 80% no-repeat;
+        color: var(--on-mark);
         font-weight: 700;
       }
     }
@@ -2124,19 +2154,7 @@ html[data-design="paper"] {
    The component aligns it at the button's right edge: half the slip, less half the button, moves it back to the centre. */
 @media (min-width: 48rem) {
   html[data-design="paper"] [data-slot="popover-content"][data-side="top"][data-align="end"]:has(> p.text-2xl) {
-    position: relative;
     translate: calc(50% - var(--tool) / 2) calc(-1 * (var(--space-14) + var(--space-1)));
-
-    /* The dashed line down to its button. */
-    &::before {
-      content: "";
-      position: absolute;
-      top: 100%;
-      left: 50%;
-      height: calc(var(--space-14) + var(--space-1));
-      border-left: var(--hairline) dashed var(--rule-strong);
-      pointer-events: none;
-    }
   }
 }
 

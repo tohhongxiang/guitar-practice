@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  CheckIcon,
   ChevronDownIcon,
   ChevronUpIcon,
   GaugeIcon,
@@ -401,14 +400,19 @@ export function PartsMenu({
       <PopoverContent side="top" align="start" className="w-80 p-2">
         <ul aria-label="Parts" className="max-h-72 overflow-y-auto">
           {parts.map((p, i) => (
-            <li key={i} className="flex items-center gap-1">
+            <li
+              key={i}
+              data-slot="part"
+              className="flex items-center gap-1 rounded-md transition-colors hover:bg-muted"
+            >
               <button
                 onClick={() => onPart(i)}
                 aria-pressed={i === part}
-                className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-2 text-left text-sm transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-pressed:font-semibold"
+                className="flex min-w-0 flex-1 items-center rounded-md px-3 py-2 text-left text-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-pressed:font-semibold"
               >
-                <CheckIcon className={cn("size-4 shrink-0", i !== part && "invisible")} />
-                <span className="truncate">{p.name}</span>
+                <span data-slot="part-name" className="truncate">
+                  {p.name}
+                </span>
               </button>
               <VolumeControl label={p.name} value={volumes[i]} onChange={(v) => onVolume(i, v)} open />
             </li>
