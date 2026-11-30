@@ -28,6 +28,9 @@ const positionAt = (song: Song, c: Clock) => {
   return passed < 0 ? c.from + passed / tempoScale(song, c.from) : unwarp(song, warp(song, c.from) + passed);
 };
 
+/** Where a song ends, in sixteenths. */
+const lengthOf = (song: Song) => barStarts(song.parts[0].played).at(-1) ?? 0;
+
 /** `looped`: the song as it plays with Loop on, if it differs. A scale that ends on its first note leaves out its last
  * note, so that note plays once. */
 export function useTransport(written: Song, looped?: Song) {
@@ -39,10 +42,10 @@ export function useTransport(written: Song, looped?: Song) {
   const mine = marked?.song === written ? marked : null;
   const section = mine?.section ?? null;
   const loop = mine ? mine.loop : songLoop;
-  /** What plays with a section, or with a Loop of the song. A section plays as written: its end is not the end of the
-   * song. */
+  /** What plays with a section and a Loop of the song. A section is in the bars of the song on show: marking it does
+   * not draw another score. */
   const arranged = (section: Section | null, songLoop: boolean) => {
-    const song = songLoop && looped && !section ? looped : written;
+    const song = songLoop && looped ? looped : written;
     return { song, span: section && sectionSpan(song.parts[0], section) };
   };
   const { song, span } = arranged(section, songLoop);
@@ -56,7 +59,7 @@ export function useTransport(written: Song, looped?: Song) {
   const [count, setCount] = useState<number | null>(null);
   const [state, setState] = useState<TransportState>("paused");
   const clock = useRef<Clock | null>(null);
-  const total = barStarts(song.parts[0].played).at(-1) ?? 0;
+  const total = lengthOf(song);
   const playing = state !== "paused";
   /** Where a pass starts: at the section, or at the top of the song. */
   const origin = span?.start ?? 0;
@@ -73,9 +76,9 @@ export function useTransport(written: Song, looped?: Song) {
   };
 
   const start = async (at: number, { atSpeed = speed, countIn = true, as = { song, span } } = {}) => {
-    // Nothing plays after the end of a section: from there, a pass starts at its first bar. From before the section,
-    // the song plays into it.
-    const from = as.span && at >= as.span.end ? as.span.start : at;
+    // Nothing plays after the end of a section, or of the song: from there, a pass starts at its first bar. From
+    // before a section, the song plays into it.
+    const from = at >= (as.span?.end ?? lengthOf(as.song)) ? (as.span?.start ?? 0) : at;
     const sixteenth = secondsPerSixteenth(as.song.bpm, atSpeed);
     // A pass that starts at the first bar of a section has its count-in. So has a start in the place of one that a
     // new speed or a new section cuts short: one that still loads, or that still counts in.
@@ -97,8 +100,10 @@ export function useTransport(written: Song, looped?: Song) {
     try {
       t0 = await playHits(hits, clicks);
     } catch {
-      // The notes did not load: nothing of the old sound and its clock stays behind a stopped player.
+      // The notes did not load: nothing of the old sound and its clock stays behind a stopped player, which waits
+      // where this start began.
       pause();
+      setPos(from);
       return;
     }
     if (t0 === null) return;
@@ -106,8 +111,8 @@ export function useTransport(written: Song, looped?: Song) {
     setState("playing");
   };
 
-  /** Plays on from the playhead, or from the start of a pass if the song is at its end. */
-  const play = () => start(pos >= total ? origin : pos);
+  /** Plays on from the playhead. */
+  const play = () => start(pos);
 
   /** Back to the start of a pass, stopped: Play starts it. */
   const restart = () => {
@@ -159,7 +164,7 @@ export function useTransport(written: Song, looped?: Song) {
    * two ends would cross, the other end is the end of the song on its side: a start that is marked while the song
    * plays lets it play on, to where the end is marked. */
   const markSection = (end: keyof Section) => {
-    const whole = { from: 0, to: written.parts[0].bars.length - 1 };
+    const whole = { from: 0, to: song.parts[0].bars.length - 1 };
     const next = { ...whole, ...section, [end]: barAt(now()) };
     changeSection(next.from <= next.to ? next : { ...whole, [end]: next[end] });
   };

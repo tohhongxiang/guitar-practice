@@ -77,8 +77,8 @@ export function Score({
   const host = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLDivElement>(null);
   const drawn = useRef<Drawn[]>([]);
-  const followed = useRef<HTMLElement>(null);
-  const shown = useRef({ active: -1, follow: false, dragging: false });
+  // The row that the page followed the playhead to, by its first bar: a redraw makes new rows.
+  const followed = useRef<string>(undefined);
   const [width, setWidth] = useState(0);
   // The bars of the last drawing. A new drawing makes a new list.
   const [boxes, setBoxes] = useState<Box[]>([]);
@@ -129,14 +129,10 @@ export function Score({
     };
   }, [song, bars, notation, width, barMin]);
 
+  // The playhead: a stroke over the note that plays, in its row.
   useEffect(() => {
     const playhead = head.current;
     if (!host.current || !playhead) return;
-    // A redraw alone (another part) keeps the page where it is; only a moving playhead scrolls it. So does the end of a
-    // drag, which can leave the playhead out of view: the drag scrolls the page.
-    const moved =
-      shown.current.active !== active || shown.current.follow !== follow || shown.current.dragging !== dragging;
-    shown.current = { active, follow, dragging };
     for (const el of host.current.querySelectorAll(".vf-active")) el.classList.remove("vf-active");
     const d = drawn.current[active];
     if (!d) {
@@ -150,20 +146,28 @@ export function Score({
       height: `${d.row.offsetHeight}px`,
     });
     playhead.hidden = false;
+  }, [active, boxes]);
+
+  // The page goes with the playhead: to each new row of a song that plays, and to a playhead that a click, a section
+  // or the end of a drag left out of view. A redraw alone (another part) keeps the page where it is, so this does not
+  // depend on the drawing.
+  useEffect(() => {
+    const row = drawn.current[active]?.row;
+    if (!row) return;
     // A drag holds the page still, so the bars stay under the pointer. It can scroll the page itself: when it ends,
     // the page goes back to the row of the playhead, also the one that it followed before.
     if (dragging) {
-      followed.current = null;
+      followed.current = undefined;
       return;
     }
-    if (moved && (follow ? d.row !== followed.current : !inView(d.row)))
+    if (follow ? row.dataset.bar !== followed.current : !inView(row))
       // Chrome ignores reduced motion for a smooth scroll: the jump is chosen here.
-      d.row.scrollIntoView({
+      row.scrollIntoView({
         block: "start",
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
       });
-    followed.current = follow ? d.row : null;
-  }, [active, boxes, follow, dragging]);
+    followed.current = follow ? row.dataset.bar : undefined;
+  }, [active, follow, dragging]);
 
   const marked = draft ?? section;
   const boxed = marked ? segments(boxes, marked) : [];

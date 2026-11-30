@@ -92,13 +92,35 @@ test("nothing plays after the end of a section: from there, Play starts at its f
   expect(audio.playHits.mock.calls[0][0].map((h) => h.at * 16)).toEqual([16, 32]);
 });
 
-test("a key marks an end of a section in the bars of the scale as written, also while its Loop plays one bar less", () => {
+test("a section is in the bars of the song on show: a scale whose Loop plays one bar less stays on show", () => {
   const looped = loadSong({ ...source, parts: [{ name: "Guitar", bars: bars.slice(0, -1) }] });
   const { result } = renderHook(() => useTransport(song, looped));
   act(() => result.current.setLoop(true));
   expect(result.current.song).toBe(looped);
   act(() => result.current.markSection("from"));
-  expect(result.current.section).toEqual({ from: 0, to: 3 });
+  expect(result.current).toMatchObject({ section: { from: 0, to: 2 }, song: looped });
+  act(() => result.current.setSection(null));
+  expect(result.current).toMatchObject({ loop: true, song: looped });
+});
+
+test("a seek to the end of a song that plays starts it again from the top, after the count-in", async () => {
+  const { result } = renderHook(() => useTransport(song));
+  await act(async () => result.current.play());
+  await act(async () => result.current.start(64));
+  expect(result.current.pos).toBe(0);
+  const [hits, clicks = []] = audio.playHits.mock.calls[1];
+  expect(hits).toHaveLength(4);
+  expect(clicks.filter((c) => !c.bus)).toHaveLength(4);
+});
+
+test("notes that do not load at the wrap of a song that loops leave the playhead at the top", async () => {
+  const { result } = renderHook(() => useTransport(song));
+  act(() => result.current.setLoop(true));
+  await act(async () => result.current.play());
+  audio.audioTime.mockReturnValue(5.1);
+  audio.playHits.mockRejectedValueOnce(new Error("offline"));
+  await frames();
+  expect(result.current).toMatchObject({ playing: false, pos: 0 });
 });
 
 test("a cleared section lets a song that plays go on, with the bars after it", async () => {
