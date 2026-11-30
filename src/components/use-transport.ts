@@ -75,8 +75,9 @@ export function useTransport(written: Song, looped?: Song) {
     // the song plays into it.
     const from = as.span && at >= as.span.end ? as.span.start : at;
     // A pass that starts at the first bar of a section has its count-in. So has a start in the place of one that a
-    // new speed or a new section cuts short: one that still loads, or that still counts in.
-    const cut = clock.current ? clock.current.countIn && audioTime() < clock.current.t0 : state === "loading";
+    // new speed or a new section cuts short: one that still counts in, or one that still loads. Only a start with a
+    // count-in takes the clock away before its notes are loaded, so a song that plays with no clock waits for one.
+    const cut = clock.current ? clock.current.countIn && audioTime() < clock.current.t0 : playing;
     const counted = countIn || from !== at || cut;
     // A count-in starts in silence.
     if (counted || !playing) {
@@ -180,6 +181,7 @@ export function useTransport(written: Song, looped?: Song) {
       return;
     }
     clock.current = null;
+    setCount(null);
     // Each pass of a section has its count-in: time to move the hand back. A whole song loops in time.
     if (loop) start(origin, { countIn: !!span });
     else {

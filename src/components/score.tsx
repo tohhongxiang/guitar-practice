@@ -147,6 +147,8 @@ export function Score({
       height: `${d.row.offsetHeight}px`,
     });
     playhead.hidden = false;
+    // A drag holds the page still, so the bars stay under the pointer. The page follows again when the drag ends.
+    if (draft) return;
     if (moved && (follow ? d.row !== followed.current : !inView(d.row)))
       // Chrome ignores reduced motion for a smooth scroll: the jump is chosen here.
       d.row.scrollIntoView({
@@ -154,7 +156,7 @@ export function Score({
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
       });
     followed.current = follow ? d.row : null;
-  }, [active, boxes, follow]);
+  }, [active, boxes, follow, draft]);
 
   const marked = draft ?? section;
   const boxed = marked ? segments(boxes, marked) : [];

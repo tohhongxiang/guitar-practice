@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, mock, test } from "bun:test";
+import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
 import { act, createEvent, fireEvent, render, waitFor } from "@testing-library/react";
 import { loadSong, type Section, SONGS, timeline } from "@/lib/songs";
 import { Score } from "./score";
@@ -132,6 +132,30 @@ test("draws the part in rows, marks the playing note and seeks to the note click
   expect(onSection).toHaveBeenCalledTimes(2);
   expect(onSeek).not.toHaveBeenCalled();
   onSection.mockClear();
+
+  // While a drag is on, the page does not follow the playhead to another row: the bars stay under the pointer.
+  const scrolled = spyOn(HTMLElement.prototype, "scrollIntoView");
+  const follow = (active: number) => (
+    <Score
+      song={song}
+      bars={bars}
+      notation
+      active={active}
+      follow
+      onSeek={onSeek}
+      section={null}
+      onSection={onSection}
+    />
+  );
+  fireEvent.pointerDown(row, { ...pointer, clientX: 0 });
+  fireEvent.pointerMove(row, { ...pointer, clientX: 40 });
+  rerender(follow(notes.length - 1));
+  expect(scrolled).not.toHaveBeenCalled();
+  fireEvent.pointerUp(row, { ...pointer, clientX: 40 });
+  rerender(follow(first));
+  expect(scrolled).toHaveBeenCalled();
+  onSection.mockClear();
+  rerender(withSection(null));
 
   // A press that the browser takes away, to scroll the page, does nothing.
   fireEvent.pointerDown(row, { ...pointer, clientX: 0 });

@@ -158,6 +158,19 @@ test("a start in the place of one that still loads keeps the count-in", async ()
   expect(clicks.filter((c) => !c.bus)).toHaveLength(4);
 });
 
+test("a start in the place of a pass that still loads, while the song plays, keeps the count-in", async () => {
+  const { result } = renderHook(() => useTransport(song));
+  await act(async () => result.current.play());
+  audio.audioTime.mockReturnValue(1.5);
+  // The samples of the new section do not come.
+  audio.playHits.mockReturnValueOnce(new Promise(() => {}));
+  act(() => result.current.setSection({ from: 2, to: 3 }));
+  expect(result.current.state).toBe("playing");
+  await act(async () => result.current.changeSpeed(2));
+  const [, clicks = []] = audio.playHits.mock.calls[2];
+  expect(clicks.filter((c) => !c.bus)).toHaveLength(4);
+});
+
 test("a section that is marked away from the playhead of a song that plays starts with its count-in", async () => {
   const { result } = renderHook(() => useTransport(song));
   await act(async () => result.current.play());
