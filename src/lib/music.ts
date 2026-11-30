@@ -26,7 +26,7 @@ export const ROOTS: Root[] = [
 ];
 
 export const QUALITIES = ["Major", "Minor", "Dominant", "Diminished", "Augmented", "Suspended", "Minor-major"] as const;
-export type Quality = (typeof QUALITIES)[number];
+type Quality = (typeof QUALITIES)[number];
 
 const PREFIXES: [string, Quality][] = [
   ["mmaj", "Minor-major"],
@@ -50,7 +50,7 @@ export const pretty = (s: string) => s.replace(/#/g, "♯").replace(/(?<=[A-Gm0-
 
 export const suffixLabel = (suffix: string) => (suffix === "major" ? "" : suffix === "minor" ? "m" : suffix);
 
-export type Chord = {
+type Chord = {
   key: string;
   suffix: string;
   name: string;
@@ -139,7 +139,7 @@ export function scaleKey(root: string, { steps }: ScaleShape) {
   return tonic + (minor ? "m" : "");
 }
 
-export type TabNote = { string: number; fret: number; root: boolean };
+type TabNote = { string: number; fret: number; root: boolean };
 
 export function scaleTab(root: string, { steps }: ScaleShape): TabNote[] {
   const rootFret = (Note.chroma(root) - Note.chroma("E") + 12) % 12;

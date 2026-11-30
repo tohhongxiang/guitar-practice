@@ -70,7 +70,7 @@ export function Tip({ label, children }: { label?: string; children: React.React
 }
 
 /** Seconds as m:ss. */
-export const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 /** The position slider, with the time played on its left and the time left on its right. */
 export function SeekBar({

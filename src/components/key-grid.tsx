@@ -1,7 +1,7 @@
 import { SlidingPill } from "@/components/sliding-pill";
 import { cn } from "@/lib/utils";
 
-export type Choice<T> = { value: T; label: string; wide?: boolean };
+type Choice<T> = { value: T; label: string; wide?: boolean };
 
 export function KeyGrid<T>({
   label,

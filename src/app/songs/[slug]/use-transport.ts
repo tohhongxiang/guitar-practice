@@ -13,7 +13,7 @@ import {
 } from "@/lib/songs";
 
 type Clock = { t0: number; from: number; sixteenth: number };
-export type TransportState = "paused" | "loading" | "playing";
+type TransportState = "paused" | "loading" | "playing";
 
 const positionAt = (song: Song, c: Clock) => {
   const passed = (audioTime() - c.t0) / c.sixteenth;

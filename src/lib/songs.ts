@@ -29,9 +29,9 @@ import whatYouKnowInfo from "@/songs/what-you-know/metadata.json";
 import type { Click, Hit } from "./audio";
 import { STRING_NAMES, TUNING } from "./music";
 
-export const BAR = 16;
+const BAR = 16;
 export const BEAT = 4;
-export const COUNT_IN = BAR;
+const COUNT_IN = BAR;
 export const TRIPLET = 4 / 3;
 export const NOTE_VALUES: Record<number, string> = {
   1: "16",
@@ -80,7 +80,7 @@ export type SongNote = {
 export type SongEvent = { at: number; length: number; notes: SongNote[] };
 export type Mark = { name: string; at: number };
 export const JUMPS = ["D.S. al Coda", "D.S. al Fine", "D.C. al Coda", "D.C. al Fine"] as const;
-export const DYNAMICS = { pp: 0.4, p: 0.55, mp: 0.75, mf: 1, f: 1.25, ff: 1.5 };
+const DYNAMICS = { pp: 0.4, p: 0.55, mp: 0.75, mf: 1, f: 1.25, ff: 1.5 };
 export type Dynamic = { name: keyof typeof DYNAMICS; at: number };
 export type Bar = {
   chords: Mark[];
@@ -222,13 +222,13 @@ export const noteMidi = (n: SongNote, chord: SongNote[], capo = 0) =>
 
 const meter = (bar: Bar) => (bar.time ?? "4/4").split("/").map(Number);
 
-export function barLength(bar: Bar) {
+function barLength(bar: Bar) {
   const [count, unit] = meter(bar);
   return (count * BAR) / unit;
 }
 
 /** The metronome's beat, in sixteenths: a dotted quarter in 6/8, 9/8 and 12/8, else the signature's note. */
-export function beatLength(bar: Bar) {
+function beatLength(bar: Bar) {
   const [count, unit] = meter(bar);
   return unit === 8 && count > 3 && count % 3 === 0 ? 6 : BAR / unit;
 }
@@ -426,7 +426,7 @@ type BarSource = z.infer<typeof BarSource>;
 const BarEntry = z.union([z.string(), BarSource]);
 type BarEntry = z.infer<typeof BarEntry>;
 
-export const SongFile = z.strictObject({
+const SongFile = z.strictObject({
   slug: z.string().regex(SLUG, "kebab-case, the same as the folder name"),
   version: z.string().regex(SLUG, "kebab-case, the same as the file name").default("studio"),
   title: z.string().min(1),
