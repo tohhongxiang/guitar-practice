@@ -1,3 +1,5 @@
+import { midiName, pretty, TUNING } from "@/lib/music";
+
 // The neck of the chord finder: its sizes, and its strings, frets and inlays. The home page of the "paper" design draws it too.
 export const FRETS = 15,
   LABEL = 30,
@@ -13,11 +15,12 @@ export const cx = (f: number) => (f === 0 ? LABEL + 24 : NUT + (f - 0.5) * FW);
 export const width = (frets = FRETS) => NUT + frets * FW + 12;
 export const HEIGHT = y(0) + 40;
 
-/** The neck from the nut to the last fret, with the fret numbers under it. Notes go on top, as children of the same SVG. */
-export function Neck({ frets = FRETS }: { frets?: number }) {
+/** The neck from the nut to the last fret, with the fret numbers under it. Notes go on top, as children of the same SVG.
+ * `bare` frets have no inlay dots: a dot between two notes reads as a stray mark. */
+export function Neck({ frets = FRETS, bare = [] }: { frets?: number; bare?: number[] }) {
   return (
     <>
-      {INLAYS.filter((f) => f <= frets).map((f) => (
+      {INLAYS.filter((f) => f <= frets && !bare.includes(f)).map((f) => (
         <circle
           key={f}
           data-slot="inlay"
@@ -28,6 +31,7 @@ export function Neck({ frets = FRETS }: { frets?: number }) {
         />
       ))}
       {frets >= 12 &&
+        !bare.includes(12) &&
         [y(1) + SG / 2, y(4) - SG / 2].map((cy) => (
           <circle key={cy} data-slot="inlay" cx={cx(12)} cy={cy} r={6} className="fill-muted-foreground/30" />
         ))}
@@ -67,6 +71,54 @@ export function Neck({ frets = FRETS }: { frets?: number }) {
           {f}
         </text>
       ))}
+    </>
+  );
+}
+
+/** A note on the board, with its name in it (sharps, unless a `name` spells it). The root is solid. The note that
+ * plays has a ring around it. */
+export function NoteDot({
+  s,
+  f,
+  root = false,
+  active = false,
+  name = midiName(TUNING[s] + f),
+}: {
+  s: number;
+  f: number;
+  root?: boolean;
+  active?: boolean;
+  name?: string;
+}) {
+  return (
+    <>
+      {active && (
+        <circle
+          data-slot="note-ring"
+          cx={cx(f)}
+          cy={y(s)}
+          r={16.5}
+          strokeWidth={3}
+          className="fill-none stroke-primary"
+        />
+      )}
+      <circle
+        cx={cx(f)}
+        cy={y(s)}
+        r={12}
+        strokeWidth={2}
+        className={root ? "fill-foreground stroke-foreground" : "fill-card stroke-foreground"}
+      />
+      <text
+        x={cx(f)}
+        y={y(s) + 4.5}
+        fontSize="12.5"
+        fontWeight="700"
+        textAnchor="middle"
+        className={root ? "fill-background" : "fill-foreground"}
+      >
+        {pretty(name)}
+      </text>
     </>
   );
 }

@@ -34,6 +34,10 @@
       font-size: var(--text-sm);
       rotate: -1.5deg;
     }
+    /* The note that plays (on the scales): a ring of the marker pen. */
+    [data-slot="note-ring"] {
+      stroke: var(--mark);
+    }
     /* The note a click would place: the same note, in faint ink. */
     [data-slot="ghost-note"] {
       opacity: 0.4;
