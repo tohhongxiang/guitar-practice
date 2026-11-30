@@ -117,7 +117,7 @@ export function Score({
   const [boxes, setBoxes] = useState<Box[]>([]);
   // A press on the score: its bar, where it began, and where the pointer is now. A press that moves is a drag across
   // bars. A press that stays is a click on a note.
-  const press = useRef<{ bar: number; x: number; y: number; at: { x: number; y: number } } | null>(null);
+  const press = useRef<{ bar: number; x: number; y: number; at: { x: number; y: number }; drag: boolean } | null>(null);
   // The section while a drag draws it.
   const [draft, setDraft] = useState<Section | null>(null);
   const dragging = draft !== null;
@@ -204,8 +204,9 @@ export function Score({
       const from = press.current;
       if (from) {
         const { top, bottom } = view.getBoundingClientRect();
-        if (from.at.y < top + SCROLL_EDGE) view.scrollTop -= SCROLL_STEP;
-        if (from.at.y > bottom - SCROLL_EDGE) view.scrollTop += SCROLL_STEP;
+        // Only toward the side the pointer went: a drag along the top row in view does not scroll it away.
+        if (from.at.y < top + SCROLL_EDGE && from.at.y < from.y) view.scrollTop -= SCROLL_STEP;
+        if (from.at.y > bottom - SCROLL_EDGE && from.at.y > from.y) view.scrollTop += SCROLL_STEP;
         const next = sectionTo(boxes, from.bar, from.at);
         setDraft((d) => (d?.from === next.from && d.to === next.to ? d : next));
       }
@@ -215,13 +216,9 @@ export function Score({
     return () => cancelAnimationFrame(raf);
   }, [dragging, boxes]);
 
-  /** Moves the playhead to the note nearest to a point, in the row at its height. */
+  /** Moves the playhead to the note nearest to a point, in the row of the bar under it. */
   const seek = (x: number, y: number) => {
-    const row = drawn.current.find(({ row }) => {
-      const { top, bottom } = row.getBoundingClientRect();
-      return !outside(y, top, bottom);
-    })?.row;
-    if (!row) return;
+    const { row } = boxes[barUnder(boxes, x, y)];
     const at = x - row.getBoundingClientRect().left;
     const inRow = drawn.current.filter((d) => d.row === row);
     onSeek(drawn.current.indexOf(nearest(inRow, (d) => Math.abs(d.x - at))));
@@ -232,7 +229,7 @@ export function Score({
     // The score keeps the pointer, so the press ends here wherever the pointer goes.
     e.currentTarget.setPointerCapture(e.pointerId);
     const at = { x: e.clientX, y: e.clientY };
-    press.current = { ...at, at, bar: barUnder(boxes, at.x, at.y) };
+    press.current = { ...at, at, bar: barUnder(boxes, at.x, at.y), drag: false };
   };
   const movePress = (e: React.PointerEvent) => {
     const from = press.current;
@@ -242,13 +239,17 @@ export function Score({
     // the side counts: up and down, it scrolls the page.
     const [dx, dy] = [from.at.x - from.x, from.at.y - from.y];
     const far = e.pointerType === "touch" ? Math.abs(dx) >= 12 : Math.hypot(dx, dy) >= 6;
-    if (!dragging && far) setDraft({ from: from.bar, to: from.bar });
+    if (far && !from.drag) {
+      // The press knows that it is a drag at once: its end can come before the next render.
+      from.drag = true;
+      setDraft({ from: from.bar, to: from.bar });
+    }
   };
   const endPress = (e: React.PointerEvent) => {
     const from = press.current;
     if (from && e.type === "pointerup") {
       // To the bar under the pointer now: the frame loop has not drawn the last move of a fast drag.
-      if (dragging) onSection(sectionTo(boxes, from.bar, { x: e.clientX, y: e.clientY }));
+      if (from.drag) onSection(sectionTo(boxes, from.bar, { x: e.clientX, y: e.clientY }));
       else seek(e.clientX, e.clientY);
     }
     press.current = null;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { audioTime, playHits, setVolume, stopAll } from "@/lib/audio";
 import {
   BEAT,
@@ -14,7 +14,8 @@ import {
   warp,
 } from "@/lib/songs";
 
-type Clock = { t0: number; from: number; sixteenth: number };
+/** When the music starts at `from`, on the audio clock. With `countIn`, the count-in is before that. */
+type Clock = { t0: number; from: number; sixteenth: number; countIn: boolean };
 type TransportState = "paused" | "loading" | "playing";
 /** What has a volume: a part of the song, or the metronome. */
 type Channel = number | "metronome";
@@ -73,8 +74,10 @@ export function useTransport(written: Song, looped?: Song) {
     // Nothing plays after the end of a section: from there, a pass starts at its first bar. From before the section,
     // the song plays into it.
     const from = as.span && at >= as.span.end ? as.span.start : at;
+    // A count-in that a new speed or a new section cuts short starts again.
+    const counted = countIn || (!!clock.current?.countIn && audioTime() < clock.current.t0);
     // A count-in starts in silence.
-    if (countIn || !playing) {
+    if (counted || !playing) {
       clock.current = null;
       stopAll();
     }
@@ -82,7 +85,7 @@ export function useTransport(written: Song, looped?: Song) {
     if (!playing) setState("loading");
     setPos(from);
     const sixteenth = secondsPerSixteenth(as.song.bpm, atSpeed);
-    const { hits, clicks, lead } = schedule(as.song, from, sixteenth, countIn, as.span?.end);
+    const { hits, clicks, lead } = schedule(as.song, from, sixteenth, counted, as.span?.end);
     let t0: number | null;
     try {
       t0 = await playHits(hits, clicks);
@@ -91,7 +94,7 @@ export function useTransport(written: Song, looped?: Song) {
       return;
     }
     if (t0 === null) return;
-    clock.current = { t0: t0 + lead, from, sixteenth };
+    clock.current = { t0: t0 + lead, from, sixteenth, countIn: counted };
     setState("playing");
   };
 
@@ -163,39 +166,35 @@ export function useTransport(written: Song, looped?: Song) {
     else setPartVolume(channel, next);
   };
 
-  // The frame loop below lives longer than one render, so it reads the newest loop setting, section and start from here.
-  const latest = useRef({ loop, span, start });
-  useEffect(() => {
-    latest.current = { loop, span, start };
+  /** One frame of a song that plays: the playhead moves, and at the end of a pass the song stops or starts again. */
+  const onFrame = useEffectEvent(() => {
+    const c = clock.current;
+    // No clock while the audio is scheduled again: the frames wait for it.
+    if (!c) return;
+    const p = positionAt(song, c);
+    if (p < (span?.end ?? total)) {
+      setCount(c.countIn && p < c.from ? Math.floor((p - countInFrom(c.from)) / BEAT) + 1 : null);
+      setPos(Math.max(c.from, p));
+      return;
+    }
+    clock.current = null;
+    // Each pass of a section has its count-in: time to move the hand back. A whole song loops in time.
+    if (loop) start(origin, { countIn: !!span });
+    else {
+      setState("paused");
+      // A section played once is ready for the next pass. A song stays at its end.
+      setPos(span ? span.start : total);
+    }
   });
 
   useEffect(() => {
     if (state !== "playing") return;
-    let raf = 0;
-    const tick = () => {
-      const c = clock.current;
-      const p = c ? positionAt(song, c) : 0;
-      const { loop, span, start } = latest.current;
-      if (c && p >= (span?.end ?? total)) {
-        clock.current = null;
-        if (!loop) {
-          setState("paused");
-          // A section played once is ready for the next pass. A song stays at its end.
-          setPos(span ? span.start : total);
-          return;
-        }
-        // No clock until the audio is scheduled again. The frame loop keeps running and waits for it.
-        // Each pass of a section has its count-in: time to move the hand back. A whole song loops in time.
-        start(span?.start ?? 0, { countIn: !!span });
-      } else if (c) {
-        setCount(p < c.from ? Math.floor((p - countInFrom(c.from)) / BEAT) + 1 : null);
-        setPos(Math.max(c.from, p));
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
+    let raf = requestAnimationFrame(function frame() {
+      onFrame();
+      raf = requestAnimationFrame(frame);
+    });
     return () => cancelAnimationFrame(raf);
-  }, [state, total, song]);
+  }, [state]);
 
   useEffect(() => volumes.forEach((v, i) => setVolume(v, i)), [volumes]);
   useEffect(() => setVolume(metronome, "metronome"), [metronome]);

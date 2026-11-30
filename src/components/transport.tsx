@@ -175,7 +175,7 @@ export function VolumeControl({
   icon?: LucideIcon;
   /** The label under the button, in the transport. */
   caption?: string;
-  /** The key that mutes it, for the button of the transport. */
+  /** The key that mutes it, for its button of the transport: the mute button, or the button that opens the sheet. */
   "aria-keyshortcuts"?: string;
 }) {
   const sheet = useSheet();
@@ -217,6 +217,7 @@ export function VolumeControl({
             // under the button, so a speech command can say what the eye reads (WCAG 2.5.3).
             label={`${channel || label} volume`}
             caption={caption}
+            aria-keyshortcuts={keys}
             data-audible={caption ? value > 0 : undefined}
             data-slot="volume"
           >

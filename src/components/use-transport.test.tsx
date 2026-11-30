@@ -136,6 +136,17 @@ test("a song that plays goes on while the keys mark a section around the playhea
   expect(audio.playHits.mock.calls[2][0]).toHaveLength(0);
 });
 
+test("a count-in that a new section or a new speed cuts short starts again", async () => {
+  const { result } = renderHook(() => useTransport(song));
+  await act(async () => result.current.play());
+  // Half a second into the count-in of one second: the playhead waits in bar 1.
+  audio.audioTime.mockReturnValue(0.5);
+  await act(async () => result.current.markSection("from"));
+  await act(async () => result.current.changeSpeed(2));
+  for (const [, clicks = []] of audio.playHits.mock.calls) expect(clicks.filter((c) => !c.bus)).toHaveLength(4);
+  expect(audio.playHits.mock.calls).toHaveLength(3);
+});
+
 test("a section that is marked away from the playhead of a song that plays starts with its count-in", async () => {
   const { result } = renderHook(() => useTransport(song));
   await act(async () => result.current.play());

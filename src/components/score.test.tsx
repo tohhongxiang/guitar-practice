@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
-import { fireEvent, render, waitFor } from "@testing-library/react";
+import { act, createEvent, fireEvent, render, waitFor } from "@testing-library/react";
 import { loadSong, type Section, SONGS, timeline } from "@/lib/songs";
 import { Score } from "./score";
 import { fitWidths } from "./score-render";
@@ -120,11 +120,24 @@ test("draws the part in rows, marks the playing note and seeks to the note click
   expect(onSeek).not.toHaveBeenCalled();
   expect(container.querySelector("[data-slot=section]")).toBeNull();
 
+  // A fast drag: its end comes before the page draws its first move.
+  act(() => {
+    for (const [type, clientX] of [
+      ["pointerDown", 0],
+      ["pointerMove", 40],
+      ["pointerUp", 40],
+    ] as const)
+      row.dispatchEvent(createEvent[type](row, { ...pointer, clientX }));
+  });
+  expect(onSection).toHaveBeenCalledTimes(2);
+  expect(onSeek).not.toHaveBeenCalled();
+  onSection.mockClear();
+
   // A press that the browser takes away, to scroll the page, does nothing.
   fireEvent.pointerDown(row, { ...pointer, clientX: 0 });
   fireEvent.pointerMove(row, { ...pointer, clientX: 40 });
   fireEvent.pointerCancel(row, { ...pointer, clientX: 40 });
-  expect(onSection).toHaveBeenCalledTimes(1);
+  expect(onSection).not.toHaveBeenCalled();
   expect(onSeek).not.toHaveBeenCalled();
 
   // A section has one box for each row that holds a bar of it, and a button that clears it.
