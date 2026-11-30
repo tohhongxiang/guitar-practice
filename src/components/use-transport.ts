@@ -16,7 +16,6 @@ import {
 
 type Clock = { t0: number; from: number; sixteenth: number };
 type TransportState = "paused" | "loading" | "playing";
-type Span = ReturnType<typeof sectionSpan>;
 /** What has a volume: a part of the song, or the metronome. */
 type Channel = number | "metronome";
 
@@ -25,9 +24,6 @@ const positionAt = (song: Song, c: Clock) => {
   // The count-in, before `from`, keeps the tempo found there.
   return passed < 0 ? c.from + passed / tempoScale(song, c.from) : unwarp(song, warp(song, c.from) + passed);
 };
-
-/** Where playing from `from` ends: at the end of the section, if it starts before that, else at `otherwise`. */
-const endFrom = (span: Span, from: number, otherwise: number) => (span && from < span.end ? span.end : otherwise);
 
 /** `looped`: the song as it plays with Loop on, if it differs. A scale that ends on its first note leaves out its last
  * note, so that note plays once. */
@@ -73,7 +69,10 @@ export function useTransport(written: Song, looped?: Song) {
     setPos(p);
   };
 
-  const start = async (from: number, { atSpeed = speed, countIn = true, as = { song, span } } = {}) => {
+  const start = async (at: number, { atSpeed = speed, countIn = true, as = { song, span } } = {}) => {
+    // Nothing plays after the end of a section: from there, a pass starts at its first bar. From before the section,
+    // the song plays into it.
+    const from = as.span && at >= as.span.end ? as.span.start : at;
     // A count-in starts in silence.
     if (countIn || !playing) {
       clock.current = null;
@@ -83,7 +82,7 @@ export function useTransport(written: Song, looped?: Song) {
     if (!playing) setState("loading");
     setPos(from);
     const sixteenth = secondsPerSixteenth(as.song.bpm, atSpeed);
-    const { hits, clicks, lead } = schedule(as.song, from, sixteenth, countIn, endFrom(as.span, from, Infinity));
+    const { hits, clicks, lead } = schedule(as.song, from, sixteenth, countIn, as.span?.end);
     let t0: number | null;
     try {
       t0 = await playHits(hits, clicks);
@@ -149,7 +148,7 @@ export function useTransport(written: Song, looped?: Song) {
    * two ends would cross, the other end is the end of the song on its side: a start that is marked while the song
    * plays lets it play on, to where the end is marked. */
   const markSection = (end: keyof Section) => {
-    const whole = { from: 0, to: song.parts[0].bars.length - 1 };
+    const whole = { from: 0, to: written.parts[0].bars.length - 1 };
     const next = { ...whole, ...section, [end]: barAt(now()) };
     changeSection(next.from <= next.to ? next : { ...whole, [end]: next[end] });
   };
@@ -177,13 +176,12 @@ export function useTransport(written: Song, looped?: Song) {
       const c = clock.current;
       const p = c ? positionAt(song, c) : 0;
       const { loop, span, start } = latest.current;
-      const end = c ? endFrom(span, c.from, total) : 0;
-      if (c && p >= end) {
+      if (c && p >= (span?.end ?? total)) {
         clock.current = null;
         if (!loop) {
           setState("paused");
           // A section played once is ready for the next pass. A song stays at its end.
-          setPos(span && end === span.end ? span.start : total);
+          setPos(span ? span.start : total);
           return;
         }
         // No clock until the audio is scheduled again. The frame loop keeps running and waits for it.

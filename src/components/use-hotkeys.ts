@@ -12,7 +12,7 @@ if (typeof window !== "undefined") {
 }
 
 /** The keys of the speed, as on a video player, with or without Shift. */
-export const speedKeys = (slower: () => void, faster: () => void) => ({
+export const speedKeys = (slower: () => void, faster: () => void): Record<string, () => void> => ({
   "<": slower,
   ",": slower,
   ">": faster,
@@ -32,8 +32,9 @@ export function useHotkeys(keys: Record<string, (() => void) | false | null | un
     if (!act || target?.closest(TAKEN)) return;
     if (tabbed) {
       // A control that the Tab key went to keeps its own keys: Space presses a button, and a select finds a name by
-      // its letters.
-      if (target?.matches(e.key === " " ? "button" : "[role=combobox]")) return;
+      // its letters. The other keys of the page act there too.
+      const own = e.key === " " ? "button" : /^\w$/.test(e.key) ? "[role=combobox]" : null;
+      if (own && target?.matches(own)) return;
     }
     // A click left the focus on a control, and the key is not for that control. The control gives the focus up: with
     // it, the control would take the key as its own, and show the ring of a focus from the keys.

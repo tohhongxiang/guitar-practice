@@ -103,10 +103,13 @@ function Sheet({
   trigger,
   title,
   children,
+  onKeyDown,
 }: {
   trigger: React.ReactElement;
   title: string;
   children: React.ReactNode;
+  /** The keys that the sheet takes itself: the keys of the page do not act in a dialog. */
+  onKeyDown?: React.KeyboardEventHandler;
 }) {
   return (
     <Drawer.Root>
@@ -116,6 +119,7 @@ function Sheet({
         <Drawer.Viewport className="fixed inset-0 z-50 flex items-end">
           <Drawer.Popup
             data-slot="sheet"
+            onKeyDown={onKeyDown}
             className="w-full border-t px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] [transform:translateY(var(--drawer-swipe-movement-y))] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:[transform:translateY(100%)] data-starting-style:[transform:translateY(100%)] data-swiping:select-none"
           >
             <Drawer.Content className="mx-auto flex w-full max-w-md flex-col gap-4">
@@ -313,6 +317,8 @@ function SpeedMenu({ transport: { speed, setSpeed, changeSpeed } }: { transport:
   const faster = () => change(speed + SPEED_STEP);
   const keys = speedKeys(slower, faster);
   useHotkeys(keys);
+  // The keys of the page do not act in a dialog. The slip and the sheet of the speed take their own two keys.
+  const onKeyDown = (e: React.KeyboardEvent) => keys[e.key]?.();
   const sheet = useSheet();
   const trigger = (
     <IconButton label="Playback speed" caption={times(speed)} aria-pressed={speed !== 1} aria-keyshortcuts="< >">
@@ -358,7 +364,7 @@ function SpeedMenu({ transport: { speed, setSpeed, changeSpeed } }: { transport:
   );
   if (sheet)
     return (
-      <Sheet title="Playback speed" trigger={trigger}>
+      <Sheet title="Playback speed" trigger={trigger} onKeyDown={onKeyDown}>
         {panel}
       </Sheet>
     );
@@ -367,13 +373,7 @@ function SpeedMenu({ transport: { speed, setSpeed, changeSpeed } }: { transport:
       <Tip label={`Playback speed (${times(speed)})`}>
         <PopoverTrigger render={trigger} />
       </Tip>
-      {/* The keys of the page do not act in a dialog. The slip of the speed takes its own two keys itself. */}
-      <PopoverContent
-        side="top"
-        align="end"
-        className="gap-4 p-4"
-        onKeyDown={(e) => keys[e.key as keyof typeof keys]?.()}
-      >
+      <PopoverContent side="top" align="end" className="gap-4 p-4" onKeyDown={onKeyDown}>
         <p className="text-sm">Playback speed</p>
         {panel}
       </PopoverContent>

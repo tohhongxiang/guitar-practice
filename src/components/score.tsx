@@ -238,8 +238,10 @@ export function Score({
     const from = press.current;
     if (!from) return;
     from.at = { x: e.clientX, y: e.clientY };
-    // A small move is still a click. A finger moves more than a mouse before it means to drag.
-    const far = Math.hypot(from.at.x - from.x, from.at.y - from.y) >= (e.pointerType === "touch" ? 12 : 6);
+    // A small move is still a click. A finger moves more than a mouse before it means to drag, and only its way to
+    // the side counts: up and down, it scrolls the page.
+    const [dx, dy] = [from.at.x - from.x, from.at.y - from.y];
+    const far = e.pointerType === "touch" ? Math.abs(dx) >= 12 : Math.hypot(dx, dy) >= 6;
     if (!dragging && far) setDraft({ from: from.bar, to: from.bar });
   };
   const endPress = (e: React.PointerEvent) => {

@@ -10,14 +10,9 @@ beforeEach(() => {
 });
 
 // Four bars of one whole note, at 16 sixteenths a second.
-const song = loadSong({
-  slug: "test",
-  title: "Test",
-  artist: "Test",
-  bpm: 240,
-  key: "C",
-  parts: [{ name: "Guitar", bars: ["e0:16", "e1:16", "e2:16", "e3:16"] }],
-});
+const bars = ["e0:16", "e1:16", "e2:16", "e3:16"];
+const source = { slug: "test", title: "Test", artist: "Test", bpm: 240, key: "C" };
+const song = loadSong({ ...source, parts: [{ name: "Guitar", bars }] });
 const section = { from: 1, to: 2 };
 
 /** Lets the frame loop of the transport see the audio clock. */
@@ -71,6 +66,24 @@ test("with Loop off a section plays once, and the playhead goes back to its star
   await frames();
   expect(audio.playHits.mock.calls).toHaveLength(1);
   expect(result.current).toMatchObject({ playing: false, pos: 16 });
+});
+
+test("nothing plays after the end of a section: from there, Play starts at its first bar", async () => {
+  const { result } = renderHook(() => useTransport(song));
+  act(() => result.current.setSection({ from: 0, to: 1 }));
+  act(() => result.current.setPos(40));
+  await act(async () => result.current.play());
+  expect(result.current.pos).toBe(0);
+  expect(audio.playHits.mock.calls[0][0].map((h) => h.at * 16)).toEqual([16, 32]);
+});
+
+test("a key marks an end of a section in the bars of the scale as written, also while its Loop plays one bar less", () => {
+  const looped = loadSong({ ...source, parts: [{ name: "Guitar", bars: bars.slice(0, -1) }] });
+  const { result } = renderHook(() => useTransport(song, looped));
+  act(() => result.current.setLoop(true));
+  expect(result.current.song).toBe(looped);
+  act(() => result.current.markSection("from"));
+  expect(result.current.section).toEqual({ from: 0, to: 3 });
 });
 
 test("a cleared section lets a song that plays go on, with the bars after it", async () => {

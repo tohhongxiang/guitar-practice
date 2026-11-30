@@ -163,6 +163,19 @@ test("Space plays from a button that a click left the focus on, and presses a bu
   expect(loop.getAttribute("aria-pressed")).toBe("true");
 });
 
+test("a select that Tab went to keeps its letters, and the other keys of the page act there", async () => {
+  await renderSettled(<Player slug={song.slug} />);
+  const select = document.body.appendChild(document.createElement("button"));
+  select.setAttribute("role", "combobox");
+  fireEvent.keyDown(document.body, { key: "Tab" });
+  const loop = screen.getByRole("button", { name: "Loop" });
+  expect(fireEvent.keyDown(select, { key: "l" })).toBe(true);
+  expect(loop.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.keyDown(select, { key: ">" });
+  expect(screen.getByRole("button", { name: "Playback speed" }).getAttribute("data-caption")).toBe("1.05×");
+  select.remove();
+});
+
 test("the URL picks the shown part, and picking a part writes it to the URL", async () => {
   route.search = "part=guitar-2";
   await renderSettled(<Player slug={song.slug} />);
