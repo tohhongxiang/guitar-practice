@@ -193,7 +193,12 @@
   [data-slot="popover-content"] {
     border-radius: 0;
     background:
-      linear-gradient(to top, var(--slip-rim), transparent 7px),
+      linear-gradient(
+        to top,
+        var(--slip-rim) 3px,
+        color-mix(in srgb, var(--slip-rim) 35%, transparent) 10px,
+        transparent 24px
+      ),
       var(--tex-crease) 0 0 / 1200px,
       var(--paper-slip);
     box-shadow: none;
@@ -211,6 +216,24 @@
     max-width: calc(100vw - 2 * var(--margin));
     padding: var(--space-1);
   }
+  /* The groups of a list: a rule and some space between them, and the name of each pencilled over it. */
+  [data-slot="select-group"] + [data-slot="select-group"] {
+    margin-top: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: var(--hairline) solid var(--rule);
+  }
+  [data-slot="select-label"] {
+    padding: var(--space-1) var(--space-2);
+    color: var(--ink-soft);
+    font-family: var(--font-type);
+    font-size: var(--type-xs);
+  }
+  /* The lists of a title: its names in the hand, as the title writes them. */
+  [data-slot="select-content"][data-title] [data-slot="select-item"] {
+    font-family: var(--font-hand);
+    font-size: var(--text-lg);
+    font-weight: 400;
+  }
   [data-slot="select-item"] {
     padding-block: var(--space-1-5);
     padding-left: var(--space-2);
@@ -221,7 +244,12 @@
       background: var(--paper-tint);
       color: var(--ink);
     }
-    &[data-selected] {
+    /* The chosen item: the marker over its name, as over the part that plays. */
+    &[data-selected] [data-slot="select-item-text"] {
+      margin-inline: -0.25em;
+      padding-inline: 0.25em;
+      background: var(--tex-mark) center 60% / 100% 80% no-repeat;
+      color: var(--on-mark);
       font-weight: 700;
     }
   }
@@ -319,13 +347,11 @@
       font-weight: 700;
     }
   }
-  [data-slot="segmented"] > [data-slot="pill"],
-  [data-slot="pickers"] [data-slot="pill"] {
+  [data-slot="segmented"] > [data-slot="pill"] {
     background-size: calc(100% - var(--mark-x)) calc(100% - var(--mark-y));
   }
-  /* The same mark on the chosen box, until the sliding highlight is there. The scales have theirs around the groups. */
-  :not(nav) > [data-slot="segmented"]:not(:has(> [data-slot="pill"])) > [data-slot="segment"][data-active],
-  [data-slot="pickers"] > div:not(:has(> [data-slot="pill"])) nav [data-slot="segment"][data-active] {
+  /* The same mark on the chosen box, until the sliding highlight is there. */
+  :not(nav) > [data-slot="segmented"]:not(:has(> [data-slot="pill"])) > [data-slot="segment"][data-active] {
     background: var(--tex-mark) center / calc(100% - var(--mark-x)) calc(100% - var(--mark-y)) no-repeat;
   }
 
@@ -365,10 +391,5 @@
   ol:has(> [data-slot="note-chip"]) {
     column-gap: var(--space-4);
     padding-bottom: var(--space-5);
-  }
-  /* The scales: the notes are a line of their own under the title. */
-  [data-slot="scroller"] > [data-slot="page"] > div:first-child > ol:has(> [data-slot="note-chip"]) {
-    flex-basis: 100%;
-    margin-top: calc(var(--space-2) - var(--space-3)); /* the row gap of the title block is space-3 */
   }
 }

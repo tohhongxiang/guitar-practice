@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from "bun:test";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { type AudioStub, stubAudio } from "../../../test/audio";
+import { route } from "../../../test/navigation";
 import { renderSettled } from "../../../test/render";
 import ScalesPage from "./page";
 
@@ -11,34 +12,44 @@ beforeEach(() => {
 
 const notes = () => screen.getAllByRole("listitem").map((li) => li.textContent);
 const press = (name: string) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
+/** Picks an option of a select of the title: "Key" or "Scale". */
+const pick = async (select: string, option: string) => {
+  await act(async () => fireEvent.click(screen.getByRole("combobox", { name: select })));
+  const item = await screen.findByRole("option", { name: option });
+  // A mouse click selects an item only when it starts on the item, as a real click does.
+  await act(async () => {
+    fireEvent.pointerDown(item, { pointerType: "mouse" });
+    fireEvent.click(item);
+  });
+};
 
 test("shows the chosen key and scale with its notes", async () => {
   await renderSettled(<ScalesPage />);
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("A Major (Ionian)");
   expect(notes()).toEqual(["A", "B", "C♯", "D", "E", "F♯", "G♯"]);
 
-  fireEvent.click(screen.getByRole("button", { name: "C" }));
-  fireEvent.click(screen.getByRole("button", { name: "Minor pentatonic" }));
+  await pick("Key", "C");
+  await pick("Scale", "Minor pentatonic");
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("C Minor pentatonic");
   expect(notes()).toEqual(["C", "E♭", "F", "G", "B♭"]);
-  expect(screen.getByRole("button", { name: "Minor pentatonic" }).getAttribute("aria-current")).toBe("true");
+  expect(screen.getByRole("combobox", { name: "Scale" }).textContent).toBe("Minor pentatonic");
 });
 
 test("a key is spelled the way that needs fewer sharps or flats", async () => {
   await renderSettled(<ScalesPage />);
-  fireEvent.click(screen.getByRole("button", { name: "A♯/B♭" }));
+  await pick("Key", "A♯/B♭");
   expect(notes()).toEqual(["B♭", "C", "D", "E♭", "F", "G", "A"]);
   // C sharp major has seven sharps, D flat major five flats.
-  fireEvent.click(screen.getByRole("button", { name: "C♯/D♭" }));
+  await pick("Key", "C♯/D♭");
   expect(notes()).toEqual(["D♭", "E♭", "F", "G♭", "A♭", "B♭", "C"]);
   // C sharp minor has four sharps, D flat minor eight flats.
-  fireEvent.click(screen.getByRole("button", { name: "Natural minor (Aeolian)" }));
+  await pick("Scale", "Natural minor (Aeolian)");
   expect(notes()).toEqual(["C♯", "D♯", "E", "F♯", "G♯", "A", "B"]);
 });
 
 test("Play counts in four beats, then sends the box up and back down as quarter notes at 120 bpm; Pause silences it", async () => {
   await renderSettled(<ScalesPage />);
-  fireEvent.click(screen.getByRole("button", { name: "Minor pentatonic" }));
+  await pick("Scale", "Minor pentatonic");
   await press("Play");
 
   const [hits, clicks = []] = audio.playHits.mock.calls[0];
@@ -73,7 +84,7 @@ test("Restart stops at the first note, and a new key stops the sound", async () 
 
   await press("Play");
   stops = audio.stopAll.mock.calls.length;
-  await press("C");
+  await pick("Key", "C");
   expect(audio.stopAll.mock.calls.length).toBe(stops + 1);
   expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
 });
@@ -127,4 +138,40 @@ test("a failed sample download puts the button back", async () => {
   await renderSettled(<ScalesPage />);
   await press("Play");
   expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
+});
+
+test("the title selects the key and the scale", async () => {
+  await renderSettled(<ScalesPage />);
+  expect(screen.getByRole("combobox", { name: "Key" }).textContent).toBe("A");
+  expect(screen.getByRole("combobox", { name: "Scale" }).textContent).toBe("Major (Ionian)");
+});
+
+test("two toggles hide the score and the fretboard; with no score, Notes is disabled", async () => {
+  await renderSettled(<ScalesPage />);
+  const toggle = (name: string) => screen.getByRole("button", { name });
+  expect(toggle("Notation and tab").getAttribute("aria-pressed")).toBe("true");
+
+  expect(screen.queryByLabelText(/on the fretboard/)).not.toBeNull();
+  fireEvent.click(toggle("Fretboard"));
+  expect(screen.queryByLabelText(/on the fretboard/)).toBeNull();
+
+  expect(document.querySelector('[data-slot="score"]')).not.toBeNull();
+  fireEvent.click(toggle("Notation and tab"));
+  expect(toggle("Notation and tab").getAttribute("aria-pressed")).toBe("false");
+  expect(document.querySelector('[data-slot="score"]')).toBeNull();
+  expect((screen.getByRole("button", { name: "Show notation" }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+test("the key and the scale are in the URL, so a reload keeps them", async () => {
+  route.search = "key=C&scale=minor-pentatonic";
+  await renderSettled(<ScalesPage />);
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("C Minor pentatonic");
+
+  await pick("Scale", "Major (Ionian)");
+  expect(window.location.search).toBe("?key=C");
+  await pick("Key", "A");
+  expect(window.location.search).toBe("");
+  await pick("Scale", "Harmonic minor");
+  expect(window.location.search).toBe("?scale=harmonic-minor");
+  window.history.replaceState(null, "", "/");
 });

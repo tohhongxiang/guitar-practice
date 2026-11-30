@@ -7,6 +7,7 @@ import {
   fretsMidi,
   keyScale,
   midiName,
+  nameIn,
   noteNames,
   positionMidi,
   pretty,
@@ -104,4 +105,9 @@ test("notes spelled across an octave line keep their written octave", () => {
 test("fret numbers per string become MIDI notes, muted strings skipped", () => {
   expect(fretsMidi([null, 3, 2, 0, 1, 0])).toEqual([48, 52, 55, 60, 64]);
   expect(midiName(61)).toBe("C#");
+});
+
+test("a note on the neck is spelled as its scale spells it", () => {
+  expect(nameIn("A", named("Locrian"), 46)).toBe("Bb");
+  expect(nameIn("E", named("Major (Ionian)"), 42)).toBe("F#");
 });

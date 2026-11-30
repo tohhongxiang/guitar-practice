@@ -190,7 +190,7 @@
       text-wrap: balance;
     }
 
-    /* Scales: the title block, the two selects (Key and Scale), then the score, all on the first screen. */
+    /* Scales: the title block with its two selects (Key and Scale), then the score, all on the first screen. */
     [data-slot="scroller"] > [data-slot="page"] {
       padding-top: var(--space-4);
 
@@ -198,22 +198,29 @@
         row-gap: var(--space-2);
       }
       > [data-slot="score-gap"] {
-        height: var(--space-3);
+        height: 0;
       }
     }
-    [data-slot="pickers-compact"] {
-      margin-top: var(--space-3);
-      column-gap: var(--space-3);
+    /* A long scale name ends in an ellipsis at the edge of the sheet. */
+    [data-slot="title-picker"] [data-slot="select-trigger"] ~ [data-slot="select-trigger"] {
+      min-width: 0;
 
-      [data-slot="field"] {
-        gap: var(--space-1);
+      [data-slot="select-value"] {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
-      [data-slot="select-trigger"] {
-        min-width: 0;
-        font-size: var(--type-phone);
-      }
+    }
+    /* The staff starts about 60px under the top of the score, room for the notes over it. The first line of a scale
+       is low, so the score moves up into that room: the tempo then has the same space over it and under it. The
+       tempo lies over the score, so its toggles take the clicks. */
+    [data-slot="scroller"] [data-slot="score"] {
+      margin-top: calc(-1 * var(--space-8));
     }
     [data-slot="tempo"] {
+      position: relative;
+      z-index: 1;
+      margin-top: var(--space-4);
       display: flex;
       align-items: center;
       gap: var(--space-4);

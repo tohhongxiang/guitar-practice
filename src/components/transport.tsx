@@ -495,6 +495,7 @@ export function Transport({
   valueText,
   notation,
   onNotation,
+  noScore = false,
   onPart,
   speedMenu = false,
 }: {
@@ -506,6 +507,8 @@ export function Transport({
   valueText: (pos: number) => string;
   notation: boolean;
   onNotation: (notation: boolean) => void;
+  /** The page hides its score: Notes has nothing to show or hide, so it is disabled. */
+  noScore?: boolean;
   /** Picks the part on show: with it, a song with several parts has a parts menu. */
   onPart?: (part: number) => void;
   /** A speed menu, for a page with no tempo control of its own. */
@@ -621,6 +624,7 @@ export function Transport({
                   aria-label="Show notation"
                   data-caption="Notes"
                   aria-pressed={notation}
+                  disabled={noScore}
                   className={ICON_BUTTON}
                   onClick={() => onNotation(!notation)}
                 >

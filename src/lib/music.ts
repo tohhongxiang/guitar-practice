@@ -131,6 +131,10 @@ export const SCALE_GROUPS = [
 
 export const noteNames = (root: string, { tonal }: ScaleShape) => Scale.get(`${root} ${tonal}`).notes.map(pretty);
 
+/** The name of a note as the scale spells it: B flat in A Locrian, not A sharp. */
+export const nameIn = (root: string, { tonal }: ScaleShape, midi: number) =>
+  Scale.get(`${root} ${tonal}`).notes.find((n) => Note.chroma(n) === midi % 12) ?? midiName(midi);
+
 /** The key signature for a scale: the major or minor key on its root, in the spelling with fewer sharps or flats. */
 export function scaleKey(root: string, { steps }: ScaleShape) {
   const minor = steps.includes(3) && !steps.includes(4);

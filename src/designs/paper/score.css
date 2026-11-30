@@ -120,65 +120,90 @@
     p span:first-child {
       display: inline-block;
       width: 3ch;
-      font-size: var(--text-pencil-lg);
+      font-size: var(--text-xl); /* the size of the notes beside the title: the tempo reads at a glance while playing */
       font-variant-numeric: tabular-nums;
       font-weight: 400;
       text-align: right;
     }
     p span:last-child {
       color: var(--graphite);
-      font-size: var(--text-pencil);
+      font-size: var(--text-lg);
       text-transform: lowercase; /* "bpm", as on the songs */
     }
   }
 
-  [data-slot="pickers"] {
-    margin-inline: var(--margin);
-    padding-inline: 0;
-    border-color: var(--rule);
+  /* The title of a scale is two selects, the key and the scale, in one pencilled box with a rule between them. */
+  [data-slot="title-picker"] {
+    border-color: transparent;
+    border-radius: var(--box-radius);
+    border-image: var(--box);
 
-    /* Each group of scales is a table as wide as the row of keys, so the right edges line up. */
-    nav {
-      justify-self: stretch;
+    [data-slot="select-trigger"] {
+      gap: var(--space-2);
+      height: auto;
+      padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+      border: 0;
+      border-image: none;
+      border-radius: 0;
+      font: inherit;
+
+      svg {
+        width: 0.6em;
+        height: 0.6em;
+      }
     }
-    /* Equal boxes, so the rules of the stacked tables fall on one line. */
-    nav [data-slot="segment"] {
-      flex: 1 1 0;
+    /* One line, with room for the tails of g, j and y: the line clamp of a select would cut them. */
+    [data-slot="select-value"] {
+      display: block;
+      overflow: visible;
+      line-height: 1.3;
     }
-    [data-slot="segment"] {
-      height: var(--control-lg);
+    [data-slot="select-trigger"] ~ [data-slot="select-trigger"] {
+      border-left: var(--hairline) solid var(--rule-strong);
     }
+  }
+  /* What a scale shows: round toggles beside the tempo, in a ruled ring. */
+  [data-slot="tempo"] .icon-button {
+    border-color: var(--rule-strong);
+  }
+  /* The fretboard of a scale is drawn on the sheet, with no frame, as wide as the score. With no frame it needs little
+     room above and below: the page fits a desktop screen with no scroll. */
+  [data-slot="scroller"] [data-slot="fretboard"] {
+    padding: var(--space-2) 0;
+    border: 0;
   }
 }
 
-/* The scales: the title, the score and the pickers are one block in the middle of the sheet. */
+/* The scales from a tablet up. */
 @media (min-width: 48rem) {
-  /* The tempo is a line of its own under the title: the pencilled mark, then its slider. */
+  /* The tempo is right of the title, on its line: the pencilled mark, then its slider. Where the line is short, the
+     slider gives up width before the tempo wraps under the title. */
   :root [data-slot="tempo"] {
     display: flex;
-    flex-basis: 100%;
+    flex: 1 1 auto;
+    justify-content: flex-end;
     align-items: center;
     gap: var(--space-4);
     width: auto;
-    margin-left: 0;
 
     p {
       flex: none;
       text-align: left;
     }
     [data-slot="slider"] {
-      flex: none;
-      width: var(--tempo-slider);
+      flex: 0 1 var(--tempo-slider);
+      min-width: 8rem;
       margin-top: 0;
     }
+  }
+  /* The notes under the title. */
+  [data-slot="scroller"] > [data-slot="page"] > div:first-child > ol:has(> [data-slot="note-chip"]) {
+    margin-top: calc(var(--space-2) - var(--space-3)); /* the row gap of the title block is space-3 */
   }
   /* The staff close under the tempo. */
   :root [data-slot="scroller"] {
     > [data-slot="page"] > [data-slot="score-gap"] {
       height: 0;
-    }
-    > [data-slot="pickers"] {
-      padding-block: var(--space-6);
     }
   }
 }
