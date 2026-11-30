@@ -312,6 +312,21 @@
     [data-slot="transport"] {
       padding-top: var(--space-3);
     }
+    /* Only a phone folds the playbar. Folded, the chevron stands alone: the seek bar takes the room of the word, to be
+       long enough to scrub. The button keeps its name, and a tap opens the tools with their words. The row has the same
+       space under the double rule as under the row, and more under it where the home bar of a phone needs it. The heavy
+       rule lies in the top padding, one rule's width under the thin rule. */
+    [data-slot="transport"][data-folded] {
+      padding-block: calc(var(--space-5) + 2 * var(--rule-thick))
+        max(var(--space-5), calc(env(safe-area-inset-bottom) + var(--space-2)));
+
+      [data-slot="fold-button"][aria-expanded] {
+        min-width: var(--target);
+        &::after {
+          content: none;
+        }
+      }
+    }
     /* Seven tools share the width of the sheet. Each is a 44px target. A word is wider than its button: the words are set
        closer, and the row is inset a little, so "Restart" and "Notes" stay inside the margins and two words keep a clear gap. */
     [data-slot="transport"] .icon-button:not([data-slot="play-button"], [data-slot="fold-button"]) {

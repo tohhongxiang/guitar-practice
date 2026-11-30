@@ -83,7 +83,7 @@
 
   /* Room for the words under the buttons: wider gaps, and a deeper foot. The words hang under their buttons: the foot
      keeps them clear of the screen edge and of the home bar of a phone. */
-  [data-slot="transport"]:not([data-folded]) {
+  [data-slot="transport"] {
     padding-bottom: max(var(--space-8), calc(env(safe-area-inset-bottom) + var(--space-6)));
   }
   /* One gap between the tools. They stand at the two ends of the row, away from Play: a volume slider opens toward
@@ -197,18 +197,6 @@
       pointer-events: none;
     }
   }
-  /* Folded, the chevron stands alone: the seek bar takes the room of the word, to be long enough to scrub. The button
-     keeps its name, and a tap opens the tools with their words. */
-  [data-slot="transport"][data-folded] [data-slot="fold-button"][aria-expanded] {
-    min-width: var(--target);
-    &::after {
-      content: none;
-    }
-  }
-  [data-slot="transport"][data-folded] {
-    padding-block: var(--space-2) max(var(--space-5), calc(env(safe-area-inset-bottom) + var(--space-2)));
-  }
-
   [data-slot="parts-button"] {
     border: var(--hairline) solid transparent;
     border-radius: var(--box-radius);
@@ -319,7 +307,7 @@
       ) {
       column-gap: var(--space-8);
     }
-    [data-slot="transport"]:not([data-folded]) {
+    [data-slot="transport"] {
       padding-bottom: var(--space-10);
     }
     /* The tools are one row under the middle of the seek bar: a short move of the pointer from one to the next. The row
