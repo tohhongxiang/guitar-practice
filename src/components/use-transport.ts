@@ -14,13 +14,15 @@ import {
   warp,
 } from "@/lib/songs";
 
-/** When the music starts at `from`, on the audio clock. With `countIn`, the count-in is before that. */
-type Clock = { t0: number; from: number; sixteenth: number; countIn: boolean };
+/** When the music starts at `from`, on the audio clock: `t0`. With `countIn`, the count-in is before that. A start
+ * with a count-in has its clock at once, with no `t0` while its notes load. */
+type Clock = { t0: number | null; from: number; sixteenth: number; countIn: boolean };
 type TransportState = "paused" | "loading" | "playing";
 /** What has a volume: a part of the song, or the metronome. */
 type Channel = number | "metronome";
 
 const positionAt = (song: Song, c: Clock) => {
+  if (c.t0 === null) return c.from;
   const passed = (audioTime() - c.t0) / c.sixteenth;
   // The count-in, before `from`, keeps the tempo found there.
   return passed < 0 ? c.from + passed / tempoScale(song, c.from) : unwarp(song, warp(song, c.from) + passed);
@@ -54,8 +56,6 @@ export function useTransport(written: Song, looped?: Song) {
   const [count, setCount] = useState<number | null>(null);
   const [state, setState] = useState<TransportState>("paused");
   const clock = useRef<Clock | null>(null);
-  // True while a start with a count-in loads its notes: it took the clock away, and has no clock of its own yet.
-  const counting = useRef(false);
   const total = barStarts(song.parts[0].played).at(-1) ?? 0;
   const playing = state !== "paused";
   /** Where a pass starts: at the section, or at the top of the song. */
@@ -66,7 +66,6 @@ export function useTransport(written: Song, looped?: Song) {
   const pause = () => {
     const p = now();
     clock.current = null;
-    counting.current = false;
     stopAll();
     setState("paused");
     setCount(null);
@@ -77,32 +76,32 @@ export function useTransport(written: Song, looped?: Song) {
     // Nothing plays after the end of a section: from there, a pass starts at its first bar. From before the section,
     // the song plays into it.
     const from = as.span && at >= as.span.end ? as.span.start : at;
+    const sixteenth = secondsPerSixteenth(as.song.bpm, atSpeed);
     // A pass that starts at the first bar of a section has its count-in. So has a start in the place of one that a
-    // new speed or a new section cuts short: one that still counts in, or one that still loads.
-    const cut = clock.current ? clock.current.countIn && audioTime() < clock.current.t0 : counting.current;
+    // new speed or a new section cuts short: one that still loads, or that still counts in.
+    const c = clock.current;
+    const cut = !!c?.countIn && (c.t0 === null || audioTime() < c.t0);
     const counted = countIn || from !== at || cut;
-    // A count-in starts in silence, and with no count on Play until its own first beat.
-    if (counted || !playing) {
-      clock.current = null;
+    // A count-in starts in silence, with no count on Play until its own first beat. What plays without a count-in
+    // goes on until the new notes are loaded.
+    if (counted) {
+      clock.current = { t0: null, from, sixteenth, countIn: true };
       stopAll();
       setCount(null);
     }
-    counting.current = counted;
     // A change of speed or a loop keeps playing, so only a start from a pause shows as loading.
     if (!playing) setState("loading");
     setPos(from);
-    const sixteenth = secondsPerSixteenth(as.song.bpm, atSpeed);
     const { hits, clicks, lead } = schedule(as.song, from, sixteenth, counted, as.span?.end);
     let t0: number | null;
     try {
       t0 = await playHits(hits, clicks);
     } catch {
-      counting.current = false;
-      setState("paused");
+      // The notes did not load: nothing of the old sound and its clock stays behind a stopped player.
+      pause();
       return;
     }
     if (t0 === null) return;
-    counting.current = false;
     clock.current = { t0: t0 + lead, from, sixteenth, countIn: counted };
     setState("playing");
   };
@@ -178,8 +177,8 @@ export function useTransport(written: Song, looped?: Song) {
   /** One frame of a song that plays: the playhead moves, and at the end of a pass the song stops or starts again. */
   const onFrame = useEffectEvent(() => {
     const c = clock.current;
-    // No clock while the audio is scheduled again: the frames wait for it.
-    if (!c) return;
+    // No clock, or one with no time yet, while the audio is scheduled again: the frames wait for it.
+    if (!c || c.t0 === null) return;
     const p = positionAt(song, c);
     if (p < (span?.end ?? total)) {
       setCount(c.countIn && p < c.from ? Math.floor((p - countInFrom(c.from)) / BEAT) + 1 : null);

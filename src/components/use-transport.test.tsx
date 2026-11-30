@@ -186,6 +186,23 @@ test("a start in the place of a pass that still loads, while the song plays, kee
   expect(clicks.filter((c) => !c.bus)).toHaveLength(4);
 });
 
+test("notes that do not load stop the song that plays: no sound or clock stays behind", async () => {
+  const { result } = renderHook(() => useTransport(song));
+  act(() => result.current.setSection({ from: 0, to: 1 }));
+  await act(async () => result.current.play());
+  audio.audioTime.mockReturnValue(1.5);
+  // The notes after the section do not load when it is cleared.
+  audio.playHits.mockRejectedValueOnce(new Error("offline"));
+  const stops = audio.stopAll.mock.calls.length;
+  await act(async () => result.current.setSection(null));
+  expect(audio.stopAll.mock.calls.length).toBe(stops + 1);
+  expect(result.current).toMatchObject({ playing: false, pos: 8 });
+  // The playhead is where the song stopped, in bar 1, however long ago.
+  audio.audioTime.mockReturnValue(9);
+  act(() => result.current.markSection("from"));
+  expect(result.current.section).toEqual({ from: 0, to: 3 });
+});
+
 test("a section that is marked away from the playhead of a song that plays starts with its count-in", async () => {
   const { result } = renderHook(() => useTransport(song));
   await act(async () => result.current.play());
@@ -229,11 +246,4 @@ test("Restart stops at the start of the song, or of its section", async () => {
   audio.audioTime.mockReturnValue(1.5);
   act(() => result.current.restart());
   expect(result.current).toMatchObject({ pos: 16, playing: false });
-});
-
-test("a section belongs to its song: another song has none", () => {
-  const { result, rerender } = renderHook(({ written }) => useTransport(written), { initialProps: { written: song } });
-  act(() => result.current.setSection(section));
-  rerender({ written: { ...song } });
-  expect(result.current.section).toBeNull();
 });

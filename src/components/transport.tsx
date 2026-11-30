@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { Drawer } from "@base-ui/react/drawer";
 import { useRef, useState, useSyncExternalStore } from "react";
-import type { Section } from "@/lib/songs";
+import { BEAT, type Section } from "@/lib/songs";
 import { Button, IconButton, PlayButton } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
@@ -64,6 +64,9 @@ function SeekBar({
         min={0}
         max={total}
         step={1}
+        // shortcut: Page Up and Page Down move one bar of 4/4, in every time. Step by the bars of the song if a song
+        // in another time needs it.
+        largeStep={4 * BEAT}
         value={pos}
         label={label}
         valueText={valueText}
@@ -319,7 +322,7 @@ function SpeedMenu({ transport: { speed, setSpeed, changeSpeed } }: { transport:
   const keys = speedKeys(slower, faster);
   useHotkeys(keys);
   // The keys of the page do not act in a dialog. The slip and the sheet of the speed take their own two keys.
-  const onKeyDown = (e: React.KeyboardEvent) => keys[e.key]?.();
+  const onKeyDown = (e: React.KeyboardEvent) => !e.repeat && keys[e.key]?.();
   const sheet = useSheet();
   const trigger = (
     <IconButton label="Playback speed" caption={times(speed)} aria-pressed={speed !== 1} aria-keyshortcuts="< >">

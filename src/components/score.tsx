@@ -84,6 +84,7 @@ export function Score({
   const [boxes, setBoxes] = useState<Box[]>([]);
   // A click on a note moves the playhead. A drag across bars draws a section.
   const { draft, handlers } = useBarPress(boxes, drawn, onSeek, onSection);
+  const dragging = draft !== null;
   // Bars of the first drawing that are on the page already: the skeleton stands for the rest.
   const [barsDrawn, setBarsDrawn] = useState(0);
   const drawnOnce = useRef(false);
@@ -133,7 +134,6 @@ export function Score({
     if (!host.current || !playhead) return;
     // A redraw alone (another part) keeps the page where it is; only a moving playhead scrolls it. So does the end of a
     // drag, which can leave the playhead out of view: the drag scrolls the page.
-    const dragging = draft !== null;
     const moved =
       shown.current.active !== active || shown.current.follow !== follow || shown.current.dragging !== dragging;
     shown.current = { active, follow, dragging };
@@ -150,8 +150,12 @@ export function Score({
       height: `${d.row.offsetHeight}px`,
     });
     playhead.hidden = false;
-    // A drag holds the page still, so the bars stay under the pointer. The page follows again when the drag ends.
-    if (dragging) return;
+    // A drag holds the page still, so the bars stay under the pointer. It can scroll the page itself: when it ends,
+    // the page goes back to the row of the playhead, also the one that it followed before.
+    if (dragging) {
+      followed.current = null;
+      return;
+    }
     if (moved && (follow ? d.row !== followed.current : !inView(d.row)))
       // Chrome ignores reduced motion for a smooth scroll: the jump is chosen here.
       d.row.scrollIntoView({
@@ -159,7 +163,7 @@ export function Score({
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
       });
     followed.current = follow ? d.row : null;
-  }, [active, boxes, follow, draft]);
+  }, [active, boxes, follow, dragging]);
 
   const marked = draft ?? section;
   const boxed = marked ? segments(boxes, marked) : [];

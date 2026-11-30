@@ -105,11 +105,12 @@
 
   /* A section to practise is a box in pencil around its bars, on a light wash: the mark a player draws on a sheet.
      The marker pen stays the playhead, which moves inside the box. The box covers one system, as the playhead does,
-     and is a little wider than its bars, so its sides stand clear of the bar lines. */
+     with the numbers of its bars: its top line is over them. It is a little wider than its bars, so its sides stand
+     clear of the bar lines. */
   [data-slot="section"]::before {
     content: "";
     position: absolute;
-    inset: var(--system-top) calc(-1 * var(--space-1)) var(--system-bottom);
+    inset: calc(var(--system-top) - var(--space-3)) calc(-1 * var(--space-1)) var(--system-bottom);
     border: var(--hairline) solid transparent;
     border-radius: var(--box-radius);
     border-image: var(--box-ink);
