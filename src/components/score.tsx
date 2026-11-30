@@ -69,6 +69,12 @@ function barUnder(boxes: Box[], x: number, y: number) {
   return boxes.indexOf(nearest(inRow, (box) => outside(x - left, box.x, box.x + box.width)));
 }
 
+/** The section from one bar to the bar under a point of the screen. */
+function sectionTo(boxes: Box[], bar: number, { x, y }: { x: number; y: number }): Section {
+  const other = barUnder(boxes, x, y);
+  return { from: Math.min(bar, other), to: Math.max(bar, other) };
+}
+
 // While a drag is this near the top or the foot of the view, the page scrolls this far a frame.
 const SCROLL_EDGE = 40;
 const SCROLL_STEP = 8;
@@ -80,7 +86,7 @@ export function Score({
   active,
   follow,
   onSeek,
-  section = null,
+  section,
   onSection,
   barMin = BAR_MIN,
   tempo = true,
@@ -91,10 +97,10 @@ export function Score({
   active: number;
   follow: boolean;
   onSeek: (index: number) => void;
-  /** The bars to practise: the score draws a box around them. */
-  section?: Section | null;
-  /** With it, a drag across bars marks a section, and the box has a button that clears it. */
-  onSection?: (section: Section | null) => void;
+  /** The bars to practise: the score draws a box around them, with a button that clears them. */
+  section: Section | null;
+  /** A drag across bars marks a section. */
+  onSection: (section: Section | null) => void;
   /** The least width of a bar. A row holds as many bars as fit at this width. */
   barMin?: number;
   /** Shows the tempo and style above the first row. */
@@ -200,8 +206,7 @@ export function Score({
         const { top, bottom } = view.getBoundingClientRect();
         if (from.at.y < top + SCROLL_EDGE) view.scrollTop -= SCROLL_STEP;
         if (from.at.y > bottom - SCROLL_EDGE) view.scrollTop += SCROLL_STEP;
-        const bar = barUnder(boxes, from.at.x, from.at.y);
-        const next = { from: Math.min(from.bar, bar), to: Math.max(from.bar, bar) };
+        const next = sectionTo(boxes, from.bar, from.at);
         setDraft((d) => (d?.from === next.from && d.to === next.to ? d : next));
       }
       raf = requestAnimationFrame(frame);
@@ -218,11 +223,8 @@ export function Score({
     })?.row;
     if (!row) return;
     const at = x - row.getBoundingClientRect().left;
-    let best = -1;
-    drawn.current.forEach((d, i) => {
-      if (d.row === row && (best < 0 || Math.abs(d.x - at) < Math.abs(drawn.current[best].x - at))) best = i;
-    });
-    if (best >= 0) onSeek(best);
+    const inRow = drawn.current.filter((d) => d.row === row);
+    onSeek(drawn.current.indexOf(nearest(inRow, (d) => Math.abs(d.x - at))));
   };
 
   const beginPress = (e: React.PointerEvent) => {
@@ -238,11 +240,13 @@ export function Score({
     from.at = { x: e.clientX, y: e.clientY };
     // A small move is still a click. A finger moves more than a mouse before it means to drag.
     const far = Math.hypot(from.at.x - from.x, from.at.y - from.y) >= (e.pointerType === "touch" ? 12 : 6);
-    if (onSection && !dragging && far) setDraft({ from: from.bar, to: from.bar });
+    if (!dragging && far) setDraft({ from: from.bar, to: from.bar });
   };
   const endPress = (e: React.PointerEvent) => {
-    if (press.current && e.type === "pointerup") {
-      if (draft) onSection?.(draft);
+    const from = press.current;
+    if (from && e.type === "pointerup") {
+      // To the bar under the pointer now: the frame loop has not drawn the last move of a fast drag.
+      if (dragging) onSection(sectionTo(boxes, from.bar, { x: e.clientX, y: e.clientY }));
       else seek(e.clientX, e.clientY);
     }
     press.current = null;
@@ -250,7 +254,6 @@ export function Score({
   };
   const marked = draft ?? section;
   const boxed = marked ? segments(boxes, marked) : [];
-  const end = boxed.at(-1);
 
   return (
     <div ref={wrap} data-slot="score" className="relative">
@@ -282,14 +285,15 @@ export function Score({
         onPointerCancel={endPress}
         className="cursor-pointer touch-pan-y touch-pinch-zoom select-none [&_[data-row]+[data-row]]:mt-9 [&_svg]:overflow-visible [&_.vf-active_text]:fill-spot [&_[fill=black]]:fill-current [&_[stroke=black]]:stroke-current"
       />
-      {section && !draft && end && (
+      {/* On the first row of the section: where the playhead waits, so in view on a phone, which has no Escape key. */}
+      {section && !dragging && boxed.length > 0 && (
         <IconButton
           label="Clear the section"
           aria-keyshortcuts="Escape"
           data-slot="section-clear"
           className="absolute"
-          style={{ top: end.top, left: end.left + end.width }}
-          onClick={() => onSection?.(null)}
+          style={{ top: boxed[0].top + boxed[0].height, left: boxed[0].left + boxed[0].width }}
+          onClick={() => onSection(null)}
         >
           <XIcon />
         </IconButton>

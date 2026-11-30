@@ -58,7 +58,7 @@ function PlayButton({
   loading = false,
   count = null,
   tip,
-  hotkey,
+  "aria-keyshortcuts": keys,
   disabled = false,
   className,
   onClick,
@@ -68,8 +68,7 @@ function PlayButton({
   count?: number | null;
   /** The tooltip while it is stopped. None where the word under the button says "Play". */
   tip?: string;
-  /** The key that does the same, as aria-keyshortcuts names it. */
-  hotkey?: string;
+  "aria-keyshortcuts"?: string;
   disabled?: boolean;
   className?: string;
   onClick: () => void;
@@ -78,7 +77,7 @@ function PlayButton({
     <Tip label={playing ? "Pause" : tip}>
       <Button
         aria-label={playing ? "Pause" : "Play"}
-        aria-keyshortcuts={hotkey}
+        aria-keyshortcuts={keys}
         onClick={onClick}
         disabled={disabled}
         data-slot="play-button"

@@ -60,13 +60,14 @@ beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: () => {} });
 });
 
+const noSection = { section: null, onSection: () => {} };
 const song = SONGS.find((s) => s.slug === "on-broadway") ?? SONGS[0];
 const bars = song.parts[0].bars;
 
 test("draws the part in rows, marks the playing note and seeks to the note clicked", async () => {
   const onSeek = mock<(index: number) => void>(() => {});
   const { container, rerender } = render(
-    <Score song={song} bars={bars} notation active={-1} follow={false} onSeek={onSeek} />,
+    <Score song={song} bars={bars} notation active={-1} follow={false} onSeek={onSeek} {...noSection} />,
   );
   // The first drawing goes row by row: it is whole when the skeleton is gone.
   await waitFor(
@@ -82,7 +83,7 @@ test("draws the part in rows, marks the playing note and seeks to the note click
 
   const notes = timeline(bars);
   const first = notes.findIndex(({ event }) => event.notes.length > 0);
-  rerender(<Score song={song} bars={bars} notation active={first} follow={false} onSeek={onSeek} />);
+  rerender(<Score song={song} bars={bars} notation active={first} follow={false} onSeek={onSeek} {...noSection} />);
   expect(container.querySelectorAll(".vf-active").length).toBeGreaterThan(0);
 
   const row = container.querySelector("[data-row]");
@@ -144,7 +145,15 @@ test("a grace note's slur joins the chord note on its own string", async () => {
     parts: [{ name: "Guitar", bars: ["e(3)5+A2:16"] }],
   });
   const { container } = render(
-    <Score song={graced} bars={graced.parts[0].bars} notation active={-1} follow={false} onSeek={() => {}} />,
+    <Score
+      song={graced}
+      bars={graced.parts[0].bars}
+      notation
+      active={-1}
+      follow={false}
+      onSeek={() => {}}
+      {...noSection}
+    />,
   );
   const slurs = () => [...container.querySelectorAll(".vf-stavetie path")];
   await waitFor(() => expect(slurs().length).toBe(2), { timeout: 10_000 });
@@ -165,7 +174,15 @@ test("each slide of a chord ends at the fret number of its own string", async ()
     parts: [{ name: "Guitar", bars: ["B8+G6:1 B10s+G8s:1 B8:2 B8:4 B8:8"] }],
   });
   const { container } = render(
-    <Score song={slid} bars={slid.parts[0].bars} notation={false} active={-1} follow={false} onSeek={() => {}} />,
+    <Score
+      song={slid}
+      bars={slid.parts[0].bars}
+      notation={false}
+      active={-1}
+      follow={false}
+      onSeek={() => {}}
+      {...noSection}
+    />,
   );
   await waitFor(() => expect(container.querySelector("[data-slot=score-skeleton]") === null).toBe(true), {
     timeout: 10_000,
@@ -192,7 +209,15 @@ test("a row holds fewer bars where fast notes at two-digit frets need the room",
     });
   const firstBars = async (song: ReturnType<typeof run>) => {
     const { container, unmount } = render(
-      <Score song={song} bars={song.parts[0].bars} notation active={-1} follow={false} onSeek={() => {}} />,
+      <Score
+        song={song}
+        bars={song.parts[0].bars}
+        notation
+        active={-1}
+        follow={false}
+        onSeek={() => {}}
+        {...noSection}
+      />,
     );
     await waitFor(() => expect(container.querySelector("[data-slot=score-skeleton]") === null).toBe(true), {
       timeout: 10_000,

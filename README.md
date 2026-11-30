@@ -17,7 +17,7 @@ The song player has these controls:
 - A switch between the versions of a song, for example Studio and Easy. Only one version plays at a time.
 - A switch to show or hide the notation.
 - Seek: click a note in the score, or use the position slider.
-- Section loop: drag across bars in the score to mark a section. Loop then repeats only those bars, with a count-in before each pass. The button on the box of the section clears it, and Loop goes back to its setting from before the section.
+- Section loop: drag across bars in the score to mark a section. Loop then repeats only those bars, with a count-in before each pass. The button on the box of the section clears it. A section has a Loop setting of its own, which starts on: the Loop setting of the song does not change.
 
 The playbar has these keys, on the song player and on the Scales page. Each tool shows its key while the pointer is on the tools.
 

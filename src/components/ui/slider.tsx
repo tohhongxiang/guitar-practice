@@ -15,6 +15,7 @@ function Slider<Value extends number | readonly number[]>({
   valueText: (value: number) => string;
 }) {
   const thumbs = typeof label === "string" ? [label] : label;
+  const keys = props["aria-keyshortcuts"];
   return (
     <SliderPrimitive.Root
       className={cn("w-full", className)}
@@ -35,6 +36,10 @@ function Slider<Value extends number | readonly number[]>({
             data-slot="slider-thumb"
             getAriaLabel={() => l}
             getAriaValueText={(_, v) => valueText(v)}
+            // The keys of a slider are also on its input, which has the focus: the thumb passes on only a few names.
+            inputRef={(input) => {
+              if (keys) input?.setAttribute("aria-keyshortcuts", keys);
+            }}
             className="shrink-0 rounded-full after:absolute"
           />
         ))}

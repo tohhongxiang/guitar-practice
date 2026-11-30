@@ -135,17 +135,25 @@ test("a section that is marked away from the playhead of a song that plays start
   expect(clicks.filter((c) => !c.bus)).toHaveLength(4);
 });
 
-test("clearing a section puts Loop back as it was", () => {
-  const { result } = renderHook(() => useTransport(song));
+test("a section has a Loop of its own, and the Loop of the song is as it was when the section is gone", () => {
+  const { result, rerender } = renderHook(({ written }) => useTransport(written), { initialProps: { written: song } });
   act(() => result.current.setSection(section));
-  act(() => result.current.setSection({ from: 0, to: 0 }));
   expect(result.current.loop).toBe(true);
   act(() => result.current.setSection(null));
   expect(result.current.loop).toBe(false);
+
   act(() => result.current.setLoop(true));
   act(() => result.current.setSection(section));
+  act(() => result.current.setLoop(false));
+  expect(result.current.loop).toBe(false);
   act(() => result.current.setSection(null));
   expect(result.current.loop).toBe(true);
+
+  // Another song has no section: Loop is the Loop of the song there too.
+  act(() => result.current.setLoop(false));
+  act(() => result.current.setSection(section));
+  rerender({ written: { ...song } });
+  expect(result.current).toMatchObject({ section: null, loop: false });
 });
 
 test("Restart stops at the start of the song, or of its section", async () => {

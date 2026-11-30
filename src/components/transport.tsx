@@ -156,7 +156,7 @@ export function VolumeControl({
   onActivate,
   icon,
   caption,
-  hotkey,
+  "aria-keyshortcuts": keys,
 }: {
   label: string;
   value: number;
@@ -171,8 +171,8 @@ export function VolumeControl({
   icon?: LucideIcon;
   /** The label under the button, in the transport. */
   caption?: string;
-  /** The key that mutes it, shown on the button of the transport. */
-  hotkey?: string;
+  /** The key that mutes it, for the button of the transport. */
+  "aria-keyshortcuts"?: string;
 }) {
   const sheet = useSheet();
   const Icon = icon ?? (value === 0 ? VolumeXIcon : value < 0.5 ? Volume1Icon : Volume2Icon);
@@ -185,7 +185,7 @@ export function VolumeControl({
       label={(captioned && channel) || muteLabel}
       caption={captioned ? caption : undefined}
       aria-pressed={captioned && caption ? value > 0 : undefined}
-      aria-keyshortcuts={captioned ? hotkey : undefined}
+      aria-keyshortcuts={captioned ? keys : undefined}
       onClick={onMute}
     >
       <Icon />
@@ -311,7 +311,8 @@ function SpeedMenu({ transport: { speed, setSpeed, changeSpeed } }: { transport:
   const change = (s: number) => changeSpeed(clampSpeed(s));
   const slower = () => change(speed - SPEED_STEP);
   const faster = () => change(speed + SPEED_STEP);
-  useHotkeys(speedKeys(slower, faster));
+  const keys = speedKeys(slower, faster);
+  useHotkeys(keys);
   const sheet = useSheet();
   const trigger = (
     <IconButton label="Playback speed" caption={times(speed)} aria-pressed={speed !== 1} aria-keyshortcuts="< >">
@@ -366,7 +367,13 @@ function SpeedMenu({ transport: { speed, setSpeed, changeSpeed } }: { transport:
       <Tip label={`Playback speed (${times(speed)})`}>
         <PopoverTrigger render={trigger} />
       </Tip>
-      <PopoverContent side="top" align="end" className="gap-4 p-4">
+      {/* The keys of the page do not act in a dialog. The slip of the speed takes its own two keys itself. */}
+      <PopoverContent
+        side="top"
+        align="end"
+        className="gap-4 p-4"
+        onKeyDown={(e) => keys[e.key as keyof typeof keys]?.()}
+      >
         <p className="text-sm">Playback speed</p>
         {panel}
       </PopoverContent>
@@ -442,7 +449,7 @@ export function Transport({
             loading={state === "loading"}
             count={count}
             tip="Play (after a four-beat count-in)"
-            hotkey="Space"
+            aria-keyshortcuts="Space"
             className="z-1 col-span-full row-start-2 justify-self-center"
             onClick={toggle}
           />
@@ -477,7 +484,7 @@ export function Transport({
                 onChange={(v) => transport.setPartVolume(part, v)}
                 onMute={() => transport.toggleMute(part)}
                 caption="Guitar"
-                hotkey="M"
+                aria-keyshortcuts="M"
                 {...controls.control("volume")}
               />
               <VolumeControl
@@ -487,7 +494,7 @@ export function Transport({
                 onChange={transport.setMetronome}
                 onMute={() => transport.toggleMute("metronome")}
                 caption="Click"
-                hotkey="C"
+                aria-keyshortcuts="C"
                 {...controls.control("metronome")}
               />
             </div>

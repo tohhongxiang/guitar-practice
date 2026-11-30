@@ -138,7 +138,8 @@
   }
 
   /* How to loop some bars, for a touch screen, which shows no tip on Loop: one pencilled line over the rules of the
-     playbar, at the side of Loop. It lies over the foot of the score, so it has the paper under it. */
+     playbar, at the side of Loop. It lies over the foot of the score, so it has the paper under it, and it goes
+     after five seconds. It comes back each time Loop goes on. */
   [data-slot="transport"] {
     position: relative;
   }
@@ -160,6 +161,7 @@
       line-height: 1.6;
       white-space: nowrap;
       pointer-events: none; /* a finger on the note is on the score under it */
+      animation: hint-out var(--slow) var(--ease) 5s forwards;
     }
   }
 
@@ -432,5 +434,12 @@
         display: none;
       }
     }
+  }
+}
+
+@keyframes hint-out {
+  to {
+    visibility: hidden;
+    opacity: 0;
   }
 }

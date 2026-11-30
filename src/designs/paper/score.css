@@ -131,13 +131,13 @@
   [data-slot="section"][data-open="start end"]::before {
     border-image-width: 12px 0;
   }
-  /* The button that clears a section sits on the top line of its box, before the bar line that ends the last bar: the
-     number of the next bar stays in view. The pencilled ring is the icon: the button around it is the target, which a
-     phone makes larger. */
+  /* The button that clears a section sits on the bottom line of its box, at the end of its first row: under the tab,
+     where no note or number is in its way. The pencilled ring is the icon: the button around it is the target, which
+     a phone makes larger. */
   [data-slot="score"] [data-slot="section-clear"] {
     width: var(--control-xs);
     height: var(--control-xs);
-    translate: -100% calc(var(--system-top) - 50%);
+    translate: -100% calc(-1 * var(--system-bottom) - 50%);
 
     svg {
       width: var(--icon);
