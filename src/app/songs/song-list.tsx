@@ -113,7 +113,12 @@ export function SongList() {
           <SearchInput label="Search by title or artist" value={q} onChange={(v) => set("q", v, "")} />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <p data-slot="count" className="text-sm text-muted-foreground tabular-nums">
-              {songs.length === SONGS.length ? SONGS.length : `${songs.length} of ${SONGS.length}`} songs
+              {songs.length !== SONGS.length && (
+                <>
+                  <span>{songs.length}</span> of{" "}
+                </>
+              )}
+              <span>{SONGS.length}</span> songs
             </p>
             <div className="flex items-center gap-2">
               {changed && (

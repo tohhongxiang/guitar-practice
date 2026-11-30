@@ -40,7 +40,9 @@ test("reads the search, tempo range and sort from the URL", () => {
   const known = ["Vincent (Starry Starry Night)", "On Broadway", "Matasaburo"];
   expect(titles().filter((t) => known.includes(t!))).toEqual(["Vincent (Starry Starry Night)", "On Broadway"]);
   expect(screen.getByRole("button", { name: "Tempo: 80–130 bpm" })).toBeTruthy();
-  expect(screen.getByText(`${titles().length} of ${SONGS.length} songs`)).toBeTruthy();
+  expect(document.querySelector('[data-slot="count"]')?.textContent).toBe(
+    `${titles().length} of ${SONGS.length} songs`,
+  );
   unmount2();
 
   route.search = "?q=paramore&bpm=junk&sort=nope";
