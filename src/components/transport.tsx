@@ -24,7 +24,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Slider } from "@/components/ui/slider";
 import { Tip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { useHotkeys } from "./use-hotkeys";
+import { speedKeys, useHotkeys } from "./use-hotkeys";
 import type { TransportControls } from "./use-transport";
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2];
@@ -38,6 +38,8 @@ const clampSpeed = (s: number) => Math.round(Math.min(SPEED_MAX, Math.max(SPEED_
 
 /** The bars of a section in words, numbered as the score numbers them: "bar 9", "bars 9–12". */
 const barsOf = ({ from, to }: Section) => (from === to ? `bar ${from + 1}` : `bars ${from + 1}–${to + 1}`);
+/** The same under Loop, where a phone has room for seven letters: "Bar 9", "9–12". */
+const barsCaption = ({ from, to }: Section) => (from === to ? `Bar ${from + 1}` : `${from + 1}–${to + 1}`);
 
 /** Seconds as m:ss. */
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -309,8 +311,7 @@ function SpeedMenu({ transport: { speed, setSpeed, changeSpeed } }: { transport:
   const change = (s: number) => changeSpeed(clampSpeed(s));
   const slower = () => change(speed - SPEED_STEP);
   const faster = () => change(speed + SPEED_STEP);
-  // The keys of the speed on a video player, with or without Shift.
-  useHotkeys({ "<": slower, ",": slower, ">": faster, ".": faster });
+  useHotkeys(speedKeys(slower, faster));
   const sheet = useSheet();
   const trigger = (
     <IconButton label="Playback speed" caption={times(speed)} aria-pressed={speed !== 1} aria-keyshortcuts="< >">
@@ -495,7 +496,7 @@ export function Transport({
             <span aria-hidden className="size-12" />
 
             <div className="flex items-center justify-end">
-              {/* With a section, the word under Loop is its bars: the section shows here when the score does not. */}
+              {/* With a section, the words under Loop are its bars: the section shows here when the score does not. */}
               <Tip
                 label={
                   section
@@ -505,13 +506,7 @@ export function Transport({
               >
                 <IconButton
                   label={section ? `Loop ${barsOf(section)}` : "Loop"}
-                  caption={
-                    section
-                      ? barsOf(section)
-                          .replace(/^bars /, "")
-                          .replace("bar", "Bar")
-                      : "Loop"
-                  }
+                  caption={section ? barsCaption(section) : "Loop"}
                   aria-pressed={loop}
                   aria-keyshortcuts="L"
                   onClick={() => setLoop(!loop)}
@@ -536,6 +531,9 @@ export function Transport({
           </div>
         </div>
       </div>
+      {/* A touch screen shows no tip on Loop. There the playbar says how to loop some bars, while Loop is on and no
+          bars are marked (transport.css). */}
+      {loop && !section && !noScore && <p data-slot="loop-hint">Drag across bars to loop them</p>}
       {/* A section made with the keys has nothing else that says so to a screen reader. */}
       <p role="status" className="sr-only">
         {section && `Section: ${barsOf(section)}`}

@@ -87,33 +87,17 @@ test("draws the part in rows, marks the playing note and seeks to the note click
 
   const row = container.querySelector("[data-row]");
   if (!row) throw new Error("no rows drawn");
-  fireEvent.click(row, { clientX: 0 });
+  // The test page has no layout: every row and bar is at the same place, so a point is in the first bar.
+  const pointer = { isPrimary: true, button: 0, pointerId: 1, clientY: 0 };
+  // A press that does not move is a click on a note.
+  fireEvent.pointerDown(row, { ...pointer, clientX: 0 });
+  fireEvent.pointerMove(row, { ...pointer, clientX: 3 });
+  fireEvent.pointerUp(row, { ...pointer, clientX: 3 });
   expect(onSeek).toHaveBeenCalledWith(0);
 
-  // A drag across bars marks a section, and the click that ends it does not move the playhead.
+  // A drag across bars marks a section, and does not move the playhead.
   const onSection = mock<(section: Section | null) => void>(() => {});
-  rerender(
-    <Score song={song} bars={bars} notation active={first} follow={false} onSeek={onSeek} onSection={onSection} />,
-  );
-  onSeek.mockClear();
-  const pointer = { isPrimary: true, button: 0, pointerId: 1 };
-  fireEvent.pointerDown(row, { ...pointer, clientX: 0, clientY: 0 });
-  fireEvent.pointerMove(row, { ...pointer, clientX: 3, clientY: 0 });
-  expect(container.querySelector("[data-slot=section]")).toBeNull();
-  fireEvent.pointerMove(row, { ...pointer, clientX: 40, clientY: 0 });
-  expect(container.querySelectorAll("[data-slot=section]")).toHaveLength(1);
-  fireEvent.pointerUp(row, { ...pointer, clientX: 40, clientY: 0 });
-  fireEvent.click(row, { clientX: 40 });
-  // The test page has no layout: every bar is at the same place, so the drag stays in the first one.
-  expect(onSection).toHaveBeenCalledWith({ from: 0, to: 0 });
-  expect(onSeek).not.toHaveBeenCalled();
-
-  // A press that does not move is still a click, and the box of a section has a button that clears it.
-  fireEvent.pointerDown(row, { ...pointer, clientX: 0, clientY: 0 });
-  fireEvent.pointerUp(row, { ...pointer, clientX: 0, clientY: 0 });
-  fireEvent.click(row, { clientX: 0 });
-  expect(onSeek).toHaveBeenCalledWith(0);
-  rerender(
+  const withSection = (section: Section | null) => (
     <Score
       song={song}
       bars={bars}
@@ -121,14 +105,31 @@ test("draws the part in rows, marks the playing note and seeks to the note click
       active={first}
       follow={false}
       onSeek={onSeek}
-      section={{ from: 1, to: bars.length - 1 }}
+      section={section}
       onSection={onSection}
-    />,
+    />
   );
-  // One box for each row that holds a bar of the section.
-  expect(container.querySelectorAll("[data-slot=section]")).toHaveLength(
-    container.querySelectorAll("[data-row]").length,
-  );
+  rerender(withSection(null));
+  onSeek.mockClear();
+  fireEvent.pointerDown(row, { ...pointer, clientX: 0 });
+  fireEvent.pointerMove(row, { ...pointer, clientX: 40 });
+  expect(container.querySelectorAll("[data-slot=section]")).toHaveLength(1);
+  fireEvent.pointerUp(row, { ...pointer, clientX: 40 });
+  expect(onSection).toHaveBeenCalledWith({ from: 0, to: 0 });
+  expect(onSeek).not.toHaveBeenCalled();
+  expect(container.querySelector("[data-slot=section]")).toBeNull();
+
+  // A press that the browser takes away, to scroll the page, does nothing.
+  fireEvent.pointerDown(row, { ...pointer, clientX: 0 });
+  fireEvent.pointerMove(row, { ...pointer, clientX: 40 });
+  fireEvent.pointerCancel(row, { ...pointer, clientX: 40 });
+  expect(onSection).toHaveBeenCalledTimes(1);
+  expect(onSeek).not.toHaveBeenCalled();
+
+  // A section has one box for each row that holds a bar of it, and a button that clears it.
+  rerender(withSection({ from: 1, to: bars.length - 1 }));
+  const rows = container.querySelectorAll("[data-row]").length;
+  expect(container.querySelectorAll("[data-slot=section]")).toHaveLength(rows);
   fireEvent.click(container.querySelector("[data-slot=section-clear]") as Element);
   expect(onSection).toHaveBeenLastCalledWith(null);
 }, 30_000);

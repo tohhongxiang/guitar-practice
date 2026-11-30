@@ -33,9 +33,10 @@ const endFrom = (span: Span, from: number, otherwise: number) => (span && from <
  * note, so that note plays once. */
 export function useTransport(written: Song, looped?: Song) {
   const [loop, setLoop] = useState(false);
-  // A section belongs to the song it was marked in: another song has none.
-  const [marked, setMarked] = useState<{ song: Song; section: Section } | null>(null);
-  const section = marked?.song === written ? marked.section : null;
+  // A section belongs to the song it was marked in: another song has none. `loop` is Loop as it was before the section.
+  const [marked, setMarked] = useState<{ song: Song; section: Section; loop: boolean } | null>(null);
+  const mine = marked?.song === written ? marked : null;
+  const section = mine?.section ?? null;
   /** What plays with a loop setting and a section. A section plays as written: its end is not the end of the song. */
   const arranged = (loop: boolean, section: Section | null) => {
     const song = loop && looped && !section ? looped : written;
@@ -111,19 +112,22 @@ export function useTransport(written: Song, looped?: Song) {
     if (looped && playing) start(now(), { countIn: false, as: arranged(next, section) });
   };
 
-  /** Marks the bars to practise, or clears them with null. A new section has Loop on and is stopped at its first bar,
-   * as a click in the score stops at its note. A song that plays goes on when its section is cleared. */
+  /** Marks the bars to practise, or clears them with null. A section turns Loop on, and clearing it puts Loop back
+   * as it was. A stopped song waits at the first bar of a new section. A song that plays goes on: from that first
+   * bar, after a count-in, if the playhead is outside the section. */
   const changeSection = (next: Section | null) => {
-    const as = arranged(loop, next);
+    const loopBefore = mine?.loop ?? loop;
+    const loopNow = next ? true : loopBefore;
+    const as = arranged(loopNow, next);
     if (next && !as.span) return;
-    setMarked(next && { song: written, section: next });
-    if (as.span) {
-      pause();
-      setLoop(true);
-      setPos(as.span.start);
-    }
-    // The bars after the section are not scheduled yet.
-    else if (playing) start(now(), { countIn: false, as });
+    setMarked(next && { song: written, section: next, loop: loopBefore });
+    setLoop(loopNow);
+    const at = now();
+    // Outside the new section, the playhead goes to its first bar.
+    const jump = as.span && (at < as.span.start || at >= as.span.end) ? as.span.start : null;
+    // What is still to play is scheduled again: up to the end of the section, or past the end of a cleared one.
+    if (playing) start(jump ?? at, { countIn: jump !== null, as });
+    else if (as.span) setPos(as.span.start);
   };
 
   /** The printed bar that plays at a position, counted from 0. */
@@ -139,12 +143,13 @@ export function useTransport(written: Song, looped?: Song) {
     );
   };
 
-  /** Moves one end of the section to the bar of the playhead. With no section, or with an end on the wrong side of the
-   * other one, the section is that bar alone. */
+  /** Moves one end of the section to the bar of the playhead. The other end stays. With no section yet, or where the
+   * two ends would cross, the other end is the end of the song on its side: a start that is marked while the song
+   * plays lets it play on, to where the end is marked. */
   const markSection = (end: keyof Section) => {
-    const bar = barAt(now());
-    const next = { from: bar, to: bar, ...section, [end]: bar };
-    changeSection(next.from <= next.to ? next : { from: bar, to: bar });
+    const whole = { from: 0, to: song.parts[0].bars.length - 1 };
+    const next = { ...whole, ...section, [end]: barAt(now()) };
+    changeSection(next.from <= next.to ? next : { ...whole, [end]: next[end] });
   };
 
   const setPartVolume = (part: number, v: number) => setVolumes((vs) => vs.map((x, i) => (i === part ? v : x)));

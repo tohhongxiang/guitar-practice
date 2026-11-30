@@ -88,16 +88,64 @@ test("a cleared section lets a song that plays go on, with the bars after it", a
 
 test("the keys mark the two ends of a section at the bar of the playhead", () => {
   const { result } = renderHook(() => useTransport(song));
+  // With no section yet, the other end is the end of the song on its side.
   act(() => result.current.setPos(40));
   act(() => result.current.markSection("to"));
-  expect(result.current).toMatchObject({ section: { from: 2, to: 2 }, pos: 32 });
+  expect(result.current).toMatchObject({ section: { from: 0, to: 2 }, pos: 0 });
   act(() => result.current.setPos(20));
   act(() => result.current.markSection("from"));
   expect(result.current.section).toEqual({ from: 1, to: 2 });
-  // An end on the wrong side of the other one starts a new section.
+  // So it is where the two ends would cross.
   act(() => result.current.setPos(50));
   act(() => result.current.markSection("from"));
   expect(result.current.section).toEqual({ from: 3, to: 3 });
+  act(() => result.current.setPos(20));
+  act(() => result.current.markSection("to"));
+  expect(result.current.section).toEqual({ from: 0, to: 1 });
+});
+
+test("a song that plays goes on while the keys mark a section around the playhead", async () => {
+  const { result } = renderHook(() => useTransport(song));
+  await act(async () => result.current.play());
+  // In bar 2, after the count-in of one second.
+  audio.audioTime.mockReturnValue(2.5);
+  audio.playHits.mockResolvedValue(2.5);
+  await act(async () => result.current.markSection("from"));
+  expect(result.current).toMatchObject({ section: { from: 1, to: 3 }, loop: true, playing: true });
+  // It plays on from the playhead, with no count-in.
+  const [hits, clicks = []] = audio.playHits.mock.calls[1];
+  expect(hits.map((h) => h.at * 16)).toEqual([8, 24]);
+  expect(clicks.every((c) => c.bus === "metronome")).toBe(true);
+  // In bar 3, one second later.
+  audio.audioTime.mockReturnValue(3.5);
+  await act(async () => result.current.markSection("to"));
+  expect(result.current).toMatchObject({ section: { from: 1, to: 2 }, playing: true });
+  expect(audio.playHits.mock.calls[2][0]).toHaveLength(0);
+});
+
+test("a section that is marked away from the playhead of a song that plays starts with its count-in", async () => {
+  const { result } = renderHook(() => useTransport(song));
+  await act(async () => result.current.play());
+  audio.audioTime.mockReturnValue(1.5);
+  audio.playHits.mockResolvedValue(1.5);
+  await act(async () => result.current.setSection({ from: 2, to: 3 }));
+  expect(result.current).toMatchObject({ pos: 32, playing: true });
+  const [hits, clicks = []] = audio.playHits.mock.calls[1];
+  expect(hits.map((h) => h.at * 16)).toEqual([16, 32]);
+  expect(clicks.filter((c) => !c.bus)).toHaveLength(4);
+});
+
+test("clearing a section puts Loop back as it was", () => {
+  const { result } = renderHook(() => useTransport(song));
+  act(() => result.current.setSection(section));
+  act(() => result.current.setSection({ from: 0, to: 0 }));
+  expect(result.current.loop).toBe(true);
+  act(() => result.current.setSection(null));
+  expect(result.current.loop).toBe(false);
+  act(() => result.current.setLoop(true));
+  act(() => result.current.setSection(section));
+  act(() => result.current.setSection(null));
+  expect(result.current.loop).toBe(true);
 });
 
 test("Restart stops at the start of the song, or of its section", async () => {

@@ -138,7 +138,29 @@ test("the keys of the playbar play, mute, loop and mark a section, and each tool
   press("l", field);
   field.remove();
   expect(audio.playHits.mock.calls.length).toBe(plays);
-  expect(screen.getByRole("button", { name: "Loop" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("button", { name: "Loop" }).getAttribute("aria-pressed")).toBe("false");
+});
+
+test("Space plays from a button that a click left the focus on, and presses a button that Tab went to", async () => {
+  await renderSettled(<Player slug={song.slug} />);
+  const loop = screen.getByRole("button", { name: "Loop" });
+  fireEvent.pointerDown(loop);
+  act(() => loop.focus());
+  await act(async () => fireEvent.keyDown(loop, { key: " " }));
+  expect(audio.playHits).toHaveBeenCalledTimes(1);
+  // The button gave the focus up: the key does not press it too.
+  expect(document.activeElement).toBe(document.body);
+  fireEvent.keyDown(document.body, { key: " " });
+
+  fireEvent.keyDown(document.body, { key: "Tab" });
+  act(() => loop.focus());
+  // The page does not take the key: the browser presses the button.
+  expect(fireEvent.keyDown(loop, { key: " " })).toBe(true);
+  expect(audio.playHits).toHaveBeenCalledTimes(1);
+  expect(document.activeElement).toBe(loop);
+  // A key that is not the button's own still acts.
+  fireEvent.keyDown(loop, { key: "l" });
+  expect(loop.getAttribute("aria-pressed")).toBe("true");
 });
 
 test("the URL picks the shown part, and picking a part writes it to the URL", async () => {

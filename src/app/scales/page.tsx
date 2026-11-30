@@ -11,6 +11,7 @@ import { IconButton } from "@/components/ui/button";
 import { Select, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { Tip } from "@/components/ui/tooltip";
+import { speedKeys, useHotkeys } from "@/components/use-hotkeys";
 import { useTransport } from "@/components/use-transport";
 import {
   nameIn,
@@ -35,6 +36,8 @@ const STRINGS = "EADGBe";
 const PER_BAR = 4;
 // The tempo the scale is written at. The tempo slider plays it faster or slower: it is the one tempo control of the page.
 const BPM = 120;
+// The tempos of the slider, and how far a key moves it.
+const TEMPO = { min: 60, max: 300, step: 5 };
 const SCALE_OPTIONS = SCALE_GROUPS.flatMap((g) =>
   g.scales.map((s) => ({ value: s.name, label: s.name, group: g.name })),
 );
@@ -143,6 +146,13 @@ export default function ScalesPage() {
   // How fast the transport plays the scale, at a tempo.
   const rate = (tempo: number) => tempo / BPM;
   const bpm = Math.round(transport.speed * BPM);
+  const stepTempo = (by: number) => transport.changeSpeed(rate(Math.min(TEMPO.max, Math.max(TEMPO.min, bpm + by))));
+  useHotkeys(
+    speedKeys(
+      () => stepTempo(-TEMPO.step),
+      () => stepTempo(TEMPO.step),
+    ),
+  );
 
   // A new key, scale or position is stopped, at its first note, with the top of the score in view.
   const show = (change: () => void) => {
@@ -222,11 +232,12 @@ export default function ScalesPage() {
               </p>
               <Slider
                 className="mt-1"
-                min={60}
-                max={300}
+                min={TEMPO.min}
+                max={TEMPO.max}
                 step={1}
                 value={bpm}
                 label="Tempo"
+                aria-keyshortcuts="< >"
                 valueText={(v) => `${v} bpm`}
                 onValueChange={(v) => {
                   transport.setSpeed(rate(v));

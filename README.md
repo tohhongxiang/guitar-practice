@@ -17,9 +17,9 @@ The song player has these controls:
 - A switch between the versions of a song, for example Studio and Easy. Only one version plays at a time.
 - A switch to show or hide the notation.
 - Seek: click a note in the score, or use the position slider.
-- Section loop: drag across bars in the score to mark a section. Loop then repeats only those bars, with a count-in before each pass. The button on the box of the section clears it.
+- Section loop: drag across bars in the score to mark a section. Loop then repeats only those bars, with a count-in before each pass. The button on the box of the section clears it, and Loop goes back to its setting from before the section.
 
-The playbar has these keys. Each tool shows its key while the pointer is on the playbar.
+The playbar has these keys, on the song player and on the Scales page. Each tool shows its key while the pointer is on the tools.
 
 | Key         | Action                                                              |
 | ----------- | ------------------------------------------------------------------- |
@@ -29,7 +29,7 @@ The playbar has these keys. Each tool shows its key while the pointer is on the 
 | `M`         | Mute the guitar part on show, or bring back its volume.             |
 | `C`         | Mute the click (the metronome), or bring back its volume.           |
 | `N`         | Show or hide the notation.                                          |
-| `<` and `>` | Play slower or faster (song player). `,` and `.` do the same.       |
+| `<` and `>` | Play slower or faster. `,` and `.` do the same.                     |
 | `[` and `]` | Put the start or the end of the section at the bar of the playhead. |
 | `Escape`    | Clear the section.                                                  |
 

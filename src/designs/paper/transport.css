@@ -113,34 +113,12 @@
     white-space: nowrap;
     pointer-events: none;
   }
-  /* The key of a tool: a typed key cap on its top right corner, where a round button leaves the corner free. The
-     caps show while the pointer is on the playbar or the keys are in it: on its way to a tool, the hand learns the
-     key that does the same. They wait a moment, so a pointer that only crosses the playbar shows none. A touch screen
-     has no keys: it shows none. */
+  /* The key of a tool is a key cap (controls.css) on its top right corner, where a round button leaves the corner free.
+     The caps show while the pointer is on the tools or on Play, or the keys are in the playbar: on its way to a tool,
+     the hand learns the key that does the same. They wait a moment, so a pointer that only crosses the tools shows
+     none. */
   [data-slot="transport"] [aria-keyshortcuts] {
     position: relative;
-  }
-  [aria-keyshortcuts]::before {
-    content: attr(aria-keyshortcuts);
-    position: absolute;
-    z-index: 1;
-    top: calc(-1 * var(--space-1));
-    left: calc(100% - var(--space-3));
-    padding: 2px var(--space-1) 1px;
-    border: var(--hairline) solid var(--rule-strong);
-    border-bottom-width: var(--rule-thick);
-    border-radius: var(--radius);
-    background: var(--paper-slip);
-    color: var(--ink);
-    font-family: var(--font-type);
-    font-size: var(--type-xs);
-    font-weight: 400;
-    line-height: 1;
-    letter-spacing: 0;
-    white-space: nowrap;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--fast) var(--ease);
   }
   /* Play has no word under it: its key stands there, on the line of the words. */
   [data-slot="play-button"][aria-keyshortcuts]::before {
@@ -149,17 +127,40 @@
     translate: -50% var(--space-1);
   }
   @media (hover: hover) {
-    [data-slot="transport"]:hover [aria-keyshortcuts]::before {
+    [data-slot="transport"]:has(:is([data-slot="transport-tools"], [data-slot="play-button"]):hover)
+      [aria-keyshortcuts]::before {
       opacity: 1;
       transition-delay: 300ms;
     }
-    [data-slot="section-clear"]:hover::before {
-      opacity: 1;
-    }
   }
-  [data-slot="transport"]:has(:focus-visible) [aria-keyshortcuts]::before,
-  [data-slot="section-clear"]:focus-visible::before {
+  [data-slot="transport"]:has(:focus-visible) [aria-keyshortcuts]::before {
     opacity: 1;
+  }
+
+  /* How to loop some bars, for a touch screen, which shows no tip on Loop: one pencilled line over the rules of the
+     playbar, at the side of Loop. It lies over the foot of the score, so it has the paper under it. */
+  [data-slot="transport"] {
+    position: relative;
+  }
+  [data-slot="loop-hint"] {
+    display: none;
+  }
+  @media (hover: none) {
+    [data-slot="loop-hint"] {
+      display: block;
+      position: absolute;
+      right: 0;
+      bottom: 100%;
+      padding: 0 var(--space-2);
+      background: var(--paper);
+      color: var(--graphite);
+      font-family: var(--font-hand);
+      font-size: var(--text-xs);
+      font-weight: 300;
+      line-height: 1.6;
+      white-space: nowrap;
+      pointer-events: none; /* a finger on the note is on the score under it */
+    }
   }
 
   /* A volume: its slider opens beside the button, on a wash, while the pointer or the keys are on it. The always-open

@@ -159,12 +159,21 @@
     &:active {
       background: none;
     }
-    /* Its key stands before it, over the line of the box: after it, the key would leave the sheet. */
+    /* Its key stands before it, over the line of the box: after it, the key would leave the sheet. It shows while
+       the pointer or the keys are on the button. */
     &::before {
       top: 50%;
       right: 100%;
       left: auto;
       translate: 0 -50%;
+    }
+    &:focus-visible::before {
+      opacity: 1;
+    }
+    @media (hover: hover) {
+      &:hover::before {
+        opacity: 1;
+      }
     }
   }
 
@@ -196,6 +205,26 @@
       color: var(--graphite);
       font-size: var(--text-lg);
       text-transform: lowercase; /* "bpm", as on the songs */
+    }
+  }
+
+  /* The keys of the tempo stand over the end of its slider, while the pointer or the keys are on the tempo. */
+  [data-slot="tempo"] [data-slot="slider"] {
+    position: relative;
+  }
+  [data-slot="tempo"] [aria-keyshortcuts]::before {
+    top: auto;
+    right: 0;
+    bottom: 100%;
+    left: auto;
+  }
+  [data-slot="tempo"]:has(:focus-visible) [aria-keyshortcuts]::before {
+    opacity: 1;
+  }
+  @media (hover: hover) {
+    [data-slot="tempo"]:hover [aria-keyshortcuts]::before {
+      opacity: 1;
+      transition-delay: 300ms;
     }
   }
 

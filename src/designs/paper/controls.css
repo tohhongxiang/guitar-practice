@@ -236,6 +236,33 @@
     }
   }
 
+  /* A key cap: the key that does what a control does, typed on a small key. The control names its key in
+     aria-keyshortcuts, and the cap prints that name. A cap is not in view until its place shows it: the playbar
+     (transport.css), the box of a section and the tempo of a scale (score.css). A touch screen has no keys, and
+     shows none. */
+  :is([data-slot="transport"], [data-slot="score"], [data-slot="tempo"]) [aria-keyshortcuts]::before {
+    content: attr(aria-keyshortcuts);
+    position: absolute;
+    z-index: 1;
+    top: calc(-1 * var(--space-1));
+    left: calc(100% - var(--space-3));
+    padding: 2px var(--space-1) 1px;
+    border: var(--hairline) solid var(--rule-strong);
+    border-bottom-width: var(--rule-thick);
+    border-radius: var(--radius);
+    background: var(--paper-slip);
+    color: var(--ink);
+    font-family: var(--font-type);
+    font-size: var(--type-xs);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--fast) var(--ease);
+  }
+
   /* A tooltip is a small ink label. */
   [data-slot="tooltip-content"] {
     padding: var(--space-1) var(--space-2);

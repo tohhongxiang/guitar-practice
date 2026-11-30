@@ -1,42 +1,55 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 
-// Where a key is for what has the focus: text entry, a select or a menu with type-ahead, and a dialog over the page.
+// Where every key is for what has the focus: text entry, and an open list, menu or dialog.
 const TAKEN =
-  "input:not([type=range]), textarea, select, [contenteditable], [role=combobox], [role=listbox], [role=menu], [role=dialog]";
+  "input:not([type=range]), textarea, select, [contenteditable], [role=listbox], [role=menu], [role=dialog]";
+
+/** The keys of the speed, as on a video player, with or without Shift. */
+export const speedKeys = (slower: () => void, faster: () => void) => ({
+  "<": slower,
+  ",": slower,
+  ">": faster,
+  ".": faster,
+});
 
 /**
  * Keys that act on the page from anywhere on it. A key is named as `aria-keyshortcuts` names it: "Space", "R",
  * "Escape". A key with no action is free.
  */
 export function useHotkeys(keys: Record<string, (() => void) | false | null | undefined>) {
-  // Whether the keys put the focus where it is. It is asked when the focus moves: at a key press, Chrome says that
-  // every focus is from the keys.
+  // Whether the Tab key put the focus where it is, or a click did. The browser cannot be asked: at a key press,
+  // Chrome says that every focus is from the keys (:focus-visible).
   const tabbed = useRef(false);
   const onKey = useEffectEvent((e: KeyboardEvent) => {
-    // A popup that took Escape to close has prevented the default. Ctrl+R and Alt+L are the browser's.
-    if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "Tab") tabbed.current = true;
+    // Ctrl+R and Alt+L are the browser's.
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     const act = keys[e.key === " " ? "Space" : e.key.length === 1 ? e.key.toUpperCase() : e.key];
     const target = e.target instanceof HTMLElement ? e.target : null;
     if (!act || target?.closest(TAKEN)) return;
-    if (e.key === " " && target?.matches("button, summary")) {
-      // Space presses the button that the Tab key went to.
-      if (tabbed.current) return;
-      // A click left the focus on this button. Without the focus, the button does not take the Space as a press.
-      target.blur();
+    if (tabbed.current) {
+      // A control that the Tab key went to keeps its own keys: Space presses a button, and a select finds a name by
+      // its letters.
+      if (target?.matches(e.key === " " ? "button, summary" : "[role=combobox]")) return;
     }
+    // A click left the focus on a control, and the key is not for that control. The control gives the focus up: with
+    // it, the control would take the key as its own, and show the ring of a focus from the keys.
+    else target?.blur();
     e.preventDefault();
+    e.stopPropagation();
     act();
   });
   useEffect(() => {
-    const listen = (e: KeyboardEvent) => onKey(e);
-    const focus = (e: FocusEvent) => {
-      tabbed.current = e.target instanceof Element && e.target.matches(":focus-visible");
+    const key = (e: KeyboardEvent) => onKey(e);
+    const pointer = () => {
+      tabbed.current = false;
     };
-    window.addEventListener("keydown", listen);
-    window.addEventListener("focusin", focus);
+    // In the capture phase: a key that acts here does not reach the control that has the focus.
+    window.addEventListener("keydown", key, true);
+    window.addEventListener("pointerdown", pointer, true);
     return () => {
-      window.removeEventListener("keydown", listen);
-      window.removeEventListener("focusin", focus);
+      window.removeEventListener("keydown", key, true);
+      window.removeEventListener("pointerdown", pointer, true);
     };
   }, []);
 }

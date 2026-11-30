@@ -258,3 +258,13 @@ test("the key, the scale and the position are in the URL, so a reload keeps them
   expect(window.location.search).toBe("?scale=harmonic-minor&position=1");
   window.history.replaceState(null, "", "/");
 });
+
+test("the keys of the speed move the tempo in steps, inside the tempos of the slider", async () => {
+  await renderSettled(<ScalesPage />);
+  const tempo = () => screen.getByLabelText("Tempo").getAttribute("aria-valuenow");
+  fireEvent.keyDown(document.body, { key: ">" });
+  fireEvent.keyDown(document.body, { key: "." });
+  expect(tempo()).toBe("130");
+  for (let i = 0; i < 20; i++) fireEvent.keyDown(document.body, { key: "<" });
+  expect(tempo()).toBe("60");
+});
