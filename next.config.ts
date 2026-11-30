@@ -1,8 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // The default corner, bottom left, covers the Songs link at the foot of the song list.
-  devIndicators: { position: "bottom-right" },
+  // Every corner of the indicator covers a control on a phone: the playbar's Play or its fold button, the home link or
+  // the theme toggle. Errors still show without it.
+  devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
