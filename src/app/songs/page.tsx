@@ -9,7 +9,7 @@ export default function SongsPage() {
       <main data-slot="page" className="min-h-0 flex-1 overflow-y-auto">
         <h1
           data-slot="page-title"
-          className="mx-auto w-full max-w-3xl px-6 pt-10 pb-[0.2em] text-3xl font-semibold tracking-tight md:px-10"
+          className="px-(--margin) pt-4 pb-[0.2em] text-3xl font-semibold tracking-tight md:pt-8"
         >
           Songs
         </h1>

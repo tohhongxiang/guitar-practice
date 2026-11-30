@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { loadSong, SONGS, timeline } from "@/lib/songs";
-import { fitWidths, Score } from "./score";
+import { Score } from "./score";
+import { fitWidths } from "./score-render";
 
 const textWidth = (text: string | null) => (text ?? "").length * 6;
 const stubbed: [object, string][] = [

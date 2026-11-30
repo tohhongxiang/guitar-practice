@@ -1,0 +1,123 @@
+/* 3. The running head (nav) */
+:root {
+  [data-slot="nav"] {
+    margin-inline: var(--margin);
+    border-bottom: var(--hairline) solid var(--ink);
+    /* A thick rule over the thin one, as under the head of a printed page. */
+    background:
+      linear-gradient(var(--ink), var(--ink)) left bottom var(--rule-thick) / 100% var(--rule-thick) no-repeat;
+
+    > nav {
+      height: var(--head);
+      padding-inline: 0;
+      gap: var(--space-1);
+      overflow: visible;
+    }
+  }
+
+  [data-slot="nav-brand"] {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0;
+    padding: var(--space-2) var(--space-2) var(--space-2) 0;
+    border-radius: var(--radius);
+    color: var(--ink);
+    font-family: var(--font-hand);
+
+    svg {
+      width: var(--icon);
+      height: var(--icon);
+    }
+  }
+
+  [data-slot="nav-links"] {
+    margin-left: auto;
+    gap: var(--space-1);
+  }
+
+  [data-slot="nav-link"] {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius);
+    color: color-mix(in srgb, var(--ink) 82%, var(--paper));
+    font-size: var(--type);
+    font-weight: 400;
+    line-height: 1.35;
+
+    /* Under the pointer: the full ink and a ruled underline, as the contents of the title page have. */
+    @media (hover: hover) {
+      &:hover {
+        color: var(--ink);
+      }
+      &:not([data-active]):hover {
+        text-decoration-line: underline;
+        text-decoration-thickness: var(--hairline);
+        text-decoration-color: var(--rule-strong);
+        text-underline-offset: 0.35em;
+      }
+    }
+    &[data-active] {
+      color: var(--on-mark);
+    }
+  }
+
+  [data-slot="theme-toggle"] {
+    display: grid;
+    place-items: center;
+    width: var(--target);
+    height: var(--target);
+    margin-left: var(--space-3);
+    padding: 0;
+    border-radius: 50%;
+    color: var(--ink);
+
+    svg {
+      width: var(--icon);
+      height: var(--icon);
+    }
+    @media (hover: hover) {
+      &:hover {
+        background: var(--wash);
+      }
+    }
+    &:active {
+      background: var(--wash-strong);
+    }
+  }
+
+  /* The sliding highlight is a stroke of the marker pen. */
+  [data-slot="pill"] {
+    border-radius: 0;
+    background: var(--tex-mark) center / 100% 100% no-repeat;
+    transition-duration: var(--slow);
+    transition-timing-function: var(--ease);
+  }
+  [data-slot="nav-links"] > [data-slot="pill"] {
+    background-size: 100% 90%;
+    background-position: center 55%;
+  }
+  /* On a phone the link is a tall target: the marker stays one stroke over its word. */
+  @media (max-width: 47.99rem) {
+    [data-slot="nav-links"] > [data-slot="pill"] {
+      background-size: 100% 70%;
+    }
+  }
+  /* Before the script of the page runs there is no sliding highlight. Then the chosen item has the mark itself. */
+  [data-slot="nav-links"]:not(:has(> [data-slot="pill"])) > [data-slot="nav-link"][data-active] {
+    background: var(--tex-mark) center 55% / 100% 90% no-repeat;
+  }
+}
+
+/* The title page has the name as its title: the running head shows only the mark. */
+@media (min-width: 48rem) {
+  :root:not(:has([data-slot="home-title"])) [data-slot="nav-wordmark"] {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    font-size: var(--text-base);
+    white-space: nowrap;
+  }
+}

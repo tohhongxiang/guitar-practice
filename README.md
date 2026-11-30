@@ -72,9 +72,9 @@ src/
     scales/            Scale practice
     finder/            Chord finder
     songs/             Song list
-      [slug]/          Song player, sidebar, controls, transport hook
+      [slug]/          Song player and song search
         [[...version]]/  The page: /songs/<slug> or /songs/<slug>/<version>
-  components/          Shared components (score, chord diagram, fretboard, nav)
+  components/          Shared components (score, transport, chord diagram, fretboard, nav)
     ui/                Basic controls (button, select, slider)
   designs/paper/       The design: styles, fonts and textures
   lib/
@@ -98,7 +98,7 @@ flowchart TD
         pages["Chords, Scales,<br/>Chord finder pages"]
         list["Song list and sidebar"]
         player["Song player"]
-        transport["use-transport.ts<br/>play, pause, speed, position"]
+        transport["transport.tsx, use-transport.ts<br/>play, pause, speed, position"]
         score["score.tsx<br/>notation and tab"]
 
         music["lib/music.ts"]
@@ -108,6 +108,7 @@ flowchart TD
 
     pages --> music
     pages --> audio
+    pages --> transport
     list --> songs
     player --> transport
     player --> score
@@ -133,7 +134,7 @@ flowchart TD
 
 ### Design
 
-All styles of the design are in [`src/designs/paper/theme.css`](src/designs/paper/theme.css). Its rules apply to `html[data-design="paper"]` and are not in a CSS layer, so they override the Tailwind classes of the components.
+All styles of the design are in [`src/designs/paper/`](src/designs/paper/). `theme.css` imports one CSS file for each part of the design: tokens, the sheet, the nav bar, the controls, one file for each page, the transport bar, the phone layout and reduced motion. The import order is important, because a later file overrides an earlier one. The rules are not in a CSS layer, so they override the Tailwind classes of the components.
 
 | File                 | Contents                                                                                                               |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------- |

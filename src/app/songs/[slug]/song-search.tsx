@@ -41,10 +41,7 @@ export function SongSearch({ slug }: { slug: string }) {
           Search songs
         </Drawer.Trigger>
         <Drawer.Portal>
-          <Drawer.Backdrop
-            data-slot="drawer-backdrop"
-            className="fixed inset-0 z-40 bg-black/30 opacity-[calc(1-var(--drawer-swipe-progress))] transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0 data-swiping:duration-0 dark:bg-black/60"
-          />
+          <Drawer.Backdrop data-slot="drawer-backdrop" />
           <Drawer.Viewport className="fixed inset-0 z-50 flex items-stretch justify-start">
             <Drawer.Popup
               data-slot="drawer"

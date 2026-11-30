@@ -1,5 +1,5 @@
 // Crumpled-sheet texture for the Paper design: writes crease-light.avif and crease-dark.avif next to this file.
-// node src/designs/paper/tex/crumple.mjs [dbg]
+// node src/designs/paper/tex/crumple.mjs [dbg]   (sharp comes with Next.js: it is not a direct dependency)
 // The tile wraps at its edges (each crease is drawn again a tile away), so it repeats down a long page with no seam.
 // Height field = soft tents along crease segments (facets meet at a soft ridge or valley) + a few long folds.
 // Shading = slope towards a light at the upper left. Written as an RGBA overlay: brown shade or pale light.

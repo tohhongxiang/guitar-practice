@@ -77,11 +77,11 @@ export type SongNote = {
   tremolo: boolean;
   scrape?: boolean;
 };
-export type SongEvent = { at: number; length: number; notes: SongNote[] };
-export type Mark = { name: string; at: number };
-export const JUMPS = ["D.S. al Coda", "D.S. al Fine", "D.C. al Coda", "D.C. al Fine"] as const;
+type SongEvent = { at: number; length: number; notes: SongNote[] };
+type Mark = { name: string; at: number };
+const JUMPS = ["D.S. al Coda", "D.S. al Fine", "D.C. al Coda", "D.C. al Fine"] as const;
 const DYNAMICS = { pp: 0.4, p: 0.55, mp: 0.75, mf: 1, f: 1.25, ff: 1.5 };
-export type Dynamic = { name: keyof typeof DYNAMICS; at: number };
+type Dynamic = { name: keyof typeof DYNAMICS; at: number };
 export type Bar = {
   chords: Mark[];
   events: SongEvent[];
@@ -98,7 +98,7 @@ export type Bar = {
   jump?: (typeof JUMPS)[number];
 };
 /** `bars` as printed; `played` in playing order, repeats and jumps unrolled, sharing the same Bar objects. */
-export type Part = { name: string; bars: Bar[]; played: Bar[] };
+type Part = { name: string; bars: Bar[]; played: Bar[] };
 export type Tempo = { bar: number; bpm: number };
 export type Song = {
   slug: string;
@@ -652,6 +652,10 @@ const LIBRARY = [
 export const SONGS: Song[] = LIBRARY.map(([song]) => song);
 
 export const versionsOf = (slug: string): Song[] => LIBRARY.find(([song]) => song.slug === slug) ?? [];
+
+/** A version of a song by name; with no name, its default version. */
+export const songVersion = (slug: string, version?: string) =>
+  version ? versionsOf(slug).find((s) => s.version === version) : versionsOf(slug)[0];
 
 export function findSongs(query: string) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);

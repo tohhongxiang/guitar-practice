@@ -1,27 +1,16 @@
 "use client";
 
-import { MetronomeIcon, MusicIcon, RepeatIcon, RotateCcwIcon } from "lucide-react";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 import { FilterSelect } from "@/components/filter-select";
 import { KeyGrid } from "@/components/key-grid";
 import { Score } from "@/components/score";
 import { SlidingPill } from "@/components/sliding-pill";
-import { Button } from "@/components/ui/button";
+import { Transport } from "@/components/transport";
 import { Slider } from "@/components/ui/slider";
-import { setVolume } from "@/lib/audio";
+import { useTransport } from "@/components/use-transport";
 import { noteNames, pretty, type Root, ROOTS, SCALE_GROUPS, type ScaleShape, scaleKey, scaleTab } from "@/lib/music";
 import { loadSong, timeline } from "@/lib/songs";
 import { cn } from "@/lib/utils";
-import {
-  FoldButton,
-  ICON_BUTTON,
-  PlayButton,
-  SeekBar,
-  Tip,
-  useOpenControl,
-  VolumeControl,
-} from "../songs/[slug]/controls";
-import { useTransport } from "../songs/[slug]/use-transport";
 
 const STRINGS = "EADGBe";
 const PER_BAR = 4;
@@ -51,27 +40,19 @@ function scaleSong(root: Root, scale: ScaleShape) {
 export default function ScalesPage() {
   const [root, setRoot] = useState(ROOTS[0]);
   const [scale, setScale] = useState(SCALE_GROUPS[0].scales[0]);
-  const [loop, setLoop] = useState(false);
-  const [bpm, setBpm] = useState(BPM);
-  const [level, setLevel] = useState(1);
-  const [metronome, setMetronome] = useState(0);
   const [notation, setNotation] = useState(true);
-  // On a phone the transport can fold to its seek bar and Play button.
-  const [folded, setFolded] = useState(false);
   const head = useRef<HTMLDivElement>(null);
   const song = useMemo(() => scaleSong(root, scale), [root, scale]);
-  const transport = useTransport(song, loop);
-  const { pos, total, count, state, playing, sixteenth, start, pause, setPos } = transport;
-  const controls = useOpenControl();
+  const transport = useTransport(song);
+  const { pos, total, state, pause, setPos } = transport;
   const { bars } = song.parts[0];
   const events = useMemo(() => timeline(bars), [bars]);
   const active = events.findLastIndex((e) => e.start <= pos);
   const rootLabel = pretty(root.label);
   // How fast the transport plays the scale, at a tempo.
   const rate = (tempo: number) => tempo / BPM;
+  const bpm = Math.round(transport.speed * BPM);
 
-  // A scale counts in four beats first, as a song does.
-  const play = (from: number) => start(from);
   // A new key or scale is stopped, at its first note, with its name in view.
   const show = (change: () => void) => {
     pause();
@@ -80,14 +61,11 @@ export default function ScalesPage() {
     head.current?.scrollIntoView();
   };
 
-  useEffect(() => setVolume(level, 0), [level]);
-  useEffect(() => setVolume(metronome, "metronome"), [metronome]);
-
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* The score and the pickers scroll as one. With room to spare, the pickers stand at the foot, over the playbar. */}
       <div data-slot="scroller" className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <main data-slot="page" className="px-6 pt-8 pb-6 md:px-10">
+        <main data-slot="page" className="px-(--margin) pt-8 pb-6">
           <div ref={head} className="flex scroll-mt-8 flex-wrap items-center gap-x-5 gap-y-3">
             <h1 data-slot="page-title" className="text-3xl font-semibold tracking-tight">
               {rootLabel} {scale.name}
@@ -122,7 +100,6 @@ export default function ScalesPage() {
                 label="Tempo"
                 valueText={(v) => `${v} bpm`}
                 onValueChange={(v) => {
-                  setBpm(v);
                   transport.setSpeed(rate(v));
                 }}
                 onValueCommitted={(v) => transport.changeSpeed(rate(v))}
@@ -144,7 +121,7 @@ export default function ScalesPage() {
               onChange={(n) => show(() => setScale(SCALE_GROUPS.flatMap((g) => g.scales).find((x) => x.name === n)!))}
             />
           </div>
-          <div className="h-6" />
+          <div data-slot="score-gap" className="h-6" />
           {/* Four quarter notes need less room than a bar of a song, so the whole scale fits one row on a wide screen. */}
           <Score
             song={song}
@@ -164,7 +141,7 @@ export default function ScalesPage() {
 
         <div
           data-slot="pickers"
-          className="mt-auto grid shrink-0 gap-x-5 gap-y-3 border-t px-6 py-4 max-md:hidden md:grid-cols-[auto_minmax(0,1fr)] md:items-center md:px-10"
+          className="mt-auto grid shrink-0 gap-x-5 gap-y-3 border-t py-4 max-md:hidden md:grid-cols-[auto_minmax(0,1fr)] md:items-center"
         >
           <h2 data-slot="label" className="text-sm font-medium text-muted-foreground">
             Key
@@ -209,113 +186,13 @@ export default function ScalesPage() {
         </div>
       </div>
 
-      <footer
-        data-slot="transport"
-        data-folded={folded || undefined}
-        className="shrink-0 border-t px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] max-md:data-folded:pt-3 max-md:data-folded:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-      >
-        <div className="mx-auto flex w-full max-w-[40rem] flex-col gap-3">
-          <div className="flex items-center gap-2">
-            {folded && (
-              <div className="md:hidden">
-                <PlayButton
-                  playing={playing}
-                  loading={state === "loading"}
-                  count={count}
-                  tip="Play (after a four-beat count-in)"
-                  onClick={playing ? pause : () => play(pos >= total ? 0 : pos)}
-                />
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <SeekBar
-                pos={pos}
-                total={total}
-                label="Scale position"
-                valueText={(v) => `Beat ${Math.floor(v / 4) + 1} of ${total / 4}`}
-                elapsed={pos * sixteenth}
-                remaining={(total - pos) * sixteenth}
-                playing={playing}
-                pause={pause}
-                setPos={setPos}
-                resume={play}
-              />
-            </div>
-            <FoldButton folded={folded} onClick={() => setFolded(!folded)} />
-          </div>
-          <div
-            className={cn("grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center", folded && "max-md:hidden")}
-          >
-            <div {...controls.row} className="flex items-center gap-3">
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Restart"
-                data-caption="Restart"
-                className={ICON_BUTTON}
-                {...controls.plain}
-                onClick={() => {
-                  // Back to the start, stopped: Play starts it.
-                  pause();
-                  setPos(0);
-                }}
-              >
-                <RotateCcwIcon />
-              </Button>
-              <VolumeControl
-                label="Guitar"
-                value={level}
-                onChange={setLevel}
-                caption="Guitar"
-                {...controls.control("volume")}
-              />
-              <VolumeControl
-                label="Click"
-                icon={MetronomeIcon}
-                value={metronome}
-                onChange={setMetronome}
-                caption="Click"
-                {...controls.control("metronome")}
-              />
-            </div>
-            <PlayButton
-              playing={playing}
-              loading={state === "loading"}
-              count={count}
-              tip="Play (after a four-beat count-in)"
-              onClick={playing ? pause : () => play(pos >= total ? 0 : pos)}
-            />
-            <div className="flex items-center justify-end gap-3">
-              <Tip label={loop ? "Stop at the end" : undefined}>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Loop"
-                  data-caption="Loop"
-                  aria-pressed={loop}
-                  className={ICON_BUTTON}
-                  onClick={() => setLoop(!loop)}
-                >
-                  <RepeatIcon />
-                </Button>
-              </Tip>
-              <Tip label={notation ? "Hide notation" : "Show notation"}>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Show notation"
-                  data-caption="Notes"
-                  aria-pressed={notation}
-                  className={ICON_BUTTON}
-                  onClick={() => setNotation(!notation)}
-                >
-                  <MusicIcon />
-                </Button>
-              </Tip>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <Transport
+        transport={transport}
+        label="Scale position"
+        valueText={(v) => `Beat ${Math.floor(v / 4) + 1} of ${total / 4}`}
+        notation={notation}
+        onNotation={setNotation}
+      />
     </div>
   );
 }

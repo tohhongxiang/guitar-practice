@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { audioTime, playHits, stopAll } from "@/lib/audio";
+import { audioTime, playHits, setVolume, stopAll } from "@/lib/audio";
 import {
   BEAT,
   barStarts,
@@ -21,8 +21,12 @@ const positionAt = (song: Song, c: Clock) => {
   return passed < 0 ? c.from + passed / tempoScale(song, c.from) : unwarp(song, warp(song, c.from) + passed);
 };
 
-export function useTransport(song: Song, loop = false) {
+export function useTransport(song: Song) {
+  const [loop, setLoop] = useState(false);
   const [speed, setSpeed] = useState(1);
+  // The level of each part, and of the metronome.
+  const [volumes, setVolumes] = useState(() => song.parts.map(() => 1));
+  const [metronome, setMetronome] = useState(0);
   const [pos, setPos] = useState(0);
   const [count, setCount] = useState<number | null>(null);
   const [state, setState] = useState<TransportState>("paused");
@@ -99,6 +103,9 @@ export function useTransport(song: Song, loop = false) {
     return () => cancelAnimationFrame(raf);
   }, [state, total, song]);
 
+  useEffect(() => volumes.forEach((v, i) => setVolume(v, i)), [volumes]);
+  useEffect(() => setVolume(metronome, "metronome"), [metronome]);
+
   // Leaving the page stops the sound. A hidden page can stay mounted, so its state must also show the stop.
   useEffect(
     () => () => {
@@ -119,9 +126,20 @@ export function useTransport(song: Song, loop = false) {
     playing,
     speed,
     setSpeed,
-    sixteenth: secondsPerSixteenth(song.bpm, speed),
+    loop,
+    setLoop,
+    volumes,
+    setPartVolume: (part: number, v: number) => setVolumes((vs) => vs.map((x, i) => (i === part ? v : x))),
+    metronome,
+    setMetronome,
+    song,
+    /** Seconds played, and seconds left, at the speed set. */
+    elapsed: warp(song, pos) * secondsPerSixteenth(song.bpm, speed),
+    remaining: (warp(song, total) - warp(song, pos)) * secondsPerSixteenth(song.bpm, speed),
     start,
     pause,
     changeSpeed,
   };
 }
+
+export type TransportControls = ReturnType<typeof useTransport>;

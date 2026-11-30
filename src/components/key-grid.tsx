@@ -32,6 +32,7 @@ export function KeyGrid<T>({
           aria-pressed={value === o.value}
           data-slot="segment"
           data-active={value === o.value || undefined}
+          data-wide={o.wide || undefined}
           className={cn(
             "relative h-8 rounded-lg px-1 text-[13px] font-medium whitespace-nowrap transition-colors duration-150 hover:bg-foreground/8 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
             o.wide && "col-span-full",

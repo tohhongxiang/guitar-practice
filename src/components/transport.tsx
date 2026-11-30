@@ -7,26 +7,28 @@ import {
   ListMusicIcon,
   LoaderIcon,
   type LucideIcon,
+  MetronomeIcon,
   MinusIcon,
+  MusicIcon,
   PauseIcon,
   PlayIcon,
   PlusIcon,
+  RepeatIcon,
+  RotateCcwIcon,
   Volume1Icon,
   Volume2Icon,
   VolumeXIcon,
 } from "lucide-react";
 import { Drawer } from "@base-ui/react/drawer";
-import Link from "next/link";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import type { Part, Song } from "@/lib/songs";
 import { cn } from "@/lib/utils";
+import type { TransportControls } from "./use-transport";
 
-// "icon-button" is a plain class, a hook for the design themes. Its data-caption shows as a label under it (globals.css),
-// because a touch screen shows no tooltip.
+// "icon-button" is a hook for the design (transport.css), which shows its data-caption as a label under it.
 export const ICON_BUTTON =
   "icon-button size-10 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground aria-pressed:text-primary aria-pressed:hover:text-primary aria-pressed:[&_svg]:stroke-[2.75] [&_svg:not([class*='size-'])]:size-5";
 
@@ -39,27 +41,8 @@ const SPEED_STEP = 0.05;
 const times = (s: number) => `${Number(s.toFixed(2))}×`;
 const clampSpeed = (s: number) => Math.round(Math.min(SPEED_MAX, Math.max(SPEED_MIN, s)) * 100) / 100;
 
-/** Links between a song's versions, the first being the default; nothing for a song with only one. */
-export function VersionSwitch({ versions, current }: { versions: Song[]; current: Song }) {
-  if (versions.length < 2) return null;
-  return (
-    <nav aria-label="Versions" data-slot="versions" className="mt-3 flex flex-wrap gap-1">
-      {versions.map(({ slug, version }, i) => (
-        <Link
-          key={version}
-          href={i ? `/songs/${slug}/${version}` : `/songs/${slug}`}
-          aria-current={version === current.version ? "page" : undefined}
-          className="rounded-md px-3 py-1 text-sm capitalize transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-[current=page]:bg-muted aria-[current=page]:font-semibold"
-        >
-          {version.replaceAll("-", " ")}
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
 /** A tooltip over a control. With no label, the control alone: its caption already says what the tooltip would. */
-export function Tip({ label, children }: { label?: string; children: React.ReactElement }) {
+function Tip({ label, children }: { label?: string; children: React.ReactElement }) {
   if (!label) return children;
   return (
     <Tooltip>
@@ -73,7 +56,7 @@ export function Tip({ label, children }: { label?: string; children: React.React
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 /** The position slider, with the time played on its left and the time left on its right. */
-export function SeekBar({
+function SeekBar({
   pos,
   total,
   label,
@@ -168,7 +151,8 @@ export function PlayButton({
 }
 
 // A touch screen has no hover, and a phone has no room beside a button: there a volume or the speed opens a sheet.
-const sheetQuery = "(hover: none), (max-width: 47.99rem)";
+const PHONE = "(max-width: 47.99rem)";
+const sheetQuery = `(hover: none), ${PHONE}`;
 const subscribeSheet = (onChange: () => void) => {
   const mq = window.matchMedia(sheetQuery);
   mq.addEventListener("change", onChange);
@@ -195,10 +179,7 @@ function Sheet({
     <Drawer.Root>
       <Drawer.Trigger render={trigger} />
       <Drawer.Portal>
-        <Drawer.Backdrop
-          data-slot="drawer-backdrop"
-          className="fixed inset-0 z-40 bg-black/30 opacity-[calc(1-var(--drawer-swipe-progress))] transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0 data-swiping:duration-0 dark:bg-black/60"
-        />
+        <Drawer.Backdrop data-slot="drawer-backdrop" />
         <Drawer.Viewport className="fixed inset-0 z-50 flex items-end">
           <Drawer.Popup
             data-slot="sheet"
@@ -348,7 +329,7 @@ export function VolumeControl({
 }
 
 /** The button that folds the transport to its seek bar and Play button. It shows on a phone only. */
-export function FoldButton({ folded, onClick }: { folded: boolean; onClick: () => void }) {
+function FoldButton({ folded, onClick }: { folded: boolean; onClick: () => void }) {
   return (
     <Button
       variant="ghost"
@@ -364,21 +345,18 @@ export function FoldButton({ folded, onClick }: { folded: boolean; onClick: () =
   );
 }
 
-export function PartsMenu({
-  parts,
+/** Picks the part on show, with a volume for each part. Nothing for a song with one part. */
+function PartsMenu({
+  transport: { song, volumes, setPartVolume },
   part,
   onPart,
-  volumes,
-  onVolume,
-  className,
 }: {
-  className?: string;
-  parts: Part[];
+  transport: TransportControls;
   part: number;
   onPart: (part: number) => void;
-  volumes: number[];
-  onVolume: (part: number, level: number) => void;
 }) {
+  const parts = song.parts;
+  if (parts.length < 2) return null;
   return (
     <Popover>
       <PopoverTrigger
@@ -386,10 +364,8 @@ export function PartsMenu({
           <Button
             variant="ghost"
             data-slot="parts-button"
-            className={cn(
-              "h-10 max-w-full justify-self-start rounded-full px-4 text-muted-foreground hover:text-foreground @5xl:col-start-1 @5xl:row-start-1 @5xl:mb-1",
-              className,
-            )}
+            // A folded transport on a phone hides it with the other tools.
+            className="h-10 max-w-full justify-self-start rounded-full px-4 text-muted-foreground hover:text-foreground max-md:in-data-folded:hidden @5xl:col-start-1 @5xl:row-start-1 @5xl:mb-1"
           >
             <ListMusicIcon />
             <span className="truncate text-foreground">{parts[part].name}</span>
@@ -414,7 +390,7 @@ export function PartsMenu({
                   {p.name}
                 </span>
               </button>
-              <VolumeControl label={p.name} value={volumes[i]} onChange={(v) => onVolume(i, v)} open />
+              <VolumeControl label={p.name} value={volumes[i]} onChange={(v) => setPartVolume(i, v)} open />
             </li>
           ))}
         </ul>
@@ -423,16 +399,8 @@ export function PartsMenu({
   );
 }
 
-export function SpeedMenu({
-  speed,
-  onSlide,
-  onChange,
-}: {
-  speed: number;
-  onSlide: (speed: number) => void;
-  onChange: (speed: number) => void;
-}) {
-  const change = (s: number) => onChange(clampSpeed(s));
+function SpeedMenu({ transport: { speed, setSpeed, changeSpeed } }: { transport: TransportControls }) {
+  const change = (s: number) => changeSpeed(clampSpeed(s));
   const sheet = useSheet();
   const trigger = (
     <Button
@@ -448,7 +416,9 @@ export function SpeedMenu({
   );
   const panel = (
     <>
-      <p className="text-center text-2xl font-semibold tabular-nums">{times(speed)}</p>
+      <p data-slot="speed-value" className="text-center text-2xl font-semibold tabular-nums">
+        {times(speed)}
+      </p>
       <div className="flex items-center gap-3">
         <Button
           variant="secondary"
@@ -466,7 +436,7 @@ export function SpeedMenu({
           value={speed}
           label="Playback speed"
           valueText={(v) => `${v.toFixed(2)} times`}
-          onValueChange={onSlide}
+          onValueChange={setSpeed}
           onValueCommitted={change}
         />
         <Button
@@ -479,7 +449,7 @@ export function SpeedMenu({
           <PlusIcon />
         </Button>
       </div>
-      <div className="grid grid-cols-6 gap-1.5">
+      <div data-slot="speed-presets" className="grid grid-cols-6 gap-1.5">
         {SPEEDS.map((s) => (
           <button
             key={s}
@@ -505,9 +475,162 @@ export function SpeedMenu({
         <PopoverTrigger render={trigger} />
       </Tip>
       <PopoverContent side="top" align="end" className="w-80 gap-4 p-4">
-        <p className="text-sm font-medium">Playback speed</p>
+        <p data-slot="speed-title" className="text-sm font-medium">
+          Playback speed
+        </p>
         {panel}
       </PopoverContent>
     </Popover>
+  );
+}
+
+/**
+ * The playbar at the foot of a page: the seek bar, then Restart, the guitar and click volumes, Play, Loop and Notes.
+ * On a phone it folds to its seek bar and Play.
+ */
+export function Transport({
+  transport,
+  part = 0,
+  label,
+  valueText,
+  notation,
+  onNotation,
+  onPart,
+  speedMenu = false,
+}: {
+  transport: TransportControls;
+  /** The part on show: the Guitar volume is its volume. */
+  part?: number;
+  /** The name of the seek bar, and the position it reads out. */
+  label: string;
+  valueText: (pos: number) => string;
+  notation: boolean;
+  onNotation: (notation: boolean) => void;
+  /** Picks the part on show: with it, a song with several parts has a parts menu. */
+  onPart?: (part: number) => void;
+  /** A speed menu, for a page with no tempo control of its own. */
+  speedMenu?: boolean;
+}) {
+  const { pos, total, count, state, playing, loop, setLoop, start, pause, setPos, volumes, metronome } = transport;
+  const [folded, setFolded] = useState(false);
+  const controls = useOpenControl();
+
+  const play = playing
+    ? pause
+    : () => {
+        start(pos >= total ? 0 : pos);
+        // On a phone the music needs the room: the transport folds. Its chevron opens it again.
+        if (matchMedia(PHONE).matches) setFolded(true);
+      };
+  const playButton = (
+    <PlayButton
+      playing={playing}
+      loading={state === "loading"}
+      count={count}
+      tip="Play (after a four-beat count-in)"
+      onClick={play}
+    />
+  );
+
+  return (
+    <footer
+      data-slot="transport"
+      data-folded={folded || undefined}
+      className="@container shrink-0 border-t px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] max-md:data-folded:pt-3 max-md:data-folded:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+    >
+      <div className="grid gap-3 @5xl:grid-cols-[1fr_minmax(0,40rem)_1fr] @5xl:items-end">
+        {onPart && <PartsMenu transport={transport} part={part} onPart={onPart} />}
+        <div className="flex w-full flex-col gap-3 @5xl:col-start-2">
+          <div className="flex items-center gap-2">
+            {folded && <div className="md:hidden">{playButton}</div>}
+            <div className="min-w-0 flex-1">
+              <SeekBar
+                pos={pos}
+                total={total}
+                label={label}
+                valueText={valueText}
+                elapsed={transport.elapsed}
+                remaining={transport.remaining}
+                playing={playing}
+                pause={pause}
+                setPos={setPos}
+                resume={start}
+              />
+            </div>
+            <FoldButton folded={folded} onClick={() => setFolded(!folded)} />
+          </div>
+
+          <div
+            data-slot="transport-tools"
+            className={cn("grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center", folded && "max-md:hidden")}
+          >
+            <div {...controls.row} className="flex items-center gap-3">
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Restart"
+                data-caption="Restart"
+                className={ICON_BUTTON}
+                {...controls.plain}
+                onClick={() => {
+                  // Back to the start, stopped: Play starts it.
+                  pause();
+                  setPos(0);
+                }}
+              >
+                <RotateCcwIcon />
+              </Button>
+              <VolumeControl
+                label={transport.song.parts[part].name}
+                value={volumes[part]}
+                onChange={(v) => transport.setPartVolume(part, v)}
+                caption="Guitar"
+                {...controls.control("volume")}
+              />
+              <VolumeControl
+                label="Click"
+                icon={MetronomeIcon}
+                value={metronome}
+                onChange={transport.setMetronome}
+                caption="Click"
+                {...controls.control("metronome")}
+              />
+            </div>
+
+            {playButton}
+
+            <div className="flex items-center justify-end gap-3">
+              <Tip label={loop ? "Stop at the end" : undefined}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Loop"
+                  data-caption="Loop"
+                  aria-pressed={loop}
+                  className={ICON_BUTTON}
+                  onClick={() => setLoop(!loop)}
+                >
+                  <RepeatIcon />
+                </Button>
+              </Tip>
+              {speedMenu && <SpeedMenu transport={transport} />}
+              <Tip label={notation ? "Hide notation" : "Show notation"}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Show notation"
+                  data-caption="Notes"
+                  aria-pressed={notation}
+                  className={ICON_BUTTON}
+                  onClick={() => onNotation(!notation)}
+                >
+                  <MusicIcon />
+                </Button>
+              </Tip>
+            </div>
+          </div>
+        </div>
+      </div>
+    </footer>
   );
 }

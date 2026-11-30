@@ -107,7 +107,7 @@ export default function ChordsPage() {
 
       {/* On a phone this box has no frame of its own (display: contents): its two parts go above and below the filters. */}
       <main data-slot="page" className="max-md:contents md:flex-1 md:overflow-y-auto md:px-10 md:pt-8 md:pb-24">
-        <header data-slot="page-head" className="max-md:order-1 max-md:px-6 max-md:pt-8 max-md:pb-6">
+        <header data-slot="page-head" className="max-md:order-1 max-md:pt-8 max-md:pb-6">
           <h1 data-slot="page-title" className="text-3xl font-semibold tracking-tight">
             Chords
           </h1>
@@ -115,7 +115,7 @@ export default function ChordsPage() {
             Choose a shape to hear it.
           </p>
         </header>
-        <div ref={list} data-slot="chord-list" className="max-md:order-3 max-md:px-6 max-md:pb-24">
+        <div ref={list} data-slot="chord-list" className="max-md:order-3 max-md:pb-24">
           {chords.length === 0 ? (
             <EmptyState icon={SearchXIcon}>
               <p>No chords match these filters.</p>

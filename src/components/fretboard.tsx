@@ -55,7 +55,15 @@ export function Neck({ frets = FRETS }: { frets?: number }) {
         />
       ))}
       {Array.from({ length: frets + 1 }, (_, f) => (
-        <text key={f} x={cx(f)} y={HEIGHT - 8} fontSize="14" textAnchor="middle" className="fill-muted-foreground">
+        <text
+          key={f}
+          data-slot="fret-number"
+          x={cx(f)}
+          y={HEIGHT - 8}
+          fontSize="14"
+          textAnchor="middle"
+          className="fill-muted-foreground"
+        >
           {f}
         </text>
       ))}

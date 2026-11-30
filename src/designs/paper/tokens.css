@@ -1,0 +1,191 @@
+/* 1. Tokens */
+:root {
+  /* Colour roles */
+  --paper: #f0e9d6; /* the sheet */
+  --paper-slip: #f8f3e5; /* a slip of lighter paper that lies on the sheet: menus, popovers */
+  --paper-tint: #e5dcc5; /* a printed tint: hover wash on a slip */
+  --ink: #2b2521; /* text ink, a warm black */
+  --ink-soft: #5f5447; /* second ink for notes and labels: 6.1:1 on the sheet, 5.5:1 in its deepest crease, 4.8:1 on its lightest */
+  --graphite: #4a443d; /* pencil */
+  --ink-off: color-mix(
+    in srgb,
+    var(--ink) 55%,
+    var(--paper)
+  ); /* a control that cannot act: 3.4:1 on the sheet, 4.6:1 in dark mode */
+  --spot: #22449c; /* ballpoint ink: the play stamp, the note that plays, the focus ring, a link under the pointer */
+  --mark: rgb(244 213 60 / 0.9); /* the marker pen: the selected state */
+  --on-mark: var(--ink); /* ink on the marker */
+  --playhead: rgb(244 213 60 / 0.62);
+  --playhead-line: transparent;
+  --playhead-blend: multiply;
+  --wash: color-mix(in srgb, var(--ink) 7%, transparent); /* hover */
+  --wash-strong: color-mix(in srgb, var(--ink) 13%, transparent); /* pressed */
+  --rule: color-mix(in srgb, var(--ink) 26%, transparent); /* hairlines */
+  --rule-strong: color-mix(in srgb, var(--ink) 62%, transparent); /* box outlines */
+  --tex-crease: url("./tex/crease-light.avif"); /* shade and light of the creases: a 1200px tile that repeats with no seam */
+  --tex-mark: url("./tex/mark-light.svg");
+  /* The torn edge of a slip: one side of a sheet torn from a pad, 5px deep, fine jags on a slow wave. The other sides
+     are cut straight. A mask, so the same in both modes. */
+  --tear-strip-bottom: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 5' preserveAspectRatio='none'%3E%3Cpath d='M0 0 L0 1.4 L1.24 2.08 L3.2 1.99 L4.45 1.79 L6.51 2.77 L8.41 3.18 L10.94 2.17 L13.25 2.45 L14.71 2.84 L16.15 3.49 L18.11 3.2 L20.42 3.15 L22.18 3.03 L23.55 2.48 L24.8 3.21 L26.18 3.79 L28.12 2.33 L29.45 3.73 L31.42 3.08 L33.18 3.41 L34.94 3.17 L36.98 2.99 L38.64 3.49 L40.78 2.65 L42.47 2.15 L43.72 2.66 L46.3 2.25 L47.95 1.82 L50.32 1.57 L52.42 2.6 L54.17 2.34 L56.22 2.34 L57.89 1.97 L59.59 0.97 L60.92 2 L63.09 1.47 L65.46 1.18 L66.69 0.85 L68.84 1.55 L70.25 1.33 L72.45 0.56 L74.89 1.1 L77.26 2.1 L79.13 2.09 L81.29 2.24 L83.1 1.31 L84.36 0.9 L86.69 1.84 L88.53 1.74 L90.23 1.38 L92.2 1.75 L94.47 2.28 L96 1.4 L96 0Z'/%3E%3C/svg%3E");
+  --tear-strip-top: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 5' preserveAspectRatio='none'%3E%3Cpath d='M0 5 L0 3.60 L1.24 2.92 L3.2 3.01 L4.45 3.21 L6.51 2.23 L8.41 1.82 L10.94 2.83 L13.25 2.55 L14.71 2.16 L16.15 1.51 L18.11 1.80 L20.42 1.85 L22.18 1.97 L23.55 2.52 L24.8 1.79 L26.18 1.21 L28.12 2.67 L29.45 1.27 L31.42 1.92 L33.18 1.59 L34.94 1.83 L36.98 2.01 L38.64 1.51 L40.78 2.35 L42.47 2.85 L43.72 2.34 L46.3 2.75 L47.95 3.18 L50.32 3.43 L52.42 2.40 L54.17 2.66 L56.22 2.66 L57.89 3.03 L59.59 4.03 L60.92 3.00 L63.09 3.53 L65.46 3.82 L66.69 4.15 L68.84 3.45 L70.25 3.67 L72.45 4.44 L74.89 3.90 L77.26 2.90 L79.13 2.91 L81.29 2.76 L83.1 3.69 L84.36 4.10 L86.69 3.16 L88.53 3.26 L90.23 3.62 L92.2 3.25 L94.47 2.72 L96 3.60 L96 5Z'/%3E%3C/svg%3E");
+  --tear-strip-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 96' preserveAspectRatio='none'%3E%3Cpath d='M0 0 L1.4 0 L2.08 1.24 L1.99 3.2 L1.79 4.45 L2.77 6.51 L3.18 8.41 L2.17 10.94 L2.45 13.25 L2.84 14.71 L3.49 16.15 L3.2 18.11 L3.15 20.42 L3.03 22.18 L2.48 23.55 L3.21 24.8 L3.79 26.18 L2.33 28.12 L3.73 29.45 L3.08 31.42 L3.41 33.18 L3.17 34.94 L2.99 36.98 L3.49 38.64 L2.65 40.78 L2.15 42.47 L2.66 43.72 L2.25 46.3 L1.82 47.95 L1.57 50.32 L2.6 52.42 L2.34 54.17 L2.34 56.22 L1.97 57.89 L0.97 59.59 L2 60.92 L1.47 63.09 L1.18 65.46 L0.85 66.69 L1.55 68.84 L1.33 70.25 L0.56 72.45 L1.1 74.89 L2.1 77.26 L2.09 79.13 L2.24 81.29 L1.31 83.1 L0.9 84.36 L1.84 86.69 L1.74 88.53 L1.38 90.23 L1.75 92.2 L2.28 94.47 L1.4 96 L0 96Z'/%3E%3C/svg%3E");
+  --tear-bottom:
+    linear-gradient(#000 0 0) top / 100% calc(100% - 5px) no-repeat, var(--tear-strip-bottom) bottom / 96px 5px repeat-x;
+  --tear-top:
+    linear-gradient(#000 0 0) bottom / 100% calc(100% - 5px) no-repeat, var(--tear-strip-top) top / 96px 5px repeat-x;
+  --tear-right:
+    linear-gradient(#000 0 0) left / calc(100% - 5px) 100% no-repeat, var(--tear-strip-right) right / 5px 96px repeat-y;
+  /* A box drawn in pencil with round corners, in the ink of a rule, and in full ink under the pointer. A border image:
+     the corners keep their size (the 12px slices), only the edges between them stretch. The radius clips a wash to the
+     round corners. */
+  --tex-box: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M10 1.7C17 1.3 23 2.1 30.5 1.5C35.5 1.3 38.4 3.8 38.5 9.5C38.7 17 38.2 23 38.6 30.5C38.5 35.8 35.8 38.6 30 38.4C23 38.7 17 38.1 9.5 38.5C4.2 38.6 1.5 35.6 1.6 30C1.3 23 1.9 17 1.4 9.8C1.5 4.4 4.6 1.4 11.8 2.3' fill='none' stroke='%232b2521' stroke-opacity='0.62' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  --tex-box-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M10 1.7C17 1.3 23 2.1 30.5 1.5C35.5 1.3 38.4 3.8 38.5 9.5C38.7 17 38.2 23 38.6 30.5C38.5 35.8 35.8 38.6 30 38.4C23 38.7 17 38.1 9.5 38.5C4.2 38.6 1.5 35.6 1.6 30C1.3 23 1.9 17 1.4 9.8C1.5 4.4 4.6 1.4 11.8 2.3' fill='none' stroke='%232b2521' stroke-opacity='0.95' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  --box: var(--tex-box) 12 / 12px stretch;
+  --box-ink: var(--tex-box-ink) 12 / 12px stretch;
+  --box-radius: 8px;
+  /* The fibres at a torn edge: a little lighter than the slip. */
+  --slip-rim: #fffcf3;
+  --edge-shade: rgb(96 66 24 / 0.1);
+
+  /* Type: the hand (Excalifont) for titles and chord names, the typewriter (Courier Prime) for all small text */
+  --font-hand:
+    var(--font-paper-hand), var(--font-paper-hand-ext), var(--font-paper-accidentals), "Segoe Print", cursive;
+  --font-type: var(--font-paper-typed), "Courier New", var(--font-paper-accidentals), monospace;
+  /* The hand for marks in the music: a note sign in it (the tempo's crotchet) comes from the notation's own font. */
+  --font-pencil:
+    var(--font-paper-hand), var(--font-paper-hand-ext), var(--font-paper-accidentals), Bravura, "Segoe Print", cursive;
+  /* The typed steps. A typewriter letter is wide: these are a step under the steps of the hand. */
+  --type-xs: 0.75rem;
+  --type-sm: 0.9375rem;
+  --type: 1rem;
+  /* The hand reads small for its size: the steps start higher than they would for a book face. */
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
+  --text-base: 1.125rem;
+  --text-lg: 1.375rem;
+  --text-xl: 1.875rem;
+  --text-2xl: 2.5rem;
+  --text-3xl: 3rem;
+  --text-4xl: 3.5rem;
+  --text-5xl: 4.5rem;
+  --text-6xl: 6rem;
+  --type-phone: 0.8125rem; /* typed text that must fit a phone: the running head, the fields */
+  --text-pencil: 1.125rem;
+  --text-pencil-lg: 1.5rem;
+
+  /* Space, on a 4px grid */
+  --space-1: 0.25rem;
+  --space-1-5: 0.375rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-14: 3.5rem;
+  --margin: var(--space-5); /* the page margin of the sheet */
+  --target: 2.5rem; /* the least size of a touch target on a phone */
+
+  /* Sizes */
+  --control-xs: 1.75rem; /* the heights of buttons and fields */
+  --control-sm: 2rem;
+  --control: 2.25rem;
+  --control-lg: 2.5rem;
+  --head: 3.75rem; /* the running head */
+  --icon: 1.25rem;
+  --sidebar: 17.5rem;
+  --measure: 56rem; /* the column of the title page */
+  --plate: 40rem; /* the width of the neck on the title page */
+  --diagram: 13rem; /* the largest chord diagram */
+  --diagram-min: 10.5rem;
+  --notehead-w: 0.875rem; /* the thumb of a slider */
+  --notehead-h: 0.6875rem;
+  --sup-shift: -0.65em; /* the raised part of a chord name */
+  --tempo-slider: 24rem; /* 60 to 300 bpm: 1.6px to a beat a minute */
+  --fade: 1.5rem; /* the fade of a scroll box into the paper */
+  --mark-x: 4px; /* how far the marker pen stays inside a box */
+  --mark-y: 6px;
+  --system-top: 58px; /* the playhead covers one system: from the top staff line less a space, */
+  --system-bottom: 21px; /* to one tab space under the bottom tab line (34px under it is the foot of the row) */
+
+  /* Shape, border, shadow, motion */
+  --radius: 0.125rem; /* print has square corners; 2px is the spread of the ink */
+  --hairline: 1px;
+  --rule-thick: 2px; /* the heavy rule, and the focus ring */
+  /* The shadow of a torn slip: a drop shadow follows the tear, where a box shadow would be cut off by the mask. */
+  --drop-slip: drop-shadow(0 0 0.5px rgb(58 40 12 / 0.45)) drop-shadow(0 6px 7px rgb(58 40 12 / 0.28));
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --fast: 120ms;
+  --slow: 220ms;
+
+  /* The tokens of the components */
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--paper);
+  --popover: var(--paper-slip);
+  --popover-foreground: var(--ink);
+  --primary: var(--spot);
+  --primary-foreground: var(--paper);
+  --secondary: var(--paper-tint);
+  --secondary-foreground: var(--ink);
+  --muted: var(--paper-tint);
+  --muted-foreground: var(--ink-soft);
+  --accent: var(--paper-tint);
+  --accent-foreground: var(--ink);
+  --border: var(--rule);
+  --input: var(--rule-strong);
+  --ring: var(--spot);
+  --string: color-mix(in srgb, var(--ink) 58%, transparent);
+  --inlay: color-mix(in srgb, var(--ink) 30%, transparent); /* the dots on a fretboard */
+  /* Four printing inks. Each has 4.5:1 or more against the white finger number. The index finger is plum (8.2:1), not
+     blue: blue is the spot ink alone, so a diagram under the pointer never takes the colour of a finger. */
+  --finger-1: #6a3d7c;
+  --finger-2: #9a5a0a;
+  --finger-3: #a4281d;
+  --finger-4: #2c6e4f;
+  --font-sans: var(--font-type);
+}
+
+/* Dark mode: navy stock, ivory ink, an opaque gold paint marker with navy ink on it. */
+:root.dark {
+  --paper: #1b2636;
+  --paper-slip: #26334a;
+  --paper-tint: #2f3d56;
+  --ink: #ece2c9;
+  --ink-soft: #bdb5a1;
+  --graphite: #d0cab8;
+  --spot: #e3b655;
+  --ring: #9fb6f2; /* the ballpoint blue, lightened for navy (7.6:1): a gold ring would vanish into the gold marker */
+  --mark: rgb(231 187 90 / 0.94);
+  --on-mark: #1b2636;
+  /* The band of the playhead: gold rules around a pale wash. Gold mixed into navy turns olive, so the gold stays a line. */
+  --playhead: color-mix(in srgb, var(--ink) 22%, transparent);
+  --playhead-line: var(--spot);
+  --playhead-blend: normal;
+  --wash: color-mix(in srgb, var(--ink) 8%, transparent);
+  --wash-strong: color-mix(in srgb, var(--ink) 15%, transparent);
+  --rule: color-mix(in srgb, var(--ink) 24%, transparent);
+  --rule-strong: color-mix(in srgb, var(--ink) 55%, transparent);
+  --tex-crease: url("./tex/crease-dark.avif");
+  --tex-mark: url("./tex/mark-dark.svg");
+  --tex-box: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M10 1.7C17 1.3 23 2.1 30.5 1.5C35.5 1.3 38.4 3.8 38.5 9.5C38.7 17 38.2 23 38.6 30.5C38.5 35.8 35.8 38.6 30 38.4C23 38.7 17 38.1 9.5 38.5C4.2 38.6 1.5 35.6 1.6 30C1.3 23 1.9 17 1.4 9.8C1.5 4.4 4.6 1.4 11.8 2.3' fill='none' stroke='%23ece2c9' stroke-opacity='0.55' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  --tex-box-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M10 1.7C17 1.3 23 2.1 30.5 1.5C35.5 1.3 38.4 3.8 38.5 9.5C38.7 17 38.2 23 38.6 30.5C38.5 35.8 35.8 38.6 30 38.4C23 38.7 17 38.1 9.5 38.5C4.2 38.6 1.5 35.6 1.6 30C1.3 23 1.9 17 1.4 9.8C1.5 4.4 4.6 1.4 11.8 2.3' fill='none' stroke='%23ece2c9' stroke-opacity='0.95' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  --slip-rim: color-mix(in srgb, var(--paper-slip) 82%, #ffffff);
+  --edge-shade: rgb(0 0 0 / 0.3);
+  --drop-slip: drop-shadow(0 0 0.5px rgb(0 0 0 / 0.7)) drop-shadow(0 6px 7px rgb(0 0 0 / 0.5));
+  /* The strings and frets are drawn clearly lighter than the inlay dots: the grid reads first, the dots under it. */
+  --string: color-mix(in srgb, var(--ink) 72%, transparent);
+  --inlay: color-mix(in srgb, var(--ink) 50%, transparent); /* ivory thins out on navy: 4:1, not 2.3:1 */
+  /* The same hues, 15% less saturated: printed inks on navy, not lit ones. Each keeps 4.5:1 against white. */
+  --finger-1: #8e5eaa; /* plum, 4.7:1 against white */
+  --finger-2: #95681e;
+  --finger-3: #be5247;
+  --finger-4: #327c59;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --margin: var(--space-10);
+  }
+}

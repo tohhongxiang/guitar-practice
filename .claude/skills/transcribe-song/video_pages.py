@@ -19,6 +19,7 @@ For white tab on a dark band, add `--dark`: each strip is first redrawn as black
 `--selftest` (no video needed) checks the page-turn detection.
 """
 import argparse
+from pathlib import Path
 import sys
 import cv2
 import numpy as np
@@ -80,7 +81,9 @@ ap.add_argument("--strip", action="append", default=[], help="name=y0:y1, pixel 
 ap.add_argument("--dark", action="store_true", help="the tab is white on a dark band")
 ap.add_argument("--frame", type=float, help="just save the frame at this many seconds, to find the strips")
 a = ap.parse_args()
+Path(a.out).mkdir(parents=True, exist_ok=True)  # cv2.imwrite writes nothing to a missing folder, and says so only by False
 cap = cv2.VideoCapture(a.video)
+assert cap.isOpened(), f"cannot read {a.video}"
 if a.frame is not None:
     cap.set(cv2.CAP_PROP_POS_MSEC, a.frame * 1000)
     cv2.imwrite(f"{a.out}/frame.png", cap.read()[1]); raise SystemExit
@@ -93,9 +96,9 @@ def flush(k):
     if stack[k]:
         pages[k].append(np.max(np.stack(stack[k]), axis=0)); secs[k].append(len(stack[k]) * 6 / fps); stack[k] = []
 
-n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-for i in range(n):  # read straight through: seeking re-decodes from the last keyframe, very slow on AV1
-    if not cap.grab(): break
+i = -1
+while cap.grab():  # read straight through: seeking re-decodes from the last keyframe, very slow on AV1
+    i += 1  # count frames as read: CAP_PROP_FRAME_COUNT is 0 or wrong for some files
     if i % 6: continue  # every ~0.2 s at 30 fps
     ok, f = cap.retrieve()
     if not ok: break
@@ -107,6 +110,7 @@ for i in range(n):  # read straight through: seeking re-decodes from the last ke
         stack[k].append(s)
 for k in strips:
     flush(k)
+    assert pages[k], f"no frames read from {a.video}"
     for j, p in enumerate(pages[k]): cv2.imwrite(f"{a.out}/{k}_{j:03d}.png", p)
     sep = np.full((8, pages[k][0].shape[1], 3), (0, 0, 200), np.uint8)
     for j in range(0, len(pages[k]), 3):

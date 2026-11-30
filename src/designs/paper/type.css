@@ -1,0 +1,86 @@
+/* 4. Shared type */
+:root {
+  /* Weights of the hand: 600 for the title of a page or a slip, 500 for a name to find (a song, a chord over the
+     staff), 400 for the rest. The pencil is a finer point: 300. */
+  [data-slot="page-title"] {
+    font-family: var(--font-hand);
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: 0;
+  }
+
+  [data-slot="page-lede"] {
+    margin-top: var(--space-2);
+    color: var(--ink-soft);
+    font-size: var(--type);
+
+    a {
+      text-decoration-thickness: var(--hairline);
+      text-underline-offset: 0.2em;
+      @media (hover: hover) {
+        &:hover {
+          color: var(--spot);
+        }
+      }
+    }
+  }
+
+  /* "Also called": a typed line, with the names of the chords written by hand. */
+  [data-slot="finder-result"] > p:not([data-slot]) {
+    color: var(--ink-soft);
+    font-size: var(--type);
+  }
+  [data-slot="finder-result"] p span span {
+    font-family: var(--font-hand);
+    font-size: var(--text-lg);
+    font-weight: 400;
+  }
+
+  /* Labels of a form. */
+  [data-slot="label"],
+  [data-slot="field"] {
+    color: var(--ink-soft);
+    font-size: var(--type-sm);
+    font-weight: 400;
+  }
+
+  /* Pencil: what a player writes on the sheet. Counts, tempo marks and empty states. */
+  [data-slot="count"],
+  [data-slot="score-tempo"],
+  [data-slot="tempo"] p {
+    color: var(--graphite);
+    font-family: var(--font-hand);
+    font-size: var(--text-pencil);
+    font-style: normal;
+    font-weight: 300;
+    line-height: 1.1;
+    rotate: -1.5deg;
+    transform-origin: left center;
+  }
+  /* The count is one figure: it never breaks. "Clear filters" goes to the next line when the sidebar is narrow. */
+  [data-slot="count"] {
+    white-space: nowrap;
+
+    /* The figures of the count are pressed harder. */
+    span {
+      font-weight: 600;
+    }
+  }
+  [data-slot="sidebar"] :has(> [data-slot="count"]) {
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+
+    /* A typed word with its rule: on its own line it starts at the margin, under the count. */
+    > button {
+      padding-inline: 0;
+    }
+  }
+
+  [data-slot="highlight"] {
+    padding-inline: var(--hairline);
+    border-radius: 0;
+    background: var(--mark);
+    color: var(--on-mark);
+  }
+}

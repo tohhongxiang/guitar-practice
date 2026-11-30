@@ -1,0 +1,374 @@
+/* 5. Controls */
+:root {
+  /* Buttons are printed boxes. A button has data-variant and data-size; a popover or tooltip trigger replaces its
+     data-slot. */
+  [data-variant] {
+    border-radius: var(--radius);
+    font-size: var(--type-sm);
+    font-weight: 400;
+    transition-duration: var(--fast);
+
+    /* The plain button: no box until the pointer is on it. */
+    &[aria-expanded="true"] {
+      background: var(--wash);
+      color: var(--ink);
+    }
+    @media (hover: hover) {
+      &:hover {
+        background: var(--wash);
+        color: var(--ink);
+      }
+    }
+    &:active {
+      background: var(--wash-strong);
+    }
+
+    /* Outline: a box drawn in pencil. */
+    &[data-variant="outline"] {
+      border-color: transparent;
+      border-radius: var(--box-radius);
+      border-image: var(--box);
+      background: transparent;
+      color: var(--ink);
+      &[aria-expanded="true"] {
+        border-color: transparent;
+        border-image: var(--box-ink);
+        background: var(--wash);
+      }
+      @media (hover: hover) {
+        &:hover {
+          border-color: transparent;
+          border-image: var(--box-ink);
+          background: var(--wash);
+        }
+      }
+      &[data-active] {
+        border-color: transparent;
+        border-image: var(--box-ink);
+        background: var(--tex-mark) center / calc(100% - var(--mark-x)) calc(100% - var(--mark-y)) no-repeat;
+        color: var(--on-mark);
+        svg {
+          color: var(--on-mark);
+        }
+      }
+    }
+
+    /* Secondary: a ruled circle (the slower and faster buttons). */
+    &[data-variant="secondary"] {
+      border-color: var(--rule-strong);
+      background: transparent;
+      @media (hover: hover) {
+        &:hover {
+          border-color: var(--ink);
+          background: var(--wash);
+        }
+      }
+    }
+
+    /* Primary: a block of the spot colour. */
+    &[data-variant="default"] {
+      border-color: var(--spot);
+      background: var(--spot);
+      color: var(--paper);
+      @media (hover: hover) {
+        &:hover {
+          background: color-mix(in srgb, var(--spot) 88%, var(--ink));
+          color: var(--paper);
+        }
+      }
+    }
+
+    /* A control that cannot act is not inked: its words in faded ink, its box a dashed pencil line.
+       Play and the round tools fade instead, as one piece (section on the playbar). */
+    &:disabled:not([data-slot="play-button"], .icon-button) {
+      opacity: 1;
+      color: var(--ink-off);
+      svg {
+        color: var(--ink-off);
+      }
+      &:not([data-variant="ghost"]) {
+        border-style: dashed;
+        border-color: var(--ink-off);
+        border-image: none;
+        background: transparent;
+      }
+    }
+
+    &[data-size="sm"] {
+      height: var(--control-sm);
+      padding-inline: var(--space-3);
+      font-size: var(--type-sm);
+    }
+    /* A box needs room inside its round corners. */
+    &[data-size="sm"][data-variant="outline"] {
+      height: var(--control);
+      padding-inline: var(--space-4);
+    }
+    &[data-size="xs"] {
+      height: var(--control-xs);
+      font-size: var(--type-sm);
+    }
+    /* A text button without a box has the underline of a link. */
+    &[data-size="xs"],
+    &[data-size="sm"]:not([data-variant="outline"]) {
+      text-decoration: underline;
+      text-decoration-thickness: var(--hairline);
+      text-underline-offset: 0.2em;
+    }
+  }
+
+  /* A select is a box drawn in pencil too. */
+  [data-slot="select-trigger"] {
+    height: var(--control);
+    padding: 0 var(--space-3) 0 var(--space-4);
+    border-color: transparent;
+    border-radius: var(--box-radius);
+    border-image: var(--box);
+    background: transparent;
+    color: var(--ink);
+    font-size: var(--type-sm);
+    font-style: normal;
+
+    &[data-popup-open] {
+      border-color: transparent;
+      border-image: var(--box-ink);
+      background: var(--wash);
+    }
+    @media (hover: hover) {
+      &:hover {
+        border-color: transparent;
+        border-image: var(--box-ink);
+        background: var(--wash);
+      }
+    }
+    svg {
+      color: var(--ink-soft);
+    }
+  }
+
+  /* A search field is a box drawn in pencil, as the buttons are: in full ink under the pointer or the keys. */
+  [data-slot="search"] {
+    input {
+      height: var(--control);
+      padding-left: var(--space-8);
+      border-color: transparent;
+      border-radius: var(--box-radius);
+      border-image: var(--box);
+      background: transparent;
+      font-size: var(--type-sm);
+
+      &::placeholder {
+        color: var(--ink-soft);
+      }
+      &:focus-visible {
+        border-color: transparent;
+        border-image: var(--box-ink);
+      }
+      @media (hover: hover) {
+        &:hover {
+          border-color: transparent;
+          border-image: var(--box-ink);
+        }
+      }
+    }
+    > svg {
+      left: var(--space-3);
+      color: var(--ink-soft);
+    }
+  }
+  [data-slot="search-clear"] {
+    border-radius: 50%;
+    color: var(--ink-soft);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--wash);
+        color: var(--ink);
+      }
+    }
+  }
+
+  /* Menus and popovers: a slip of lighter paper, with the creases of the sheet, torn off a pad along its foot. It lies
+     on the sheet: its shadow is on the box that places it, so it follows the tear. */
+  [data-slot="select-content"],
+  [data-slot="popover-content"] {
+    border-radius: 0;
+    background:
+      linear-gradient(to top, var(--slip-rim), transparent 7px),
+      var(--tex-crease) 0 0 / 1200px,
+      var(--paper-slip);
+    box-shadow: none;
+    mask: var(--tear-bottom);
+    color: var(--ink);
+    font-size: var(--type-sm);
+  }
+  :is([data-slot="select-positioner"], [data-slot="popover-positioner"]) {
+    filter: var(--drop-slip);
+  }
+  /* A list as wide as its longest item, so no name is cut: at least as wide as the field, at most the sheet. */
+  [data-slot="select-content"] {
+    width: max-content;
+    min-width: var(--anchor-width);
+    max-width: calc(100vw - 2 * var(--margin));
+    padding: var(--space-1);
+  }
+  [data-slot="select-item"] {
+    padding-block: var(--space-1-5);
+    padding-left: var(--space-2);
+    border-radius: 0;
+    font-size: var(--type-sm);
+
+    &[data-highlighted] {
+      background: var(--paper-tint);
+      color: var(--ink);
+    }
+    &[data-selected] {
+      font-weight: 700;
+    }
+  }
+
+  /* A tooltip is a small ink label. */
+  [data-slot="tooltip-content"] {
+    padding: var(--space-1) var(--space-2);
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--paper);
+    font-size: var(--type-sm);
+
+    > :last-child {
+      border-radius: 0;
+    }
+  }
+
+  /* Sliders: a ruled line, with a notehead for the thumb. */
+  [data-slot="slider"] {
+    color: var(--ink);
+  }
+  [data-slot="slider-track"] {
+    height: var(--rule-thick);
+    overflow: visible;
+    border-radius: 0;
+    background: color-mix(in srgb, var(--ink) 38%, transparent);
+  }
+  [data-slot="slider-range"] {
+    background: var(--ink);
+  }
+  [data-slot="slider-thumb"] {
+    width: var(--notehead-w);
+    height: var(--notehead-h);
+    background: var(--ink);
+    box-shadow: none;
+    rotate: -22deg;
+    transition: background-color var(--fast) var(--ease);
+
+    /* The area that takes a touch is larger than the notehead. */
+    &::after {
+      inset: calc(-1 * var(--notehead-w));
+    }
+  }
+  [data-slot="slider"]:has(:focus-visible) {
+    [data-slot="slider-range"],
+    [data-slot="slider-thumb"] {
+      background: var(--spot);
+    }
+  }
+  @media (hover: hover) {
+    [data-slot="slider"]:hover {
+      [data-slot="slider-range"],
+      [data-slot="slider-thumb"] {
+        background: var(--spot);
+      }
+    }
+  }
+  /* The input of a slider is hidden in its thumb: the thumb takes the ring. Two dark inks alone are too close to see. */
+  [data-slot="slider-thumb"]:has(:focus-visible) {
+    outline: var(--rule-thick) solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  /* Segmented controls: a printed table of boxes. The marker pen marks the chosen box. */
+  [data-slot="segmented"] {
+    gap: var(--hairline);
+    padding: 0;
+    overflow: hidden;
+    border: var(--hairline) solid var(--rule-strong);
+    border-radius: var(--radius);
+    background: transparent;
+  }
+  [data-slot="segment"] {
+    border-radius: 0;
+    box-shadow:
+      var(--hairline) 0 0 var(--rule),
+      0 var(--hairline) 0 var(--rule);
+    color: var(--ink);
+    font-size: var(--type-sm);
+    font-weight: 400;
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--wash);
+      }
+    }
+    /* The table clips what is outside its boxes: the focus ring is drawn inside the box. */
+    &:focus-visible {
+      outline-offset: calc(-1 * var(--rule-thick));
+    }
+    /* The text of the chosen box is set by the box itself, so it reads before the sliding highlight is there. */
+    &[data-active] {
+      background: transparent;
+      color: var(--on-mark);
+      font-weight: 700;
+    }
+  }
+  [data-slot="segmented"] > [data-slot="pill"],
+  [data-slot="pickers"] [data-slot="pill"] {
+    background-size: calc(100% - var(--mark-x)) calc(100% - var(--mark-y));
+  }
+  /* The same mark on the chosen box, until the sliding highlight is there. The scales have theirs around the groups. */
+  :not(nav) > [data-slot="segmented"]:not(:has(> [data-slot="pill"])) > [data-slot="segment"][data-active],
+  [data-slot="pickers"] > div:not(:has(> [data-slot="pill"])) nav [data-slot="segment"][data-active] {
+    background: var(--tex-mark) center / calc(100% - var(--mark-x)) calc(100% - var(--mark-y)) no-repeat;
+  }
+
+  /* Note names: written in the hand, as the chord names are, not controls. The root has a rule of the spot under it and
+     a typed "root" under that. One look on every page: the notes of a scale and the notes of a found chord. */
+  [data-slot="note-chip"] {
+    min-width: 0;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-hand);
+    font-size: var(--text-lg);
+    font-weight: 400;
+
+    &[data-root] {
+      position: relative;
+
+      &::after {
+        content: "root";
+        position: absolute;
+        top: 100%;
+        left: 0; /* starts under the letter: centred, it would stand out of the margin of the sheet */
+        margin-top: var(--space-1);
+        color: var(--ink-soft);
+        font-family: var(--font-type);
+        font-size: var(--type-xs);
+        font-weight: 400;
+        line-height: 1;
+        text-decoration: none;
+      }
+      color: var(--ink);
+      text-decoration: underline var(--rule-thick) var(--spot);
+      text-underline-offset: 0.25em;
+    }
+  }
+  ol:has(> [data-slot="note-chip"]) {
+    column-gap: var(--space-4);
+    padding-bottom: var(--space-5);
+  }
+  /* The scales: the notes are a line of their own under the title. */
+  [data-slot="scroller"] > [data-slot="page"] > div:first-child > ol:has(> [data-slot="note-chip"]) {
+    flex-basis: 100%;
+    margin-top: calc(var(--space-2) - var(--space-3)); /* the row gap of the title block is space-3 */
+  }
+}

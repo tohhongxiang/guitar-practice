@@ -1,0 +1,97 @@
+/* 8. Chords */
+:root {
+  [data-slot="chord-row"] {
+    border-color: var(--rule);
+  }
+
+  [data-slot="chord-name"] {
+    font-family: var(--font-hand);
+    font-size: var(--text-3xl);
+    font-weight: 400;
+    letter-spacing: 0;
+
+    > span {
+      top: var(--sup-shift);
+      font-size: var(--text-xl);
+      font-weight: 400;
+    }
+  }
+
+  [data-slot="chord-meta"] {
+    margin-top: var(--space-1);
+    color: var(--ink-soft);
+    font-size: var(--type-sm);
+  }
+
+  /* The voicings: as many columns as fit, each diagram as wide as its column. */
+  [data-slot="chord-row"] > ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--diagram-min), 1fr));
+    gap: var(--space-4);
+
+    > li {
+      display: flex;
+      justify-content: center;
+    }
+  }
+  [data-slot="sidebar"] [data-slot="label"],
+  [data-slot="sidebar"] [data-slot="field"] {
+    color: var(--ink);
+  }
+
+  /* Under the pointer the drawing takes the ballpoint ink, as a link does: the nut, strings, frets and marks. The finger
+     inks stay. */
+  [data-slot="chord-card"] {
+    width: 100%;
+    max-width: var(--diagram);
+    padding: var(--space-2);
+    border-radius: var(--radius);
+    transition: color var(--fast) var(--ease);
+    @media (hover: hover) {
+      &:hover {
+        background: none;
+        color: var(--spot);
+        --string: var(--spot);
+      }
+    }
+  }
+
+  [data-slot="chord-diagram"] {
+    display: block;
+    width: 100%;
+    overflow: visible;
+
+    text {
+      font-family: var(--font-type);
+    }
+    /* The string names, in the ink of the labels. */
+    text[data-slot="string-name"] {
+      fill: var(--ink-soft);
+      font-size: 12px;
+    }
+    /* The fret number keeps clear of a barre. */
+    text[text-anchor="end"] {
+      font-size: 10px;
+    }
+  }
+}
+
+/* A wide sheet: four columns of voicings, one for each voicing of most chords. */
+@media (min-width: 64rem) {
+  :root [data-slot="chord-row"] {
+    grid-template-columns: minmax(5rem, max-content) minmax(0, 1fr);
+    column-gap: var(--space-2);
+  }
+  :root [data-slot="pickers"] [data-slot="label"] {
+    color: var(--ink);
+  }
+  /* Four columns at the size of a diagram, spread over the row: the first starts next to the chord name, the last ends
+     at the margin. The columns are the same on every row, so the diagrams stand in line down the page. */
+  :root [data-slot="chord-row"] > ul {
+    grid-template-columns: repeat(4, minmax(0, var(--diagram)));
+    justify-content: space-between;
+    /* A diagram keeps a blank margin for its fret number: the first one moves into the gap after the name. */
+    margin-left: calc(-1 * var(--space-6));
+    gap: var(--space-6);
+  }
+}

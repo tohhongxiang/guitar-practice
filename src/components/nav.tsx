@@ -47,6 +47,7 @@ export function Nav() {
               key={p.href}
               href={p.href}
               data-slot="nav-link"
+              aria-label={p.short && p.label}
               aria-current={pathname === p.href ? "page" : on(p.href) ? "true" : undefined}
               data-active={active === p.href || undefined}
               onClick={() => setClick({ from: pathname, to: p.href })}
@@ -56,8 +57,7 @@ export function Nav() {
                 active === p.href && "text-foreground",
               )}
             >
-              <p.icon className="size-4 max-sm:hidden" />
-              {p.label}
+              {p.short ?? p.label}
             </Link>
           ))}
         </div>

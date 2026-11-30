@@ -1,0 +1,37 @@
+/* 14. Less motion */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    [data-slot="pill"],
+    [data-variant],
+    [data-slot="slider-thumb"],
+    [data-slot="song-title"] {
+      transition-duration: 0.01ms;
+    }
+    /* A button does not shrink when it is pressed: the darker wash of a press is the feedback. */
+    [data-variant]:active,
+    [data-slot="play-button"]:is(:active, :hover) {
+      scale: none;
+    }
+    /* The drawer, the sheets and the slips fade in place: they do not slide or grow. */
+    :is([data-slot="drawer"], [data-slot="sheet"]) {
+      transition-property: opacity;
+    }
+    :is([data-slot="drawer"], [data-slot="sheet"]):is([data-starting-style], [data-ending-style]) {
+      transform: none;
+      opacity: 0;
+    }
+    :is([data-slot="popover-content"], [data-slot="select-content"], [data-slot="tooltip-content"]) {
+      --tw-enter-scale: 1;
+      --tw-exit-scale: 1;
+      --tw-enter-translate-x: 0;
+      --tw-exit-translate-x: 0;
+      --tw-enter-translate-y: 0;
+      --tw-exit-translate-y: 0;
+    }
+  }
+}
+
+/* The sticky songs toolbar paints its background over whatever reaches into it: keep the title's descenders inside the title. */
+:root [data-slot="page"] > [data-slot="page-title"]:has(+ [data-slot="toolbar"]) {
+  padding-bottom: 0.2em;
+}

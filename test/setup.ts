@@ -11,5 +11,5 @@ mock.module("next/navigation", () => navigation);
 afterEach(() => {
   cleanup();
   mock.restore();
-  Object.assign(route, { pathname: "/", params: {}, search: "" });
+  Object.assign(route, { pathname: "/", search: "" });
 });

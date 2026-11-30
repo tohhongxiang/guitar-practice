@@ -8,7 +8,7 @@ const SAMPLE_GAIN = 6;
 const FILTERED_SAMPLE_GAIN = 9;
 const VIBRATO_CENTS = 30;
 
-export type Bus = number | "metronome";
+type Bus = number | "metronome";
 
 export type Hit = {
   midi: number;
@@ -271,8 +271,5 @@ export async function playHits(hits: Hit[], clicks: Click[] = []): Promise<numbe
   return t0;
 }
 
-/** Call from a click so the browser allows audio. */
-export const play = (midis: number[], gap: number, length?: number) =>
-  playHits(midis.map((midi, i) => ({ midi, at: i * gap, length })));
-
-export const strum = (midis: number[]) => play(midis, 0.035);
+/** Plays the notes low to high, 35ms apart. Call from a click so the browser allows audio. */
+export const strum = (midis: number[]) => playHits(midis.map((midi, i) => ({ midi, at: i * 0.035 })));

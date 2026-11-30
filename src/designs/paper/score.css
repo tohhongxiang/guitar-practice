@@ -1,0 +1,194 @@
+/* 11. The song and the score */
+:root {
+  [data-slot="versions"] {
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+
+    a {
+      padding: var(--space-1) var(--space-3);
+      border-radius: var(--radius);
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: var(--type-sm);
+      font-weight: 400;
+
+      @media (hover: hover) {
+        &:hover {
+          background: var(--wash);
+          color: var(--ink);
+        }
+      }
+      &[aria-current="page"] {
+        background: var(--tex-mark) center / 100% calc(100% - var(--mark-x)) no-repeat;
+        color: var(--on-mark);
+        font-weight: 700;
+      }
+    }
+  }
+  [data-slot="versions"] + [data-slot="score-gap"] {
+    height: var(--space-6);
+  }
+
+  [data-slot="score"] {
+    color: var(--ink);
+
+    .vf-stave {
+      opacity: 0.72;
+    }
+    /* Ledger lines come in a fixed grey: draw them in the ink of the staff. */
+    .vf-stavenote > path[stroke="#444"] {
+      stroke: currentColor;
+      opacity: 0.72;
+    }
+    /* Fret numbers and marks are typed, as in the chord diagrams. The box behind a number is measured for a narrower
+       face: the typed one is a little smaller and closer, so the tab lines still stop short of it.
+       The music signs on the tab (pick strokes, a dead note, vibrato) are texts too, in Bravura at 30pt: they keep their size. */
+    .vf-tabnote text:not([font-size="30pt"], [font-family*="Bravura"]),
+    text[font-family="Academico"] {
+      font-family: var(--font-paper-typed), Bravura, monospace;
+      font-size: 14px;
+      letter-spacing: -0.04em;
+    }
+    /* The bar numbers: typed too. They inherit VexFlow's text face from the SVG, so they are set here by place. */
+    svg > g > text {
+      font-family: var(--font-paper-typed), Bravura, monospace;
+    }
+    /* The words over the tab (P.M., let ring, a change of capo or tempo) and the dynamics are pencilled in the hand.
+       VexFlow measured them in a sans-serif: the hand at 13px has about the same width, so the dashes still clear them. */
+    text:is([font-family="sans-serif"], [font-family="serif"]) {
+      font-family: var(--font-pencil);
+      font-size: 13px;
+      font-weight: 400;
+    }
+    text[font-family="serif"] {
+      font-size: 18px;
+    }
+    /* The chord names over the staff: the cue a player reads while playing, a step larger than the marks on the tab.
+       The layout leaves 1.3 times the width of VexFlow's face for each name: the hand at 18px still fits. */
+    text[font-family="sans-serif"][font-size="12pt"] {
+      fill: var(--ink);
+      font-size: 18px;
+      font-weight: 500;
+    }
+  }
+
+  /* The tempo mark is pencilled over the chord names. With the notation on, the clef leaves free space over the
+     first staff, left of the first chord name: the mark moves down into it. */
+  [data-slot="score-tempo"] {
+    font-family: var(--font-pencil);
+    position: relative;
+    z-index: 1;
+    margin-bottom: var(--space-1);
+    i {
+      font-style: normal;
+    }
+  }
+
+  [data-slot="score"]:has(.vf-stavenote) > [data-slot="score-tempo"] {
+    margin-bottom: calc(-1 * var(--space-6));
+  }
+
+  /* The playhead is a stroke of the marker pen over one system: from the top line of the staff to the bottom line of the tab. */
+  [data-slot="playhead"] {
+    border-radius: 0;
+    background:
+      linear-gradient(var(--playhead-line), var(--playhead-line)) left 0 top var(--system-top) / var(--rule-thick)
+      calc(100% - var(--system-top) - var(--system-bottom)) no-repeat,
+      linear-gradient(var(--playhead-line), var(--playhead-line)) right 0 top var(--system-top) / var(--rule-thick)
+      calc(100% - var(--system-top) - var(--system-bottom)) no-repeat,
+      linear-gradient(var(--playhead-line), var(--playhead-line)) left 0 bottom var(--system-bottom) / 100%
+      var(--rule-thick) no-repeat,
+      linear-gradient(var(--playhead-line), var(--playhead-line)) left 0 top var(--system-top) / 100% var(--rule-thick)
+      no-repeat,
+      linear-gradient(var(--playhead), var(--playhead)) left 0 top var(--system-top) / 100%
+      calc(100% - var(--system-top) - var(--system-bottom)) no-repeat;
+    mix-blend-mode: var(--playhead-blend);
+  }
+
+  /* A scale has no chord names over its staff: the staff moves up into their space. */
+  [data-slot="scroller"] [data-slot="score"] {
+    margin-top: calc(-1 * var(--space-4));
+  }
+
+  /* The tempo of a scale is a pencilled tempo mark over a ruled slider. */
+  [data-slot="tempo"] {
+    p {
+      text-align: right;
+      color: var(--ink);
+    }
+    /* One width for every tempo (the hand has no even figures), so the slider beside it stays still while it counts. */
+    p span:first-child {
+      display: inline-block;
+      width: 3ch;
+      font-size: var(--text-pencil-lg);
+      font-variant-numeric: tabular-nums;
+      font-weight: 400;
+      text-align: right;
+    }
+    p span:last-child {
+      color: var(--graphite);
+      font-size: var(--text-pencil);
+      text-transform: lowercase; /* "bpm", as on the songs */
+    }
+  }
+
+  [data-slot="pickers"] {
+    margin-inline: var(--margin);
+    padding-inline: 0;
+    border-color: var(--rule);
+
+    /* Each group of scales is a table as wide as the row of keys, so the right edges line up. */
+    nav {
+      justify-self: stretch;
+    }
+    /* Equal boxes, so the rules of the stacked tables fall on one line. */
+    nav [data-slot="segment"] {
+      flex: 1 1 0;
+    }
+    [data-slot="segment"] {
+      height: var(--control-lg);
+    }
+  }
+}
+
+/* The scales: the title, the score and the pickers are one block in the middle of the sheet. */
+@media (min-width: 48rem) {
+  /* The tempo is a line of its own under the title: the pencilled mark, then its slider. */
+  :root [data-slot="tempo"] {
+    display: flex;
+    flex-basis: 100%;
+    align-items: center;
+    gap: var(--space-4);
+    width: auto;
+    margin-left: 0;
+
+    p {
+      flex: none;
+      text-align: left;
+    }
+    [data-slot="slider"] {
+      flex: none;
+      width: var(--tempo-slider);
+      margin-top: 0;
+    }
+  }
+  /* The staff close under the tempo. */
+  :root [data-slot="scroller"] {
+    > [data-slot="page"] > [data-slot="score-gap"] {
+      height: 0;
+    }
+    > [data-slot="pickers"] {
+      padding-block: var(--space-6);
+    }
+  }
+}
+
+/* Under a wide sheet the numbers of a song start a line of their own, so no line ends with a separator. */
+@media (max-width: 63.99rem) {
+  :root [data-slot="page-lede-numbers"] {
+    display: block;
+    > span:first-child {
+      display: none;
+    }
+  }
+}

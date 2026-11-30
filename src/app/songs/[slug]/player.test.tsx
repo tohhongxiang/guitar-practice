@@ -3,7 +3,7 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import { SONGS } from "@/lib/songs";
 import { type AudioStub, stubAudio } from "../../../../test/audio";
 import { route } from "../../../../test/navigation";
-import { Player } from "./player";
+import { Player, VersionSwitch } from "./player";
 import { renderSettled } from "../../../../test/render";
 
 let audio: AudioStub;
@@ -114,4 +114,20 @@ test("a part the song lacks shows the first one", async () => {
   route.search = "part=banjo";
   await renderSettled(<Player slug={song.slug} />);
   expect(screen.getByRole("button", { name: `Guitar: ${song.parts[0].name}` })).toBeTruthy();
+});
+
+test("versions link to each other, the default one at the song's own address", async () => {
+  const studio = SONGS[0];
+  const easy = { ...studio, version: "easy" };
+  await renderSettled(<VersionSwitch versions={[studio, easy]} current={easy} />);
+  expect(screen.getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+    ["studio", `/songs/${studio.slug}`],
+    ["easy", `/songs/${studio.slug}/easy`],
+  ]);
+  expect(screen.getByRole("link", { name: "easy" }).getAttribute("aria-current")).toBe("page");
+});
+
+test("a song with one version has no switch", async () => {
+  await renderSettled(<VersionSwitch versions={[SONGS[0]]} current={SONGS[0]} />);
+  expect(screen.queryByRole("navigation")).toBeNull();
 });

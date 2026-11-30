@@ -109,7 +109,7 @@ export function SongList() {
       {/* Search, count and filters stay at the top while the list scrolls below them.
           The bar spans the page, so it also covers the hover background of the rows. */}
       <div data-slot="toolbar" data-stuck={stuck || undefined} className="sticky top-0 z-10 bg-background pt-5 pb-3">
-        <div className="mx-auto w-full max-w-3xl px-6 md:px-10">
+        <div data-slot="toolbar-row" className="px-(--margin)">
           <SearchInput label="Search by title or artist" value={q} onChange={(v) => set("q", v, "")} />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <p data-slot="count" className="text-sm text-muted-foreground tabular-nums">
@@ -152,7 +152,7 @@ export function SongList() {
                 <PopoverContent align="end" className="w-72 gap-3 p-4">
                   <div className="flex items-baseline justify-between">
                     <p className="font-medium">Tempo</p>
-                    <p className="text-muted-foreground tabular-nums">
+                    <p data-slot="figures" className="text-muted-foreground tabular-nums">
                       {bpm[0]}–{bpm[1]} bpm
                     </p>
                   </div>
@@ -164,7 +164,10 @@ export function SongList() {
                     value={bpm}
                     onValueChange={(v) => set("bpm", v.join("-"), `${MIN_BPM}-${MAX_BPM}`)}
                   />
-                  <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
+                  <div
+                    data-slot="figures"
+                    className="flex items-center justify-between text-xs text-muted-foreground tabular-nums"
+                  >
                     {MIN_BPM}
                     {filtered && (
                       <Button variant="ghost" size="xs" onClick={clearTempo}>
@@ -192,7 +195,7 @@ export function SongList() {
           </div>
         </div>
       </div>
-      <div className="mx-auto w-full max-w-3xl px-6 pb-16 md:px-10">
+      <div className="px-(--margin) pb-16">
         <ul data-slot="song-list">
           {songs.map((s) => (
             <li key={s.slug}>

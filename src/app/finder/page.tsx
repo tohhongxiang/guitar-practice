@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { strum } from "@/lib/audio";
 import { detectChords, type Frets, fretsMidi, midiName, pretty, STRING_NAMES, TUNING } from "@/lib/music";
 import { cn } from "@/lib/utils";
-import { ICON_BUTTON, PlayButton } from "../songs/[slug]/controls";
+import { ICON_BUTTON, PlayButton } from "@/components/transport";
 
 const WIDTH = width();
 
@@ -19,7 +19,7 @@ export default function FinderPage() {
   const root = names[0]?.match(/^[A-G]#?/)?.[0];
   const midis = fretsMidi(frets);
 
-  // On a narrow screen the board scrolls sideways. The right edge fades while more frets are out of view.
+  // On a narrow screen the board scrolls sideways. The design marks when more frets are out of view.
   const scroller = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
   const checkMore = () => {
@@ -36,7 +36,8 @@ export default function FinderPage() {
 
   return (
     <main data-slot="page" className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-6 pt-10 pb-24">
+      {/* The page uses the width of the sheet, so the neck is drawn as large as the sheet allows. */}
+      <div className="flex min-h-full flex-col px-(--margin) pt-4 pb-10 md:pt-8">
         <h1 data-slot="page-title" className="text-3xl font-semibold tracking-tight">
           Chord finder
         </h1>
@@ -71,7 +72,7 @@ export default function FinderPage() {
             onScroll={checkMore}
             data-slot="fretboard-scroller"
             data-more={more || undefined}
-            className="min-w-0 flex-1 overflow-x-auto data-more:[mask-image:linear-gradient(to_right,black_calc(100%-3rem),transparent)]"
+            className="min-w-0 flex-1 overflow-x-auto"
           >
             <svg
               viewBox={`${LABEL} 0 ${WIDTH - LABEL} ${HEIGHT}`}
@@ -89,59 +90,26 @@ export default function FinderPage() {
                       d={`M${cx(0) - 5} ${y(s) - 5}l10 10m0 -10l-10 10`}
                       stroke="currentColor"
                       strokeWidth={2}
+                      data-slot="mute-mark"
                       className="opacity-50"
                     />
                   ),
               )}
               {frets.map((f, s) => {
                 if (f === null) return null;
-                const note = midiName(TUNING[s] + f);
-                const isRoot = note === root;
                 return (
                   // Keyed by fret too, so a moved note pops in again.
                   <g
                     key={`${s}-${f}`}
                     className="origin-center duration-150 ease-out [transform-box:fill-box] motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-90"
                   >
-                    <circle
-                      cx={cx(f)}
-                      cy={y(s)}
-                      r={12}
-                      strokeWidth={2}
-                      className={isRoot ? "fill-foreground stroke-foreground" : "fill-card stroke-foreground"}
-                    />
-                    <text
-                      x={cx(f)}
-                      y={y(s) + 4.5}
-                      fontSize="12.5"
-                      fontWeight="700"
-                      textAnchor="middle"
-                      className={isRoot ? "fill-background" : "fill-foreground"}
-                    >
-                      {pretty(note)}
-                    </text>
+                    <NoteDot s={s} f={f} root={midiName(TUNING[s] + f) === root} />
                   </g>
                 );
               })}
               {hover && frets[hover[0]] !== hover[1] && (
-                <g data-slot="ghost-note" className="pointer-events-none opacity-35">
-                  <circle
-                    cx={cx(hover[1])}
-                    cy={y(hover[0])}
-                    r={12}
-                    strokeWidth={2}
-                    className="fill-card stroke-foreground"
-                  />
-                  <text
-                    x={cx(hover[1])}
-                    y={y(hover[0]) + 4.5}
-                    fontSize="12.5"
-                    fontWeight="700"
-                    textAnchor="middle"
-                    className="fill-foreground"
-                  >
-                    {pretty(midiName(TUNING[hover[0]] + hover[1]))}
-                  </text>
+                <g data-slot="ghost-note" className="pointer-events-none">
+                  <NoteDot s={hover[0]} f={hover[1]} />
                 </g>
               )}
               {STRING_NAMES.map((name, s) =>
@@ -253,6 +221,31 @@ export default function FinderPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+/** A note on the board, with its name in it. The root is solid. */
+function NoteDot({ s, f, root = false }: { s: number; f: number; root?: boolean }) {
+  return (
+    <>
+      <circle
+        cx={cx(f)}
+        cy={y(s)}
+        r={12}
+        strokeWidth={2}
+        className={root ? "fill-foreground stroke-foreground" : "fill-card stroke-foreground"}
+      />
+      <text
+        x={cx(f)}
+        y={y(s) + 4.5}
+        fontSize="12.5"
+        fontWeight="700"
+        textAnchor="middle"
+        className={root ? "fill-background" : "fill-foreground"}
+      >
+        {pretty(midiName(TUNING[s] + f))}
+      </text>
+    </>
   );
 }
 

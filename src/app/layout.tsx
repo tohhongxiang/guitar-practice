@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { Nav } from "@/components/nav";
 import { fonts as paperFonts } from "@/designs/paper/fonts";
 import "./globals.css";
-// The design. Its rules are scoped to html[data-design="paper"] and are not in a layer, so they win over the utility
-// classes.
+// The design. Its rules are not in a layer, so they win over the utility classes.
 import "@/designs/paper/theme.css";
 
 export const metadata: Metadata = {
@@ -16,7 +15,7 @@ const themeScript = `try{var t=new URLSearchParams(location.search).get("mode")|
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-design="paper" className={`${paperFonts} h-full antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${paperFonts} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

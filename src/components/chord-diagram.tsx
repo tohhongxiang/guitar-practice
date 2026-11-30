@@ -112,6 +112,7 @@ export function ChordDiagram({ position }: { position: Position }) {
           y={Y0 + FRETS * SY + 16}
           fontSize="10"
           textAnchor="middle"
+          data-slot="string-name"
           className="fill-muted-foreground"
         >
           {n.toUpperCase()}

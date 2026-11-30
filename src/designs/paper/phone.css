@@ -1,0 +1,385 @@
+/* 13. A phone: the sheet fills the screen, and each control is a touch target. */
+@media (max-width: 47.99rem) {
+  :root {
+    --margin: var(--space-4);
+
+    [data-slot="nav"] > nav {
+      gap: 0;
+    }
+    [data-slot="nav-links"] {
+      gap: var(--space-1);
+    }
+    /* The links of the running head are the most used targets: 44px high, as the platforms ask, with room between them.
+       The marker covers only the word: the target is the full height of the head. */
+    [data-slot="nav-link"] {
+      display: flex;
+      align-items: center;
+      min-height: 2.75rem;
+      padding-inline: var(--space-2);
+      font-size: var(--type-phone);
+    }
+    [data-slot="nav-brand"] {
+      justify-content: center;
+      min-width: var(--target);
+      min-height: var(--target);
+      padding: 0;
+    }
+    [data-slot="theme-toggle"] {
+      margin-left: 0;
+    }
+    [data-variant],
+    [data-slot="select-trigger"],
+    [data-slot="segment"],
+    [data-slot="search"] input,
+    [data-slot="versions"] a,
+    :is([data-slot="popover-content"], [data-slot="sheet"]) [data-slot="speed-presets"] > button {
+      min-height: var(--target);
+    }
+    /* Six speed presets share the width of the phone: "0.25×" keeps clear space inside its box. */
+    :is([data-slot="popover-content"], [data-slot="sheet"]) [data-slot="speed-presets"] > button {
+      font-size: var(--type-phone);
+    }
+    [data-variant][data-size="icon"] {
+      min-width: var(--target);
+    }
+    [data-slot="song-bar-back"] {
+      display: flex;
+      align-items: center;
+      min-height: var(--target);
+    }
+    [data-slot="versions"] a {
+      display: flex;
+      align-items: center;
+    }
+    [data-slot="page-title"] {
+      font-size: var(--text-xl);
+    }
+    [data-slot="page-lede"] {
+      margin-top: var(--space-1);
+      font-size: var(--type-sm);
+    }
+    [data-slot="home-title"] {
+      font-size: var(--text-2xl);
+    }
+    /* The contents: one entry to a line, each name with its typed line beside it. The fret numbers stay 12px on the
+       small neck. */
+    [data-slot="home-links"] {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      margin-top: var(--space-8);
+      padding-top: 0;
+
+      > li {
+        border-bottom: var(--hairline) solid var(--rule);
+      }
+    }
+    [data-slot="home-link"] {
+      padding: var(--space-3) 0;
+    }
+    [data-slot="home-link-blurb"] {
+      margin-top: var(--space-1);
+    }
+    svg[data-slot="home-neck"] text {
+      font-size: 30px;
+    }
+
+    /* The text of each page starts at the margin of the sheet. */
+    [data-slot="page-head"],
+    [data-slot="chord-list"] {
+      padding-inline: var(--margin);
+    }
+    /* The rules between the parts of a page stop at the margins, as the rule of the running head does. */
+    [data-slot="sidebar"] {
+      margin-inline: var(--margin);
+      padding-inline: 0;
+    }
+
+    /* Chords: the filters are compact, so the first chord shows on the first screen. */
+    [data-slot="page-head"] {
+      padding-block: var(--space-4) var(--space-3);
+    }
+    [data-slot="sidebar"] {
+      padding-block: 0 var(--space-3);
+
+      > :not(:last-child) {
+        margin-block-end: var(--space-2);
+      }
+      /* "Any" and the twelve roots say what the grid is: no heading. */
+      [data-slot="label"] {
+        display: none;
+      }
+      [data-slot="label"] + * {
+        margin-top: var(--space-1-5);
+      }
+      /* The root: one row of seven boxes and one of six. "Any" takes two. */
+      [data-slot="segmented"] {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+      }
+      [data-slot="segment"] {
+        padding-inline: 0;
+        font-size: var(--type-phone);
+        &[data-wide] {
+          grid-column: span 2;
+        }
+      }
+      /* Quality and Extension: the label at the left of its field. */
+      [data-slot="field"] {
+        flex-direction: row;
+        align-items: center;
+        gap: var(--space-2);
+
+        [data-slot="select-trigger"] {
+          flex: 1;
+          min-width: 0;
+        }
+      }
+      /* The legend of the fingers: one small line, without its heading or rule. */
+      > :has(> [data-slot="finger-legend"]) {
+        padding-top: 0;
+        border-top: 0;
+      }
+      [data-slot="finger-legend"] {
+        font-size: var(--type-xs);
+        column-gap: var(--space-3);
+      }
+    }
+    /* The chord name and its quality on one line, the diagrams under them. */
+    [data-slot="chord-row"] {
+      gap: var(--space-1);
+      padding-block: var(--space-4);
+
+      > div:first-child {
+        display: flex;
+        align-items: baseline;
+        gap: var(--space-3);
+      }
+    }
+    /* A diagram has a blank band over its nut for the open and muted strings: that band is the space between two rows. */
+    [data-slot="chord-row"] > ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: 0;
+      > li {
+        justify-content: start;
+      }
+    }
+
+    /* With "Clear filters" the filters do not fit one line: the count and "Clear filters" share the first, the two menus the second. */
+    [data-slot="toolbar"] div:has(> [data-slot="clear-filters"]) {
+      display: contents;
+    }
+
+    /* A song row ends with a chevron: it opens the song. */
+    [data-slot="song-row"] {
+      position: relative;
+      padding-right: var(--space-8);
+
+      &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        right: var(--space-2);
+        width: var(--space-2);
+        height: var(--space-2);
+        border-top: var(--rule-thick) solid var(--ink-soft);
+        border-right: var(--rule-thick) solid var(--ink-soft);
+        rotate: 45deg;
+        translate: 0 -50%;
+      }
+    }
+    [data-slot="page-lede"] {
+      text-wrap: balance;
+    }
+
+    /* Scales: the title block, the two selects (Key and Scale), then the score, all on the first screen. */
+    [data-slot="scroller"] > [data-slot="page"] {
+      padding-top: var(--space-4);
+
+      > div:first-child {
+        row-gap: var(--space-2);
+      }
+      > [data-slot="score-gap"] {
+        height: var(--space-3);
+      }
+    }
+    [data-slot="pickers-compact"] {
+      margin-top: var(--space-3);
+      column-gap: var(--space-3);
+
+      [data-slot="field"] {
+        gap: var(--space-1);
+      }
+      [data-slot="select-trigger"] {
+        min-width: 0;
+        font-size: var(--type-phone);
+      }
+    }
+    [data-slot="tempo"] {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+
+      p {
+        flex: none;
+      }
+      [data-slot="slider"] {
+        flex: 1;
+        margin-top: 0;
+      }
+    }
+
+    /* The song: a short head, so the music starts high on the screen. */
+    [data-slot="song-bar"] {
+      margin-bottom: var(--space-1);
+    }
+    [data-slot="song-source"] {
+      display: none;
+    }
+    /* The chord names move down to their own staff, and the next system moves up: the tab of the next bar comes into
+       view, and the names still sit clearly nearer their own staff than the tab above. */
+    [data-slot="score"] text[font-family="sans-serif"][font-size="12pt"] {
+      translate: 0 6px;
+    }
+    [data-slot="score"] [data-row] + [data-row] {
+      margin-top: var(--space-4);
+    }
+    [data-slot="song-bar"] ~ [data-slot="page-title"] {
+      font-size: var(--text-xl);
+    }
+    /* The meta at the left, the versions beside it at the right. */
+    main[data-slot="page"]:has(> [data-slot="song-bar"]) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-content: start;
+      column-gap: var(--space-3);
+
+      > * {
+        grid-column: 1 / -1;
+      }
+      > [data-slot="page-lede"]:has(+ [data-slot="versions"]) {
+        grid-column: 1;
+      }
+      > [data-slot="versions"] {
+        grid-column: 2;
+        align-self: end;
+        margin-top: 0;
+        gap: 0;
+
+        a {
+          padding-inline: var(--space-2);
+          font-size: var(--type-xs);
+        }
+      }
+    }
+    /* The credit wraps, then the numbers start a line of their own. A credit cut short would lose whose cover it is. */
+    [data-slot="song-bar"] ~ [data-slot="page-lede"] {
+      font-size: var(--type-sm);
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+    /* The search of the songs is a plain word, as quiet as the link back. */
+    [data-slot="song-search-button"][data-variant="outline"] {
+      border-color: transparent;
+      border-image: none;
+      background: none;
+      color: var(--ink-soft);
+    }
+    @media (hover: hover) {
+      [data-slot="song-search-button"][data-variant="outline"]:hover {
+        border-color: transparent;
+        border-image: none;
+        background: none;
+        color: var(--ink-soft);
+      }
+    }
+    /* The tempo mark starts over the clef, clear of the first chord name. */
+    [data-slot="score-tempo"] {
+      margin-left: var(--space-2);
+      font-size: var(--text-base);
+    }
+    [data-slot="versions"] {
+      margin-top: var(--space-2);
+    }
+    [data-slot="versions"] + [data-slot="score-gap"] {
+      height: var(--space-2);
+    }
+    [data-slot="transport"] {
+      padding-top: var(--space-3);
+    }
+    /* Seven tools share the width of the sheet. Each is a 44px target. A word is wider than its button: the words are set
+       closer, and the row is inset a little, so "Restart" and "Notes" stay inside the margins and two words keep a clear gap. */
+    [data-slot="transport"] .icon-button:not([data-slot="play-button"], [data-slot="fold-button"]) {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+    .icon-button[data-caption]::after {
+      font-size: var(--type-xs);
+      letter-spacing: -0.05em;
+    }
+    [data-slot="transport-tools"] {
+      padding-inline: var(--space-1);
+    }
+    [data-slot="transport"]
+      div:not([data-slot="volume"]):has(
+        > .icon-button[data-caption],
+        > [data-slot="volume"],
+        > div > [data-caption="Restart"]
+      ) {
+      column-gap: var(--space-1-5);
+    }
+    /* A scale has no chord names: the next system moves up into their space. */
+    [data-slot="scroller"] [data-slot="score"] [data-row] + [data-row] {
+      margin-top: calc(-1 * var(--space-6));
+    }
+    /* The fold button is a quiet typed toggle at the end of the seek row: its word, then its chevron, on one line. */
+    [data-slot="fold-button"][aria-expanded] {
+      flex-direction: row-reverse;
+      gap: var(--space-1);
+      width: auto;
+      min-width: 0;
+      padding-inline: var(--space-2);
+      border-radius: var(--radius);
+      box-shadow: none;
+      color: var(--ink);
+
+      svg {
+        width: var(--space-4);
+        height: var(--space-4);
+      }
+      &::after {
+        position: static;
+        color: var(--ink);
+        font-size: var(--type-xs);
+        translate: none;
+      }
+    }
+
+    main[data-slot="page"]:has(> [data-slot="song-bar"]) > [data-slot="score-gap"] {
+      height: var(--space-2);
+    }
+  }
+}
+
+/* A narrow phone: the four links of the running head stay on one line, and the transport buttons close up. */
+@media (max-width: 23.99rem) {
+  :root [data-slot="nav-links"] {
+    gap: 0;
+  }
+  :root
+    [data-slot="transport"]
+    div:not([data-slot="volume"]):has(
+      > .icon-button[data-caption],
+      > [data-slot="volume"],
+      > div > [data-caption="Restart"]
+    ) {
+    column-gap: var(--space-2);
+  }
+  /* No room for seven 44px tools: they keep the 40px of the component. */
+  :root [data-slot="transport"] .icon-button:not([data-slot="play-button"], [data-slot="fold-button"]) {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  :root [data-slot="nav-link"] {
+    padding-inline: var(--space-1);
+    font-size: var(--type-xs);
+  }
+}
