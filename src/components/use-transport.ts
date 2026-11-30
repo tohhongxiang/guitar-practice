@@ -21,8 +21,11 @@ const positionAt = (song: Song, c: Clock) => {
   return passed < 0 ? c.from + passed / tempoScale(song, c.from) : unwarp(song, warp(song, c.from) + passed);
 };
 
-export function useTransport(song: Song) {
+/** `looped`: the song as it plays with Loop on, if it differs. A scale that ends on its first note leaves out its last
+ * note, so that note plays once. */
+export function useTransport(written: Song, looped?: Song) {
   const [loop, setLoop] = useState(false);
+  const song = loop && looped ? looped : written;
   const [speed, setSpeed] = useState(1);
   // The level of each part, and of the metronome.
   const [volumes, setVolumes] = useState(() => song.parts.map(() => 1));
@@ -45,7 +48,7 @@ export function useTransport(song: Song) {
     setPos(p);
   };
 
-  const start = async (from: number, { atSpeed = speed, countIn = true } = {}) => {
+  const start = async (from: number, { atSpeed = speed, countIn = true, on = song } = {}) => {
     // A change of speed or a loop keeps playing, so only a start from a pause shows as loading.
     if (countIn || !playing) {
       clock.current = null;
@@ -53,8 +56,8 @@ export function useTransport(song: Song) {
       setState("loading");
     }
     setPos(from);
-    const sixteenth = secondsPerSixteenth(song.bpm, atSpeed);
-    const { hits, clicks, lead } = schedule(song, from, sixteenth, countIn);
+    const sixteenth = secondsPerSixteenth(on.bpm, atSpeed);
+    const { hits, clicks, lead } = schedule(on, from, sixteenth, countIn);
     let t0: number | null;
     try {
       t0 = await playHits(hits, clicks);
@@ -70,6 +73,12 @@ export function useTransport(song: Song) {
   const changeSpeed = (next: number) => {
     setSpeed(next);
     if (playing) start(now(), { atSpeed: next, countIn: false });
+  };
+
+  const changeLoop = (next: boolean) => {
+    setLoop(next);
+    // With a looped song, Loop changes the notes: what is still to play is scheduled again.
+    if (looped && playing) start(now(), { countIn: false, on: next ? looped : written });
   };
 
   // The frame loop below lives longer than one render, so it reads the newest loop setting and start from here.
@@ -127,7 +136,7 @@ export function useTransport(song: Song) {
     speed,
     setSpeed,
     loop,
-    setLoop,
+    setLoop: changeLoop,
     volumes,
     setPartVolume: (part: number, v: number) => setVolumes((vs) => vs.map((x, i) => (i === part ? v : x))),
     metronome,

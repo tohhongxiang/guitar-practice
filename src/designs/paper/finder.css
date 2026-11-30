@@ -38,6 +38,13 @@
     [data-slot="note-ring"] {
       stroke: var(--mark);
     }
+    /* The boxes of all positions (on the scales): pencil outlines, and the box that plays in the marker pen. */
+    [data-slot="position-box"] path {
+      stroke: var(--rule-strong);
+    }
+    [data-slot="position-box"][data-active] path {
+      stroke: var(--mark);
+    }
     /* The note a click would place: the same note, in faint ink. */
     [data-slot="ghost-note"] {
       opacity: 0.4;
@@ -180,7 +187,7 @@
         position: relative;
         z-index: 1;
         flex: none;
-        width: 0.625rem; /* clear of an open note (24 - 13px from the edge) */
+        width: 0.625rem; /* PHONE_NAMES in fretboard.tsx: the open notes and the outlines around them start right of it */
         margin-right: -0.625rem;
         padding-top: 8px;
         background: var(--paper);
@@ -206,7 +213,7 @@
 
 /* From a tablet up, the frame spans the sheet, and the neck grows to fill it (to 1.6 times its size).
    The names and the board are two drawings: one height for the two keeps them in line.
-   246 / 1065 is the height of the drawings over their joined width. Where the neck does not fit, it scrolls. */
+   --board-ratio is the height of the drawings over their joined width. Where the neck does not fit, it scrolls. */
 @media (min-width: 48rem) {
   :root [data-slot="fretboard"] {
     width: 100%;
@@ -216,7 +223,7 @@
     > svg,
     [data-slot="fretboard-scroller"] > svg {
       width: auto;
-      height: clamp(246px, calc(100cqw * 246 / 1065), 246px * 1.6);
+      height: clamp(var(--board-height), calc(100cqw * var(--board-ratio)), var(--board-height) * 1.6);
     }
   }
 }

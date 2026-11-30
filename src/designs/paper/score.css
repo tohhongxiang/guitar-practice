@@ -105,9 +105,13 @@
     mix-blend-mode: var(--playhead-blend);
   }
 
-  /* A scale has no chord names over its staff: the staff moves up into their space. */
-  [data-slot="scroller"] [data-slot="score"] {
-    margin-top: calc(-1 * var(--space-4));
+  /* The score and the fretboard of a scale scroll under its head: they fade in at the top, as they fade out at the foot. */
+  /* The head of a scale: its width decides whether the title is one line or two. */
+  [data-slot="scale-head"] {
+    container: scale-head / inline-size;
+  }
+  [data-slot="scale-head"] + [data-slot="scroller"] {
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--fade));
   }
 
   /* The tempo of a scale is a pencilled tempo mark over a ruled slider. */
@@ -176,34 +180,71 @@
 
 /* The scales from a tablet up. */
 @media (min-width: 48rem) {
-  /* The tempo is right of the title, on its line: the pencilled mark, then its slider. Where the line is short, the
-     slider gives up width before the tempo wraps under the title. */
+  /* The tempo: the pencilled mark, its slider, then its toggles. It takes the room the title leaves on its line, up to
+     its full width, and stays beside the title while its slider is at least --tempo-slider-min long: with less room it
+     has a line of its own. */
   :root [data-slot="tempo"] {
     display: flex;
-    flex: 1 1 auto;
-    justify-content: flex-end;
+    flex: 1 1 0;
     align-items: center;
     gap: var(--space-4);
     width: auto;
+    max-width: var(--tempo);
 
     p {
       flex: none;
       text-align: left;
     }
     [data-slot="slider"] {
-      flex: 0 1 var(--tempo-slider);
-      min-width: 8rem;
+      flex: 1 1 auto;
+      min-width: var(--tempo-slider-min);
       margin-top: 0;
     }
   }
-  /* The notes under the title. */
-  [data-slot="scroller"] > [data-slot="page"] > div:first-child > ol:has(> [data-slot="note-chip"]) {
-    margin-top: calc(var(--space-2) - var(--space-3)); /* the row gap of the title block is space-3 */
-  }
   /* The staff close under the tempo. */
-  :root [data-slot="scroller"] {
-    > [data-slot="page"] > [data-slot="score-gap"] {
-      height: 0;
+  :root [data-slot="scroller"] > [data-slot="score-gap"] {
+    height: 0;
+  }
+}
+
+/* A head narrower than the widest title is two lines in its box: the key and the position, then the scale under them
+   on a line of its own. The widest title, "A♯/B♭ Natural minor (Aeolian) All positions", is 1045px on one line (the hand
+   at --text-2xl). The title's lines are chosen by the room, not by the scale, so a new scale never reshapes the title. */
+@container scale-head (width < 66rem) {
+  :root {
+    [data-slot="scale-title"] {
+      flex-basis: 100%;
+    }
+    [data-slot="title-picker"] {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas:
+        "key position"
+        "scale scale";
+
+      /* Each select fills its cell, with its chevron at the end: a select is as wide as its name elsewhere (w-fit). */
+      [data-slot="select-trigger"] {
+        width: auto;
+        min-width: 0;
+        justify-content: space-between;
+      }
+      [data-field="key"] {
+        grid-area: key;
+      }
+      [data-field="position"] {
+        grid-area: position;
+      }
+      [data-slot="select-trigger"][data-field="scale"] {
+        grid-area: scale;
+        border-top: var(--hairline) solid var(--rule-strong);
+        border-left: 0;
+      }
+      /* A name too long for a phone narrower than 360px ends in an ellipsis. */
+      [data-slot="select-value"] {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
     }
   }
 }

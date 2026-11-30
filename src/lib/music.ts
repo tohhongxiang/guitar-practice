@@ -135,9 +135,12 @@ export const noteNames = (root: string, { tonal }: ScaleShape) => Scale.get(`${r
 export const nameIn = (root: string, { tonal }: ScaleShape, midi: number) =>
   Scale.get(`${root} ${tonal}`).notes.find((n) => Note.chroma(n) === midi % 12) ?? midiName(midi);
 
+/** A scale with a minor third and no major third is a minor scale. */
+const isMinor = (steps: number[]) => steps.includes(3) && !steps.includes(4);
+
 /** The key signature for a scale: the major or minor key on its root, in the spelling with fewer sharps or flats. */
 export function scaleKey(root: string, { steps }: ScaleShape) {
-  const minor = steps.includes(3) && !steps.includes(4);
+  const minor = isMinor(steps);
   const marks = (tonic: string) => Math.abs((minor ? Key.minorKey(tonic) : Key.majorKey(tonic)).alteration);
   const tonic = marks(Note.enharmonic(root)) < marks(root) ? Note.enharmonic(root) : root;
   return tonic + (minor ? "m" : "");
@@ -145,21 +148,31 @@ export function scaleKey(root: string, { steps }: ScaleShape) {
 
 type TabNote = { string: number; fret: number; root: boolean };
 
-export function scaleTab(root: string, { steps }: ScaleShape): TabNote[] {
+/** Where each of the five positions starts, in frets from the root on the low E string. A minor scale has the boxes
+ * of the minor pentatonic, any other scale the boxes of the major pentatonic. */
+const POSITION_FRETS = { major: [-1, 1, 4, 6, 9], minor: [0, 2, 4, 7, 9] };
+export const POSITIONS = 5;
+
+/** The first fret of the window of position `n` (0 to 4). A window at fret 12 is at the open strings instead, the same
+ * shape an octave lower, so every window fits the neck. */
+export const positionFret = (root: string, { steps }: ScaleShape, n: number) =>
+  (Note.chroma(root) - Note.chroma("E") + POSITION_FRETS[isMinor(steps) ? "minor" : "major"][n] + 24) % 12;
+
+/** Position `n` (0 to 4) of a scale: every note of the scale in a window of five frets, from the lowest to the highest. */
+export function scalePosition(root: string, scale: ScaleShape, n: number): TabNote[] {
+  const { steps } = scale;
   const rootFret = (Note.chroma(root) - Note.chroma("E") + 12) % 12;
-  const start = Math.max(0, rootFret - 1);
-  const inScale = (pitch: number) => steps.includes((pitch - rootFret + 120) % 12);
-  const up: TabNote[] = [];
-  let last = rootFret - 1;
-  for (let s = 0; s < TUNING.length; s++)
-    for (let fret = start; fret <= start + 4; fret++) {
-      const pitch = TUNING[s] - TUNING[0] + fret;
-      if (pitch > last && pitch <= rootFret + 24 && inScale(pitch)) {
-        up.push({ string: s, fret, root: (pitch - rootFret) % 12 === 0 });
-        last = pitch;
-      }
-    }
-  return [...up, ...up.slice(0, -1).reverse()];
+  const low = positionFret(root, scale, n);
+  const degree = (pitch: number) => (pitch - TUNING[0] - rootFret + 24) % 12;
+  const notes = TUNING.flatMap((open, string) =>
+    Array.from({ length: 5 }, (_, i) => ({ string, fret: low + i, pitch: open + low + i })).filter((note) =>
+      steps.includes(degree(note.pitch)),
+    ),
+  );
+  // The G and B strings overlap by one fret: a note on both is played on the B string, at the lower fret.
+  return notes
+    .filter((note) => !notes.some((other) => other.pitch === note.pitch && other.fret < note.fret))
+    .map(({ string, fret, pitch }) => ({ string, fret, root: degree(pitch) === 0 }));
 }
 
 export const keyScale = (key: string) =>

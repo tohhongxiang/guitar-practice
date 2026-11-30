@@ -13,17 +13,57 @@ import {
   pretty,
   ROOTS,
   SCALE_GROUPS,
-  scaleTab,
+  positionFret,
+  scalePosition,
   TUNING,
   written,
 } from "./music";
 
-test("A minor pentatonic matches the classic box at fret 5", () => {
-  const tab = scaleTab("A", SCALE_GROUPS[1].scales[1]);
-  const up = tab.slice(0, 11).map((n) => `${n.string}:${n.fret}`);
-  expect(up).toEqual(["0:5", "0:8", "1:5", "1:7", "2:5", "2:7", "3:5", "3:7", "4:5", "4:8", "5:5"]);
-  expect(tab.length).toBe(21);
-  expect(tab.filter((n) => n.root).map((n) => `${n.string}:${n.fret}`)).toEqual(["0:5", "2:7", "5:5", "2:7", "0:5"]);
+/** A position as the charts write it: the frets on each string, low E first. */
+const chart = (root: string, scale: string, n: number) =>
+  ["E", "A", "D", "G", "B", "e"]
+    .map((name, s) => {
+      const frets = scalePosition(root, named(scale), n).filter((note) => note.string === s);
+      return `${name}:${frets.map((note) => note.fret).join(",")}`;
+    })
+    .join(" ");
+
+test("the five positions match the charts of countryguitaronline.com", () => {
+  expect([0, 1, 2, 3, 4].map((n) => chart("A", "Major (Ionian)", n))).toEqual([
+    "E:4,5,7 A:4,5,7 D:4,6,7 G:4,6,7 B:5,7 e:4,5,7",
+    "E:7,9,10 A:7,9 D:6,7,9 G:6,7,9 B:7,9,10 e:7,9,10",
+    "E:9,10,12 A:9,11,12 D:9,11,12 G:9,11 B:9,10,12 e:9,10,12",
+    "E:12,14 A:11,12,14 D:11,12,14 G:11,13,14 B:12,14,15 e:12,14",
+    "E:2,4,5 A:2,4,5 D:2,4,6 G:2,4 B:2,3,5 e:2,4,5",
+  ]);
+  expect([0, 1, 2, 3, 4].map((n) => chart("A", "Major pentatonic", n))).toEqual([
+    "E:5,7 A:4,7 D:4,7 G:4,6 B:5,7 e:5,7",
+    "E:7,9 A:7,9 D:7,9 G:6,9 B:7,10 e:7,9",
+    "E:9,12 A:9,12 D:9,11 G:9,11 B:10,12 e:9,12",
+    "E:12,14 A:12,14 D:11,14 G:11,14 B:12,14 e:12,14",
+    "E:2,5 A:2,4 D:2,4 G:2,4 B:2,5 e:2,5",
+  ]);
+  // The charts draw position 4 at fret 12. It is at the open strings here, the same shape an octave lower.
+  expect([0, 1, 2, 3, 4].map((n) => chart("A", "Minor pentatonic", n))).toEqual([
+    "E:5,8 A:5,7 D:5,7 G:5,7 B:5,8 e:5,8",
+    "E:8,10 A:7,10 D:7,10 G:7,9 B:8,10 e:8,10",
+    "E:10,12 A:10,12 D:10,12 G:9,12 B:10,13 e:10,12",
+    "E:0,3 A:0,3 D:0,2 G:0,2 B:1,3 e:0,3",
+    "E:3,5 A:3,5 D:2,5 G:2,5 B:3,5 e:3,5",
+  ]);
+  expect([0, 1, 2, 3, 4].map((n) => chart("A", "Blues", n))).toEqual([
+    "E:5,8 A:5,6,7 D:5,7 G:5,7,8 B:5,8 e:5,8",
+    "E:8,10,11 A:7,10 D:7,10 G:7,8,9 B:8,10 e:8,10,11",
+    "E:10,11,12 A:10,12 D:10,12,13 G:9,12 B:10,13 e:10,11,12",
+    "E:0,3 A:0,3 D:0,1,2 G:0,2 B:1,3,4 e:0,3",
+    "E:3,5 A:3,5,6 D:2,5 G:2,5 B:3,4,5 e:3,5",
+  ]);
+  // The roots are solid.
+  expect(
+    scalePosition("A", named("Minor pentatonic"), 0)
+      .filter((n) => n.root)
+      .map((n) => `${n.string}:${n.fret}`),
+  ).toEqual(["0:5", "2:7", "5:5"]);
 });
 
 test("classify suffixes", () => {
@@ -82,18 +122,22 @@ test("scales are spelled for their key, one letter per note", () => {
   expect(named("Major blues").steps).toEqual([0, 2, 3, 4, 7, 9]);
 });
 
-test("every scale box starts on the root, climbs within five frets and comes back down", () => {
+test("C major has position 3 at the open strings, the lowest on the neck", () => {
+  expect([0, 1, 2, 3, 4].map((n) => positionFret("C", named("Major (Ionian)"), n))).toEqual([7, 9, 0, 2, 5]);
+});
+
+test("every position of every scale climbs within five frets, with each pitch once and every note of the scale", () => {
   for (const { key } of ROOTS)
-    for (const scale of allScales) {
-      const tab = scaleTab(key, scale);
-      const pitches = tab.map((n) => TUNING[n.string] + n.fret);
-      const up = pitches.slice(0, Math.ceil(pitches.length / 2));
-      expect(tab[0]).toMatchObject({ string: 0, root: true });
-      expect(up.every((p, i) => i === 0 || p > up[i - 1])).toBe(true);
-      expect(pitches).toEqual([...pitches].reverse());
-      const frets = tab.map((n) => n.fret);
-      expect(Math.max(...frets) - Math.min(...frets)).toBeLessThanOrEqual(4);
-    }
+    for (const scale of allScales)
+      for (let n = 0; n < 5; n++) {
+        const box = scalePosition(key, scale, n);
+        const pitches = box.map((note) => TUNING[note.string] + note.fret);
+        expect(pitches.every((p, i) => i === 0 || p > pitches[i - 1])).toBe(true);
+        expect(new Set(pitches.map((p) => p % 12)).size).toBe(scale.steps.length);
+        const frets = box.map((note) => note.fret);
+        expect(Math.max(...frets) - Math.min(...frets)).toBeLessThanOrEqual(4);
+        expect(Math.max(...frets)).toBeLessThanOrEqual(15);
+      }
 });
 
 test("notes spelled across an octave line keep their written octave", () => {
