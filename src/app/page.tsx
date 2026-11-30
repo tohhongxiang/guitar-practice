@@ -26,14 +26,9 @@ export default function HomePage() {
           data-slot="home-mark"
           className="mx-auto size-16 stroke-[1.25] motion-safe:animate-rise"
         />
-        {/* data-opt: hidden unless a design shows it. */}
-        <p data-slot="home-tagline" data-opt>
-          Chords, scales, a chord finder and songs to play along with.
-        </p>
-        {/* data-only: the neck of the chord finder, with a scale on it, in the "paper" design. */}
+        {/* The neck of the chord finder, with a scale on it. */}
         <svg
           data-slot="home-neck"
-          data-only="paper"
           viewBox={`${LABEL} 0 ${width(12) - LABEL} ${HEIGHT}`}
           aria-label="The A minor pentatonic scale in its first position. The roots are solid."
           role="img"
@@ -66,9 +61,7 @@ export default function HomePage() {
                 >
                   {p.label}
                 </span>
-                <span data-slot="home-link-blurb" data-opt>
-                  {p.blurb}
-                </span>
+                <span data-slot="home-link-blurb">{p.blurb}</span>
                 <ArrowRightIcon className="ml-auto size-4 text-muted-foreground transition-[translate,color] duration-150 ease-out group-hover:translate-x-0.5 group-hover:text-foreground" />
               </Link>
             </li>

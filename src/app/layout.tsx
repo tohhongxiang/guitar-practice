@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import { DesignSwitch } from "@/components/design-switch";
 import { Nav } from "@/components/nav";
-import { fonts as bookFonts } from "@/designs/book/fonts";
 import { fonts as paperFonts } from "@/designs/paper/fonts";
 import "./globals.css";
-// TEMPORARY: the candidate designs. Each file is scoped to html[data-design="<name>"] and is not in a layer,
-// so its rules win over the utility classes. Keep one, then move its tokens into globals.css.
-import "@/designs/book/theme.css";
+// The design. Its rules are scoped to html[data-design="paper"] and are not in a layer, so they win over the utility
+// classes.
 import "@/designs/paper/theme.css";
 
 const inter = Inter({ variable: "--font-sans", subsets: ["latin"] });
@@ -17,15 +14,15 @@ export const metadata: Metadata = {
   description: "Chords, scales, a chord finder and songs to play along with",
 };
 
-// Sets dark mode and the design before the first paint.
-// TEMPORARY: ?design=<name>, ?mode=dark|light and ?shot (hides the design switch) are for screenshots.
-const themeScript = `var d=document.documentElement;d.dataset.design="paper";try{var p=new URLSearchParams(location.search),t=p.get("mode")||localStorage.theme,g=p.get("design")||localStorage.design;if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))d.classList.add("dark");if(g==="book")d.dataset.design=g;if(p.has("shot"))d.dataset.shot=""}catch(e){}`;
+// Sets dark mode before the first paint. ?mode=dark|light overrides the saved choice, for screenshots.
+const themeScript = `try{var t=new URLSearchParams(location.search).get("mode")||localStorage.theme;if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${paperFonts} ${bookFonts} h-full antialiased`}
+      data-design="paper"
+      className={`${inter.variable} ${paperFonts} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
@@ -34,7 +31,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex h-dvh flex-col">
         <Nav />
         {children}
-        <DesignSwitch />
       </body>
     </html>
   );
