@@ -54,6 +54,8 @@ export function useTransport(written: Song, looped?: Song) {
   const [count, setCount] = useState<number | null>(null);
   const [state, setState] = useState<TransportState>("paused");
   const clock = useRef<Clock | null>(null);
+  // True while a start with a count-in loads its notes: it took the clock away, and has no clock of its own yet.
+  const counting = useRef(false);
   const total = barStarts(song.parts[0].played).at(-1) ?? 0;
   const playing = state !== "paused";
   /** Where a pass starts: at the section, or at the top of the song. */
@@ -64,6 +66,7 @@ export function useTransport(written: Song, looped?: Song) {
   const pause = () => {
     const p = now();
     clock.current = null;
+    counting.current = false;
     stopAll();
     setState("paused");
     setCount(null);
@@ -75,15 +78,16 @@ export function useTransport(written: Song, looped?: Song) {
     // the song plays into it.
     const from = as.span && at >= as.span.end ? as.span.start : at;
     // A pass that starts at the first bar of a section has its count-in. So has a start in the place of one that a
-    // new speed or a new section cuts short: one that still counts in, or one that still loads. Only a start with a
-    // count-in takes the clock away before its notes are loaded, so a song that plays with no clock waits for one.
-    const cut = clock.current ? clock.current.countIn && audioTime() < clock.current.t0 : playing;
+    // new speed or a new section cuts short: one that still counts in, or one that still loads.
+    const cut = clock.current ? clock.current.countIn && audioTime() < clock.current.t0 : counting.current;
     const counted = countIn || from !== at || cut;
-    // A count-in starts in silence.
+    // A count-in starts in silence, and with no count on Play until its own first beat.
     if (counted || !playing) {
       clock.current = null;
       stopAll();
+      setCount(null);
     }
+    counting.current = counted;
     // A change of speed or a loop keeps playing, so only a start from a pause shows as loading.
     if (!playing) setState("loading");
     setPos(from);
@@ -93,10 +97,12 @@ export function useTransport(written: Song, looped?: Song) {
     try {
       t0 = await playHits(hits, clicks);
     } catch {
+      counting.current = false;
       setState("paused");
       return;
     }
     if (t0 === null) return;
+    counting.current = false;
     clock.current = { t0: t0 + lead, from, sixteenth, countIn: counted };
     setState("playing");
   };

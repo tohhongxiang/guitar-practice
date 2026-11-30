@@ -57,6 +57,21 @@ test("a section turns Loop on, stops at its first bar, and each of its passes ha
   expect(result.current.playing).toBe(true);
 });
 
+test("a whole song loops in time: its next pass has no count-in", async () => {
+  const { result } = renderHook(() => useTransport(song));
+  act(() => result.current.setLoop(true));
+  await act(async () => result.current.play());
+  // Past the end of the four bars, after the count-in of one second.
+  audio.audioTime.mockReturnValue(5.1);
+  audio.playHits.mockResolvedValue(5.1);
+  await frames();
+  expect(audio.playHits.mock.calls).toHaveLength(2);
+  const [hits, clicks = []] = audio.playHits.mock.calls[1];
+  expect(hits.map((h) => h.at * 16)).toEqual([0, 16, 32, 48]);
+  expect(clicks.every((c) => c.bus === "metronome")).toBe(true);
+  expect(result.current).toMatchObject({ playing: true, count: null });
+});
+
 test("with Loop off a section plays once, and the playhead goes back to its start", async () => {
   const { result } = renderHook(() => useTransport(song));
   act(() => result.current.setSection(section));

@@ -26,7 +26,7 @@ export const speedKeys = (slower: () => void, faster: () => void): Record<string
 export function useHotkeys(keys: Record<string, (() => void) | false | null | undefined>) {
   const onKey = useEffectEvent((e: KeyboardEvent) => {
     // Ctrl+R and Alt+L are the browser's.
-    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const act = keys[e.key === " " ? "Space" : e.key.length === 1 ? e.key.toUpperCase() : e.key];
     const target = e.target instanceof HTMLElement ? e.target : null;
     if (!act || target?.closest(TAKEN)) return;
@@ -43,7 +43,8 @@ export function useHotkeys(keys: Record<string, (() => void) | false | null | un
     // The key acts once: no other listener takes it, nor the control that had the focus. Escape goes on, to close a
     // tip that is open.
     if (e.key !== "Escape") e.stopImmediatePropagation();
-    act();
+    // A held key acts once. Its repeats are still taken from the page: a held Space does not scroll it.
+    if (!e.repeat) act();
   });
   useEffect(() => {
     const key = (e: KeyboardEvent) => onKey(e);

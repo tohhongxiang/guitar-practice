@@ -26,9 +26,11 @@ function barUnder(boxes: BarBox[], { x, y }: Point) {
   return boxes.indexOf(nearest(inRow, (box) => outside(x - left, box.x, box.x + box.width)));
 }
 
-/** The section from one bar to the bar under a point of the screen. */
-function sectionTo(boxes: BarBox[], bar: number, at: Point): Section {
-  const other = barUnder(boxes, at);
+/** The section from the bar of a press to the bar under a point of the screen. A point over or under the view is at
+ * its edge: a bar that is out of view is not under the pointer. */
+function sectionTo(boxes: BarBox[], { bar, view }: Press, { x, y }: Point): Section {
+  const { top, bottom } = view.getBoundingClientRect();
+  const other = barUnder(boxes, { x, y: Math.min(Math.max(y, top), bottom) });
   return { from: Math.min(bar, other), to: Math.max(bar, other) };
 }
 
@@ -62,11 +64,11 @@ export function useBarPress(
     let raf = requestAnimationFrame(function frame() {
       const press = held.current;
       if (press) {
-        const { bar, start, now, view } = press;
+        const { start, now, view } = press;
         const { top, bottom } = view.getBoundingClientRect();
         if (now.y < top + SCROLL_EDGE && start.y - now.y > SCROLL_EDGE) view.scrollTop -= SCROLL_STEP;
         if (now.y > bottom - SCROLL_EDGE && now.y - start.y > SCROLL_EDGE) view.scrollTop += SCROLL_STEP;
-        const next = sectionTo(boxes, bar, now);
+        const next = sectionTo(boxes, press, now);
         setDraft((d) => (d?.from === next.from && d.to === next.to ? d : next));
       }
       raf = requestAnimationFrame(frame);
@@ -79,7 +81,7 @@ export function useBarPress(
     if (press && e.type === "pointerup") {
       const at = { x: e.clientX, y: e.clientY };
       // To the bar under the pointer now: the frames have not drawn the last move of a fast drag.
-      if (press.drag) onSection(sectionTo(boxes, press.bar, at));
+      if (press.drag) onSection(sectionTo(boxes, press, at));
       else {
         // The note nearest to the click, in the row of the bar under it.
         const { row } = boxes[barUnder(boxes, at)];

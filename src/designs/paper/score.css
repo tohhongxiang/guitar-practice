@@ -147,20 +147,11 @@
       border-radius: 50%;
       background: var(--paper);
     }
-    @media (hover: hover) {
-      &:hover {
-        background: none;
-      }
-      &:hover svg {
-        border-color: var(--ink);
-        background: var(--paper-tint);
-      }
-    }
     &:active {
       background: none;
     }
-    /* Its key stands before it, over the line of the box: after it, the key would leave the sheet. It shows while
-       the pointer or the keys are on the button. */
+    /* Its key stands before it: after it, the key would leave the sheet. It shows while the pointer or the keys are
+       on the button. */
     &::before {
       top: 50%;
       right: 100%;
@@ -171,6 +162,13 @@
       opacity: 1;
     }
     @media (hover: hover) {
+      &:hover {
+        background: none;
+      }
+      &:hover svg {
+        border-color: var(--ink);
+        background: var(--paper-tint);
+      }
       &:hover::before {
         opacity: 1;
       }

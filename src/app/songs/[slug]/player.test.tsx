@@ -130,6 +130,11 @@ test("the keys of the playbar play, mute, loop and mark a section, and each tool
   press("Escape");
   expect(screen.getByRole("button", { name: "Loop" })).toBeTruthy();
 
+  // A held key acts once, and its repeats do not scroll the page.
+  const held = audio.playHits.mock.calls.length;
+  expect(fireEvent.keyDown(document.body, { key: " ", repeat: true })).toBe(false);
+  expect(audio.playHits.mock.calls.length).toBe(held);
+
   // A key with Ctrl is the browser's, and a key typed into a field is text.
   const plays = audio.playHits.mock.calls.length;
   fireEvent.keyDown(document.body, { key: "r", ctrlKey: true });

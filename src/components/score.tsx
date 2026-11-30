@@ -78,7 +78,7 @@ export function Score({
   const head = useRef<HTMLDivElement>(null);
   const drawn = useRef<Drawn[]>([]);
   const followed = useRef<HTMLElement>(null);
-  const shown = useRef({ active: -1, follow: false });
+  const shown = useRef({ active: -1, follow: false, dragging: false });
   const [width, setWidth] = useState(0);
   // The bars of the last drawing. A new drawing makes a new list.
   const [boxes, setBoxes] = useState<Box[]>([]);
@@ -131,9 +131,12 @@ export function Score({
   useEffect(() => {
     const playhead = head.current;
     if (!host.current || !playhead) return;
-    // A redraw alone (another part) keeps the page where it is; only a moving playhead scrolls it.
-    const moved = shown.current.active !== active || shown.current.follow !== follow;
-    shown.current = { active, follow };
+    // A redraw alone (another part) keeps the page where it is; only a moving playhead scrolls it. So does the end of a
+    // drag, which can leave the playhead out of view: the drag scrolls the page.
+    const dragging = draft !== null;
+    const moved =
+      shown.current.active !== active || shown.current.follow !== follow || shown.current.dragging !== dragging;
+    shown.current = { active, follow, dragging };
     for (const el of host.current.querySelectorAll(".vf-active")) el.classList.remove("vf-active");
     const d = drawn.current[active];
     if (!d) {
@@ -148,7 +151,7 @@ export function Score({
     });
     playhead.hidden = false;
     // A drag holds the page still, so the bars stay under the pointer. The page follows again when the drag ends.
-    if (draft) return;
+    if (dragging) return;
     if (moved && (follow ? d.row !== followed.current : !inView(d.row)))
       // Chrome ignores reduced motion for a smooth scroll: the jump is chosen here.
       d.row.scrollIntoView({
