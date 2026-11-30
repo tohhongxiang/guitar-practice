@@ -49,13 +49,14 @@ html[data-design="paper"] {
     linear-gradient(#000 0 0) bottom / 100% calc(100% - 5px) no-repeat, var(--tear-strip-top) top / 96px 5px repeat-x;
   --tear-right:
     linear-gradient(#000 0 0) left / calc(100% - 5px) 100% no-repeat, var(--tear-strip-right) right / 5px 96px repeat-y;
-  /* A box drawn in pencil, in the ink of a rule, and in full ink under the pointer. */
-  --tex-box: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%232b2521' stroke-opacity='0.62' stroke-width='1.2' stroke-linecap='round' vector-effect='non-scaling-stroke'%3E%3Cpath vector-effect='non-scaling-stroke' d='M1.2 2.4C30 1.5 68 2.9 98.9 1.7'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M98.3 0.7C98.9 14 97.8 27 98.6 39.3'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M99.1 37.8C70 38.7 31 37.3 0.9 38.4'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M1.9 39.5C1.2 26 2.4 12 1.3 0.8'/%3E%3C/g%3E%3C/svg%3E");
-  --tex-box-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%232b2521' stroke-opacity='0.95' stroke-width='1.2' stroke-linecap='round' vector-effect='non-scaling-stroke'%3E%3Cpath vector-effect='non-scaling-stroke' d='M1.2 2.4C30 1.5 68 2.9 98.9 1.7'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M98.3 0.7C98.9 14 97.8 27 98.6 39.3'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M99.1 37.8C70 38.7 31 37.3 0.9 38.4'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M1.9 39.5C1.2 26 2.4 12 1.3 0.8'/%3E%3C/g%3E%3C/svg%3E");
-  --box: var(--tex-box) center / 100% 100% no-repeat;
-  --box-ink:
-    var(--tex-box-ink) center / 100% 100% no-repeat,
-    linear-gradient(var(--wash), var(--wash)) center / calc(100% - 4px) calc(100% - 4px) no-repeat;
+  /* A box drawn in pencil with round corners, in the ink of a rule, and in full ink under the pointer. A border image:
+     the corners keep their size (the 12px slices), only the edges between them stretch. The radius clips a wash to the
+     round corners. */
+  --tex-box: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M10 1.7C17 1.3 23 2.1 30.5 1.5C35.5 1.3 38.4 3.8 38.5 9.5C38.7 17 38.2 23 38.6 30.5C38.5 35.8 35.8 38.6 30 38.4C23 38.7 17 38.1 9.5 38.5C4.2 38.6 1.5 35.6 1.6 30C1.3 23 1.9 17 1.4 9.8C1.5 4.4 4.6 1.4 11.8 2.3' fill='none' stroke='%232b2521' stroke-opacity='0.62' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  --tex-box-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M10 1.7C17 1.3 23 2.1 30.5 1.5C35.5 1.3 38.4 3.8 38.5 9.5C38.7 17 38.2 23 38.6 30.5C38.5 35.8 35.8 38.6 30 38.4C23 38.7 17 38.1 9.5 38.5C4.2 38.6 1.5 35.6 1.6 30C1.3 23 1.9 17 1.4 9.8C1.5 4.4 4.6 1.4 11.8 2.3' fill='none' stroke='%232b2521' stroke-opacity='0.95' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  --box: var(--tex-box) 12 / 12px stretch;
+  --box-ink: var(--tex-box-ink) 12 / 12px stretch;
+  --box-radius: 8px;
   /* The fibres at a torn edge: a little lighter than the slip. */
   --slip-rim: #fffcf3;
   --edge-shade: rgb(96 66 24 / 0.1);
@@ -188,8 +189,8 @@ html[data-design="paper"].dark {
   --rule-strong: color-mix(in srgb, var(--ink) 55%, transparent);
   --tex-crease: url("./tex/crease-dark.avif");
   --tex-mark: url("./tex/mark-dark.svg");
-  --tex-box: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23ece2c9' stroke-opacity='0.55' stroke-width='1.2' stroke-linecap='round' vector-effect='non-scaling-stroke'%3E%3Cpath vector-effect='non-scaling-stroke' d='M1.2 2.4C30 1.5 68 2.9 98.9 1.7'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M98.3 0.7C98.9 14 97.8 27 98.6 39.3'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M99.1 37.8C70 38.7 31 37.3 0.9 38.4'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M1.9 39.5C1.2 26 2.4 12 1.3 0.8'/%3E%3C/g%3E%3C/svg%3E");
-  --tex-box-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23ece2c9' stroke-opacity='0.95' stroke-width='1.2' stroke-linecap='round' vector-effect='non-scaling-stroke'%3E%3Cpath vector-effect='non-scaling-stroke' d='M1.2 2.4C30 1.5 68 2.9 98.9 1.7'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M98.3 0.7C98.9 14 97.8 27 98.6 39.3'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M99.1 37.8C70 38.7 31 37.3 0.9 38.4'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M1.9 39.5C1.2 26 2.4 12 1.3 0.8'/%3E%3C/g%3E%3C/svg%3E");
+  --tex-box: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M10 1.7C17 1.3 23 2.1 30.5 1.5C35.5 1.3 38.4 3.8 38.5 9.5C38.7 17 38.2 23 38.6 30.5C38.5 35.8 35.8 38.6 30 38.4C23 38.7 17 38.1 9.5 38.5C4.2 38.6 1.5 35.6 1.6 30C1.3 23 1.9 17 1.4 9.8C1.5 4.4 4.6 1.4 11.8 2.3' fill='none' stroke='%23ece2c9' stroke-opacity='0.55' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  --tex-box-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cpath d='M10 1.7C17 1.3 23 2.1 30.5 1.5C35.5 1.3 38.4 3.8 38.5 9.5C38.7 17 38.2 23 38.6 30.5C38.5 35.8 35.8 38.6 30 38.4C23 38.7 17 38.1 9.5 38.5C4.2 38.6 1.5 35.6 1.6 30C1.3 23 1.9 17 1.4 9.8C1.5 4.4 4.6 1.4 11.8 2.3' fill='none' stroke='%23ece2c9' stroke-opacity='0.95' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");
   --slip-rim: color-mix(in srgb, var(--paper-slip) 82%, #ffffff);
   --edge-shade: rgb(0 0 0 / 0.3);
   --shadow-slip: 0 0 0 1px var(--rule-strong), 0 1px 1px rgb(0 0 0 / 0.4), 0 8px 16px -6px rgb(0 0 0 / 0.6);
@@ -564,23 +565,26 @@ html[data-design="paper"] {
     /* Outline: a box drawn in pencil. */
     &.border-border {
       border-color: transparent;
-      background: var(--box);
+      border-radius: var(--box-radius);
+      border-image: var(--box);
+      background: transparent;
       color: var(--ink);
       &[aria-expanded="true"] {
         border-color: transparent;
-        background: var(--box-ink);
+        border-image: var(--box-ink);
+        background: var(--wash);
       }
       @media (hover: hover) {
         &:hover {
           border-color: transparent;
-          background: var(--box-ink);
+          border-image: var(--box-ink);
+          background: var(--wash);
         }
       }
       &[data-active] {
         border-color: transparent;
-        background:
-          var(--tex-box-ink) center / 100% 100% no-repeat,
-          var(--tex-mark) center / calc(100% - var(--mark-x)) calc(100% - var(--mark-y)) no-repeat;
+        border-image: var(--box-ink);
+        background: var(--tex-mark) center / calc(100% - var(--mark-x)) calc(100% - var(--mark-y)) no-repeat;
         color: var(--on-mark);
         svg {
           color: var(--on-mark);
@@ -624,6 +628,7 @@ html[data-design="paper"] {
       &:is(.border-border, .bg-secondary, .bg-primary) {
         border-style: dashed;
         border-color: var(--ink-off);
+        border-image: none;
         background: transparent;
       }
     }
@@ -637,6 +642,11 @@ html[data-design="paper"] {
       height: var(--control-sm);
       padding-inline: var(--space-3);
       font-size: var(--type-sm);
+    }
+    /* A box needs room inside its round corners. */
+    &.h-7.border-border {
+      height: var(--control);
+      padding-inline: var(--space-4);
     }
     &.h-6 {
       height: var(--control-xs);
@@ -653,23 +663,26 @@ html[data-design="paper"] {
 
   /* A select is a box drawn in pencil too. */
   [data-slot="select-trigger"] {
-    height: var(--control-sm);
-    padding: 0 var(--space-2) 0 var(--space-3);
+    height: var(--control);
+    padding: 0 var(--space-3) 0 var(--space-4);
     border-color: transparent;
-    border-radius: var(--radius);
-    background: var(--box);
+    border-radius: var(--box-radius);
+    border-image: var(--box);
+    background: transparent;
     color: var(--ink);
     font-size: var(--type-sm);
     font-style: normal;
 
     &[data-popup-open] {
       border-color: transparent;
-      background: var(--box-ink);
+      border-image: var(--box-ink);
+      background: var(--wash);
     }
     @media (hover: hover) {
       &:hover {
         border-color: transparent;
-        background: var(--box-ink);
+        border-image: var(--box-ink);
+        background: var(--wash);
       }
     }
     svg {
@@ -680,11 +693,12 @@ html[data-design="paper"] {
   /* A search field is a box drawn in pencil, as the buttons are: in full ink under the pointer or the keys. */
   [data-slot="search"] {
     input {
-      height: var(--control-sm);
+      height: var(--control);
       padding-left: var(--space-8);
       border-color: transparent;
-      border-radius: var(--radius);
-      background: var(--box);
+      border-radius: var(--box-radius);
+      border-image: var(--box);
+      background: transparent;
       font-size: var(--type-sm);
 
       &::placeholder {
@@ -692,12 +706,12 @@ html[data-design="paper"] {
       }
       &:focus-visible {
         border-color: transparent;
-        background: var(--tex-box-ink) center / 100% 100% no-repeat;
+        border-image: var(--box-ink);
       }
       @media (hover: hover) {
         &:hover {
           border-color: transparent;
-          background: var(--tex-box-ink) center / 100% 100% no-repeat;
+          border-image: var(--box-ink);
         }
       }
     }
@@ -2110,15 +2124,18 @@ html[data-design="paper"] {
 
   [data-slot="parts-button"] {
     border: var(--hairline) solid transparent;
-    border-radius: var(--radius);
-    background: var(--box);
+    border-radius: var(--box-radius);
+    border-image: var(--box);
+    background: transparent;
     color: var(--ink-soft);
     &[aria-expanded="true"] {
-      background: var(--box-ink);
+      border-image: var(--box-ink);
+      background: var(--wash);
     }
     @media (hover: hover) {
       &:hover {
-        background: var(--box-ink);
+        border-image: var(--box-ink);
+        background: var(--wash);
       }
     }
   }
@@ -2548,12 +2565,14 @@ html[data-design="paper"] [data-slot="transport"] > .mx-auto {
     /* The search of the songs is a plain word, as quiet as the link back. */
     [data-slot="song-search-button"].border-border {
       border-color: transparent;
+      border-image: none;
       background: none;
       color: var(--ink-soft);
     }
     @media (hover: hover) {
       [data-slot="song-search-button"].border-border:hover {
         border-color: transparent;
+        border-image: none;
         background: none;
         color: var(--ink-soft);
       }
