@@ -164,29 +164,6 @@ export function drawName(ctx: Context, name: string, x: number, y: number) {
   ctx.restore();
 }
 
-/** The left and the right edge of a fret number as the page draws it. `chars`: of that many of its first characters.
- * VexFlow measures a tab note by the widest number of its chord, in a face the design replaces (score.css), so the
- * ends it gives a curve or a slide are not at the number. */
-export function fretEdges(note: VexFlow.Note, index: number, chars?: number): [number, number] {
-  const text = note.getSVGElement()?.querySelectorAll<SVGTextElement>(":scope > text")[index];
-  if (!text) return [note.getTieLeftX() + 2, note.getTieRightX() - 2];
-  const left = Number(text.getAttribute("x"));
-  return [left, left + (chars ? text.getSubStringLength(0, chars) : text.getComputedTextLength())];
-}
-
-/** Draws a curve or a slide of the tab between two places, or the places VexFlow gives it. */
-export function drawLink(ctx: Context, tie: VexFlow.StaveTie, firstX?: number, lastX?: number) {
-  tie.setContext(ctx);
-  tie.synchronizeIndexes();
-  tie.renderTie({
-    firstX: firstX ?? tie.getFirstX(),
-    lastX: lastX ?? tie.getLastX(),
-    firstYs: tie.getFirstYs(),
-    lastYs: tie.getLastYs(),
-    direction: tie.getDirection(),
-  });
-}
-
 /** The last resort for the chord names of a row, in order: a name that would still run into the next name, or past
  * `right`, moves left off its note, and so do the names before it. */
 export function fitNames(names: SVGTextElement[], right: number) {
@@ -265,15 +242,6 @@ export function drawTabMarks({ ctx, bar, stave, tab, tabNotes }: BarDrawing, mar
           .lineTo(x - 10, y + 7)
           .closePath();
       ctx.stroke();
-    }
-    for (const n of e.notes.filter((n) => n.slideIn || n.slideOut || n.slideUp)) {
-      const y = tab.getYForLine(5 - n.string);
-      ctx.save().setLineWidth(1.75).beginPath();
-      if (n.slideIn) ctx.moveTo(x - w / 2 - 15, y + 5).lineTo(x - w / 2 - 3, y - 5);
-      if (n.slideOut) ctx.moveTo(x + w / 2 + 3, y - 5).lineTo(x + w / 2 + 15, y + 5);
-      if (n.slideUp) ctx.moveTo(x + w / 2 + 3, y + 5).lineTo(x + w / 2 + 15, y - 5);
-      ctx.stroke();
-      ctx.restore();
     }
     if (e.notes.some((n) => n.palmMute)) marks.palmMute.extend(x - w / 2, x + w / 2);
     else marks.palmMute.end();

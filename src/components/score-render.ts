@@ -12,23 +12,21 @@ import {
   stepBend,
   TRIPLETS,
 } from "@/lib/songs";
+import { drawStaveLink, drawTabLink, type End, type StaveLink, type TabLink } from "./score-links";
 import {
   type BarDrawing,
   drawHeadings,
   drawLabels,
-  drawLink,
   drawName,
   drawNavigation,
   drawTabMarks,
   fitNames,
-  fretEdges,
   headed,
   ink,
   NAME_GAP,
   nameXs,
   type Overlay,
   rowMarks,
-  textOverlay,
   wave,
 } from "./score-marks";
 import type { VF } from "./score-vexflow";
@@ -37,11 +35,11 @@ export { loadVexFlow } from "./score-vexflow";
 export type Drawn = { els: SVGElement[]; x: number; row: HTMLElement };
 /** Where a bar is drawn: its row, and its place in the row. */
 export type BarBox = { row: HTMLElement; x: number; width: number };
-type Anchor<N> = { note: N; index: number; row: HTMLElement };
+type Anchor<N> = End<N> & { row: HTMLElement };
 /** What a string sounds: where it was last drawn, its fret, and whether it is bent in steps (`bent`: see tabText). */
 type Held = { stave?: Anchor<VexFlow.StaveNote>; tab?: Anchor<VexFlow.TabNote>; fret: number | null; bent?: boolean };
 /** What goes on from one bar to the next: each string's sound, and the last slash, which a tied slash joins. */
-type Carry = { strings: Held[]; slash?: Anchor<VexFlow.StemmableNote> };
+type Carry = { strings: Held[]; slash?: Anchor<VexFlow.StaveNote> };
 // Bravura's one-bar repeat sign.
 const SIMILE = "\uE500";
 
@@ -164,6 +162,7 @@ export function* render(
     ctx.setStrokeStyle("currentColor");
     ctx.setBackgroundFillStyle("var(--paper)");
     const overTab = rowMarks(ctx);
+    const onThisRow = <N>(from: Anchor<N>) => (from.row === row ? from : null);
     // The gap between the staves is laid out once the row is drawn: these record what went into it.
     const notationParts: SVGGElement[] = [];
     const labels: (() => Overlay[])[] = [];
@@ -198,8 +197,8 @@ export function* render(
       if (bar.simile) carry = { strings: [] };
       const held = carry.strings;
       const tabNotes: (VexFlow.TabNote | VexFlow.GhostNote)[] = [];
-      const staveLinks: (() => void)[] = [];
-      const tabLinks: (() => void)[] = [];
+      const staveLinks: StaveLink[] = [];
+      const tabLinks: TabLink[] = [];
       const rolls: [VexFlow.Stroke, number][] = [];
       const articulations: (() => void)[] = [];
       // Of each event: the width of its widest fret number as the design types it (none: 0), and the clear space
@@ -296,16 +295,7 @@ export function* render(
         if (e.slash) {
           const prev = carry.slash;
           if (e.slash === "tied" && prev)
-            staveLinks.push(() =>
-              new VF.StaveTie({
-                firstNote: prev.row === row ? prev.note : null,
-                lastNote: sn,
-                firstIndexes: [0],
-                lastIndexes: [0],
-              })
-                .setContext(ctx)
-                .draw(),
-            );
+            staveLinks.push({ kind: "curve", from: onThisRow(prev), to: { note: sn, index: 0 } });
           carry.slash = notation ? { note: sn, index: 0, row } : undefined;
         }
 
@@ -327,10 +317,6 @@ export function* render(
             }
             parent.addModifier(group, index);
           };
-          const line = (x0: number, y0: number, x1: number, y1: number) => {
-            ctx.beginPath().moveTo(x0, y0).lineTo(x1, y1);
-            ctx.stroke();
-          };
           // VexFlow's own grace slur always lands on the chord's lowest note, so it is drawn here instead. A chord
           // has one slur, or a line from each note that slides.
           const small = new VF.GraceNote({
@@ -339,27 +325,16 @@ export function* render(
             slash: true,
           });
           attach(sn, graced[0].si, small);
-          staveLinks.push(() => {
-            if (!stave) return;
-            if (slides) {
-              for (const [i, g] of graced.entries())
-                if (g.n.graceSlide)
-                  line(small.getNoteHeadEndX() + 1, small.getYs()[i], sn.getNoteHeadBeginX() - 1, sn.getYs()[g.si]);
-              return;
-            }
-            // One grace note is slurred under the heads, away from its stem; a grace chord over its top note.
-            const top = graced.length - 1;
-            const tie = new VF.StaveTie({
-              firstNote: small,
-              lastNote: sn,
-              firstIndexes: [top],
-              lastIndexes: [graced[top].si],
+          const top = graced.length - 1;
+          if (!slides)
+            staveLinks.push({
+              kind: "grace-curve",
+              from: { note: small, index: top },
+              to: { note: sn, index: graced[top].si },
             });
-            Object.assign(tie.renderOptions, { cp2: 12, yShift: 7 });
-            tie.setDirection(top ? -small.getStemDirection() : small.getStemDirection());
-            const middle = (note: VexFlow.StaveNote) => (note.getNoteHeadBeginX() + note.getNoteHeadEndX()) / 2;
-            drawLink(ctx, tie, middle(small), middle(sn));
-          });
+          for (const [i, g] of graced.entries())
+            if (g.n.graceSlide)
+              staveLinks.push({ kind: "grace-slide", from: { note: small, index: i }, to: { note: sn, index: g.si } });
           const frets = graced.filter((g) => g.ti >= 0);
           if (tn instanceof VF.TabNote && frets.length) {
             const onTab = new VF.GraceTabNote({
@@ -367,36 +342,27 @@ export function* render(
               duration: "8",
             });
             attach(tn, frets[0].ti, onTab);
-            // A trill prints its other fret after the fret: that part is not under the curve.
-            const edges = (g: (typeof frets)[number]) =>
-              fretEdges(tn, g.ti, g.n.trill === undefined ? undefined : String(g.n.fret).length);
-            tabLinks.push(() => {
-              if (slides) {
-                for (const [i, g] of frets.entries()) {
-                  if (!g.n.graceSlide) continue;
-                  const y = tab.getYForLine(5 - g.n.string);
-                  const rise = (g.n.fret ?? 0) > g.fret ? 4 : -4;
-                  line(fretEdges(onTab, i)[1] + 1, y + rise, edges(g)[0] - 1, y - rise);
-                }
-                return;
-              }
-              // The one slur of a chord goes over its highest string, from the middle of one number to the other.
-              const i = frets.reduce((best, g, i) => (g.n.string > frets[best].n.string ? i : best), 0);
-              const tie = new VF.TabTie({
-                firstNote: tn,
-                lastNote: onTab,
-                firstIndexes: [frets[i].ti],
-                lastIndexes: [i],
+            const onHighestString = frets.reduce((best, g, i) => (g.n.string > frets[best].n.string ? i : best), 0);
+            const { n, ti } = frets[onHighestString];
+            if (!slides)
+              tabLinks.push({
+                kind: "grace-curve",
+                from: { note: onTab, index: onHighestString },
+                to: { note: tn, index: ti },
+                fretChars: n.trill === undefined ? undefined : String(n.fret).length,
               });
-              Object.assign(tie.renderOptions, { cp2: 12, yShift: 5 });
-              const [from, to] = [edges(frets[i]), fretEdges(onTab, i)];
-              drawLink(ctx, tie, (from[0] + from[1]) / 2, (to[0] + to[1]) / 2);
-            });
+            for (const [i, g] of frets.entries())
+              if (g.n.graceSlide)
+                tabLinks.push({
+                  kind: "grace-slide",
+                  toHigherFret: (g.n.fret ?? 0) > g.fret,
+                  from: { note: onTab, index: i },
+                  to: { note: tn, index: g.ti },
+                });
           }
         }
 
-        // A chord has one H or P, and one RP.
-        const lettered = { done: false };
+        let chordHasLetter = false;
         const repicked = played.find(({ n }) => n.repick)?.n;
         notes.forEach(({ n }, si) => {
           const ti = played.findIndex((p) => p.n === n);
@@ -425,67 +391,29 @@ export function* render(
           if (n === repicked)
             tn.addModifier(new VF.Annotation("RP").setVerticalJustification(VF.Annotation.VerticalJustify.BOTTOM), ti);
 
-          if (n.slideIn || n.slideOut || n.slideUp)
-            staveLinks.push(() => {
-              const y = sn.getYs()[si];
-              const [left, right] = [sn.getNoteHeadBeginX(), sn.getNoteHeadEndX()];
-              ctx.beginPath();
-              if (n.slideIn) ctx.moveTo(left - 14, y + 6).lineTo(left - 3, y);
-              if (n.slideOut) ctx.moveTo(right + 3, y).lineTo(right + 14, y + 6);
-              if (n.slideUp) ctx.moveTo(right + 3, y).lineTo(right + 14, y - 6);
-              ctx.stroke();
-            });
+          if (n.slideIn || n.slideOut || n.slideUp) {
+            staveLinks.push({ kind: "free-slides", at: { note: sn, index: si }, slides: n });
+            tabLinks.push({ kind: "free-slides", note: tn, stringY: tab.getYForLine(5 - n.string), slides: n });
+          }
           // A note the string sounds without a new stroke is joined to the one before: a tie, a slur, a slide.
           if (prev && (n.tie || n.hammer || n.slide || (n.release && prev.bent))) {
-            const span = <N extends VexFlow.Note>(from: Anchor<N>, lastNote: VexFlow.Note, lastIndex: number) => ({
-              firstNote: from.row === row ? from.note : null,
-              lastNote,
-              firstIndexes: [from.index],
-              lastIndexes: [lastIndex],
-            });
-            const onStave = prev.stave;
-            if (onStave)
-              staveLinks.push(() => {
-                if (!n.slide) {
-                  const tie = new VF.StaveTie(span(onStave, sn, si));
-                  // The ties of a chord part: the upper notes' curve up, the lower notes' down.
-                  const middle = (notes.length - 1) / 2;
-                  if (si !== middle) tie.setDirection(si < middle ? 1 : -1);
-                  tie.setContext(ctx).draw();
-                  return;
-                }
-                const [x1, y1] = [sn.getNoteHeadBeginX() - 2, sn.getYs()[si]];
-                const from = onStave.row === row ? onStave.note : null;
-                const x0 = from ? from.getNoteHeadEndX() + 2 : x1 - 20;
-                const y0 = from ? from.getYs()[onStave.index] : y1 + ((n.fret ?? 0) > (prev.fret ?? 0) ? 4 : -4);
-                ctx.beginPath().moveTo(x0, y0).lineTo(x1, y1);
-                ctx.stroke();
-              });
-            const onTab = prev.tab;
-            if (onTab && ti >= 0 && tn instanceof VF.TabNote) {
-              tabLinks.push(() => {
-                const t = span(onTab, tn, ti);
-                const up = (n.fret ?? 0) > (prev.fret ?? 0);
-                // Printed tabs show only the line on a slide, so drop the "sl." VexFlow hard-codes on it.
-                const tie = n.slide
-                  ? Object.assign(new VF.TabSlide(t, up ? VF.TabSlide.SLIDE_UP : VF.TabSlide.SLIDE_DOWN), { text: "" })
-                  : n.hammer
-                    ? new VF.TabTie(t, "")
-                    : undefined;
-                // A slide or a curve goes from the one number to the other, 2px clear of each.
-                const x1 = fretEdges(tn, ti)[0] - 2;
-                const x0 = t.firstNote ? fretEdges(t.firstNote, onTab.index)[1] + 2 : x1 - 20;
-                if (tie) drawLink(ctx, tie, t.firstNote ? x0 : undefined, x1);
-                // The H or P goes over the tab with the other labels, so it stacks above a bend's "full" and never on it.
-                if (n.hammer && !lettered.done) {
-                  lettered.done = true;
-                  const letter = up ? "H" : "P";
-                  ctx.save().setFont("Academico", 10);
-                  const half = ctx.measureText(letter).width / 2;
-                  ctx.restore();
-                  overTab.letters.push(textOverlay(ctx, letter, (x0 + x1) / 2 - half, ["Academico", 10, "normal"]));
-                }
-              });
+            const toHigherFret = (n.fret ?? 0) > (prev.fret ?? 0);
+            if (prev.stave) {
+              const between = { from: onThisRow(prev.stave), to: { note: sn, index: si } };
+              const middleOfChord = (notes.length - 1) / 2;
+              const side = si < middleOfChord ? "below" : si > middleOfChord ? "above" : undefined;
+              staveLinks.push(
+                n.slide ? { kind: "slide", toHigherFret, ...between } : { kind: "curve", side, ...between },
+              );
+            }
+            if (prev.tab && ti >= 0 && tn instanceof VF.TabNote && (n.slide || n.hammer)) {
+              const between = { from: onThisRow(prev.tab), to: { note: tn, index: ti } };
+              if (n.slide) tabLinks.push({ kind: "slide", toHigherFret, ...between });
+              else {
+                const letter = chordHasLetter ? undefined : toHigherFret ? "H" : "P";
+                tabLinks.push({ kind: "curve", letter, ...between });
+                chordHasLetter = true;
+              }
             }
           }
           const stavePart = notation ? { note: sn, index: si, row } : undefined;
@@ -555,7 +483,7 @@ export function* render(
         sv.draw(ctx, stave);
         for (const beam of beams) beam.setContext(ctx).draw();
         for (const t of triplets) t.setContext(ctx).draw();
-        for (const draw of staveLinks) draw();
+        for (const link of staveLinks) drawStaveLink(VF, ctx, link);
         ctx.closeGroup();
       }
       drawHeadings(ctx, bar, x, w);
@@ -582,7 +510,7 @@ export function* render(
           ctx.closeGroup();
           const marks = ctx.openGroup("tabmarks");
           tv.draw(ctx, tab);
-          for (const draw of tabLinks) draw();
+          for (const link of tabLinks) drawTabLink(VF, ctx, link, overTab.letters);
           drawTabMarks(drawing, overTab);
           if (bar.simile && !stave) drawSimile(tab.getYForLine(2.5));
           ctx.closeGroup();
