@@ -374,10 +374,10 @@ export function bpmRange({ bpm, tempos = [] }: Song) {
   return [Math.min(...all), Math.max(...all)] as const;
 }
 
-export function tempoRange(song: Song) {
-  const [low, high] = bpmRange(song);
-  return low === high ? `${low} bpm` : `${low}–${high} bpm`;
-}
+/** A range of tempos in words: "92 bpm", "80–130 bpm". */
+export const bpmText = ([low, high]: readonly number[]) => (low === high ? `${low} bpm` : `${low}–${high} bpm`);
+
+export const tempoRange = (song: Song) => bpmText(bpmRange(song));
 
 export const secondsPerSixteenth = (bpm: number, speed: number) => 60 / bpm / 4 / speed;
 

@@ -51,6 +51,12 @@ test("reads the search, tempo range and sort from the URL", () => {
   );
   unmount2();
 
+  // A range of one tempo names it once.
+  route.search = "?bpm=120-120";
+  const { unmount: unmount3 } = render(<SongsPage />);
+  expect(screen.getByRole("button", { name: "Tempo: 120 bpm" })).toBeTruthy();
+  unmount3();
+
   route.search = "?q=paramore&bpm=junk&sort=nope";
   render(<SongsPage />);
   expect(titles()).toEqual(["Still Into You"]);

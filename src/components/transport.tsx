@@ -305,7 +305,7 @@ function PartsMenu({
           </Button>
         }
       />
-      <PopoverContent side="top" align="start" className="w-80 p-2">
+      <PopoverContent side="top" align="start" className="w-80 max-w-[calc(100vw-2rem)] p-2">
         <ul aria-label="Parts" className="max-h-72 overflow-y-auto">
           {parts.map((p, i) => (
             <li key={i} data-slot="part" className="flex items-center gap-1 transition-colors">

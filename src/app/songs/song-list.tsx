@@ -11,7 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { byTitle, findSongs, SONGS, sourceMatches } from "@/lib/library";
-import { bpmRange, type Song, tempoRange } from "@/lib/songs";
+import { bpmRange, bpmText, type Song, tempoRange } from "@/lib/songs";
 import { replaceQuery } from "@/lib/utils";
 
 const SORTS = [
@@ -44,7 +44,7 @@ export function SongList() {
   const [params, setParams] = useState(() => new URLSearchParams(initial));
   const { q, sort, bpm } = readFilters(params);
   const filtered = bpm[0] !== MIN_BPM || bpm[1] !== MAX_BPM;
-  const tempoLabel = filtered ? `${bpm[0]}–${bpm[1]} bpm` : "Any tempo";
+  const tempoLabel = filtered ? bpmText(bpm) : "Any tempo";
   const changed = q !== "" || filtered || sort !== SORTS[0];
 
   const songs = findSongs(q)
@@ -135,7 +135,7 @@ export function SongList() {
                   <div className="flex items-baseline justify-between">
                     <p className="font-medium">Tempo</p>
                     <p data-slot="figures" className="text-ink-soft tabular-nums">
-                      {bpm[0]}–{bpm[1]} bpm
+                      {bpmText(bpm)}
                     </p>
                   </div>
                   <Slider
