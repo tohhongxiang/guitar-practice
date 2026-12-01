@@ -202,7 +202,7 @@ To transcribe a tab, sheet or video with Claude Code, use the [`transcribe-song`
 
 ### Scales
 
-![A major scale with its notes and tab](docs/screenshots/scales.png)
+![A major scale on a fretboard, with its five positions](docs/screenshots/scales.png)
 
 ### Chord finder
 
