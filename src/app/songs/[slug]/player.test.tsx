@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from "bun:test";
 import { act, fireEvent, screen } from "@testing-library/react";
 import { SONGS } from "@/lib/library";
+import { barStarts } from "@/lib/songs";
 import { type AudioStub, stubAudio } from "../../../../test/audio";
 import { route } from "../../../../test/navigation";
 import { Player, VersionSwitch } from "./player";
@@ -144,6 +145,30 @@ test("the keys of the playbar play, mute, loop and mark a section, and each tool
   field.remove();
   expect(audio.playHits.mock.calls.length).toBe(plays);
   expect(screen.getByRole("button", { name: "Loop" }).getAttribute("aria-pressed")).toBe("false");
+});
+
+test("Page Up, Page Down and an arrow with Shift move the playhead to the start of the next or the previous bar", async () => {
+  // Starry Night has a bar of 2/4 among its bars of 4/4.
+  const starry = SONGS.find((s) => s.slug === "starry-night");
+  if (!starry) throw new Error("starry-night is missing");
+  const starts = barStarts(starry.parts[0].played);
+  const short = starts.findIndex((s, i) => starts[i + 1] - s === 8);
+  expect(short).toBeGreaterThan(0);
+  await renderSettled(<Player slug={starry.slug} />);
+  const seek = screen.getAllByLabelText("Song position").find((e) => e.hasAttribute("aria-valuenow"));
+  if (!seek) throw new Error("no seek bar");
+  const at = () => Number(seek.getAttribute("aria-valuenow"));
+  for (let i = 1; i <= short + 2; i++) {
+    act(() => void fireEvent.keyDown(seek, { key: i % 2 ? "PageUp" : "ArrowRight", shiftKey: i % 2 === 0 }));
+    expect(at()).toBe(starts[i]);
+  }
+  act(() => void fireEvent.keyDown(seek, { key: "PageDown" }));
+  expect(at()).toBe(starts[short + 1]);
+  // A plain arrow still moves a sixteenth.
+  act(() => void fireEvent.keyDown(seek, { key: "ArrowLeft" }));
+  expect(at()).toBe(starts[short + 1] - 1);
+  act(() => void fireEvent.keyDown(seek, { key: "PageDown" }));
+  expect(at()).toBe(starts[short]);
 });
 
 test("Space plays from a button that a click left the focus on, and presses a button that Tab went to", async () => {

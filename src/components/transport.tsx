@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { Drawer } from "@base-ui/react/drawer";
 import { useRef, useState, useSyncExternalStore } from "react";
-import { type Bar, BEAT, barLabel, type Section } from "@/lib/songs";
+import { type Bar, barLabel, barStarts, type Section } from "@/lib/songs";
 import { Button, IconButton, PlayButton } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
@@ -43,12 +43,16 @@ const barsOf = (bars: Bar[], { from, to }: Section) =>
 const barsCaption = (bars: Bar[], { from, to }: Section) =>
   from === to ? `Bar ${barLabel(bars, from)}` : `${barLabel(bars, from)}–${barLabel(bars, to)}`;
 
+// The keys that move the playhead a bar, as Base UI moves a slider by its large step.
+const BAR_KEYS: Record<string, number> = { PageUp: 1, PageDown: -1 };
+const SHIFT_BAR_KEYS: Record<string, number> = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 };
+
 /** Seconds as m:ss. */
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 /** The position slider, with the time played on its left and the time left on its right. */
 function SeekBar({
-  transport: { pos, total, elapsed, remaining, playing, pause, setPos, start },
+  transport: { song, pos, total, elapsed, remaining, playing, pause, setPos, start },
   label,
   valueText,
 }: {
@@ -58,6 +62,29 @@ function SeekBar({
 }) {
   // A drag that began during playback starts again from where it ended.
   const wasPlaying = useRef(false);
+  const seek = (v: number) => {
+    if (playing) {
+      wasPlaying.current = true;
+      pause();
+    }
+    setPos(v);
+  };
+  const commit = (v: number) => {
+    if (wasPlaying.current) start(v);
+    wasPlaying.current = false;
+  };
+  // A bar step goes to the start of the next or the previous bar: bars are not all as long as a bar of 4/4.
+  const stepBar = (e: React.KeyboardEvent) => {
+    const direction = BAR_KEYS[e.key] ?? (e.shiftKey ? SHIFT_BAR_KEYS[e.key] : undefined);
+    if (!direction) return;
+    // Base UI leaves a key that is already handled.
+    e.preventDefault();
+    const starts = barStarts(song.parts[0].played);
+    const to =
+      direction > 0 ? (starts.find((s) => s > pos + 1e-6) ?? total) : (starts.findLast((s) => s < pos - 1e-6) ?? 0);
+    seek(to);
+    commit(to);
+  };
   return (
     <div data-slot="seek" className="flex items-center gap-3 text-xs">
       <span className="text-right">{clock(elapsed)}</span>
@@ -66,23 +93,12 @@ function SeekBar({
         min={0}
         max={total}
         step={1}
-        // shortcut: Page Up and Page Down move one bar of 4/4, in every time. Step by the bars of the song if a song
-        // in another time needs it.
-        largeStep={4 * BEAT}
         value={pos}
         label={label}
         valueText={valueText}
-        onValueChange={(v) => {
-          if (playing) {
-            wasPlaying.current = true;
-            pause();
-          }
-          setPos(v);
-        }}
-        onValueCommitted={(v) => {
-          if (wasPlaying.current) start(v);
-          wasPlaying.current = false;
-        }}
+        onKeyDownCapture={stepBar}
+        onValueChange={seek}
+        onValueCommitted={commit}
       />
       <span>−{clock(remaining)}</span>
     </div>
