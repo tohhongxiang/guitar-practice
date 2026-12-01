@@ -22,6 +22,12 @@ test("search narrows the list, highlights the match, and says when nothing match
   fireEvent.change(search, { target: { value: "paramore st" } });
   expect(titles()).toEqual(["Still Into You"]);
   expect([...document.querySelectorAll("mark")].map((m) => m.textContent)).toEqual(["St", "Paramore"]);
+  // A phone shows a source only where the search matches it.
+  const matched = () =>
+    [...document.querySelectorAll("[data-slot=song-source]")].map((el) => el.hasAttribute("data-matched"));
+  expect(matched().every((m) => !m)).toBe(true);
+  fireEvent.change(search, { target: { value: "benson grade" } });
+  expect(matched()).toEqual([true]);
   fireEvent.change(search, { target: { value: "zzz" } });
   expect(titles()).toEqual([]);
   expect(screen.getByText("No songs match “zzz”.")).toBeTruthy();

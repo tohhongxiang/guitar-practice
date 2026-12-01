@@ -2,6 +2,7 @@
 
 import { SearchIcon, XIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { queryWords } from "@/lib/utils";
 
 export function SearchInput({
   label,
@@ -45,13 +46,13 @@ export function SearchInput({
   );
 }
 
-/** The text, with each word of the query marked where it shows. */
+/** The text, with each word of the query marked where it shows. Matches side by side are one mark. */
 export function Highlight({ text, query }: { text: string; query: string }) {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = queryWords(query);
   if (!words.length) return text;
   // Longest first, so "still" wins over "st" where both match.
   const escaped = words.sort((a, b) => b.length - a.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  return text.split(new RegExp(`(${escaped.join("|")})`, "i")).map((part, i) =>
+  return text.split(new RegExp(`((?:${escaped.join("|")})+)`, "i")).map((part, i) =>
     i % 2 ? (
       // biome-ignore lint/suspicious/noArrayIndexKey: the parts never reorder
       <mark key={i} data-slot="highlight">

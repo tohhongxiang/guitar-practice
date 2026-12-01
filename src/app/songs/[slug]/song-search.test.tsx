@@ -46,6 +46,9 @@ test("the drawer shows a song's source only when the search matches it", async (
   fireEvent.change(search, { target: { value: "benson" } });
   expect(artist()).toBe("George Benson");
   fireEvent.change(search, { target: { value: "broadway grade" } });
-  expect(artist()).toBe("George Benson · Rockschool Guitar Grade 3");
+  expect(artist()).toBe("George Benson\u00a0· Rockschool Guitar Grade 3");
   expect([...document.querySelectorAll("mark")].map((m) => m.textContent)).toContain("Grade");
+  // Matches side by side are one mark: the stroke of the marker has no seam.
+  fireEvent.change(search, { target: { value: "o" } });
+  expect([...document.querySelectorAll("mark")].map((m) => m.textContent)).toContain("oo");
 });

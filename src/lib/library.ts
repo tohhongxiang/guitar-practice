@@ -43,6 +43,7 @@ import blackParadeInfo from "@/songs/welcome-to-the-black-parade/metadata.json";
 import whatYouKnow from "@/songs/what-you-know/studio.json";
 import whatYouKnowInfo from "@/songs/what-you-know/metadata.json";
 import { loadVersions, type Song } from "./songs";
+import { queryWords } from "./utils";
 
 const LIBRARY = [
   loadVersions("asu-no-yozora-shoukaihan", asuNoYozoraInfo, { studio: asuNoYozora }),
@@ -80,7 +81,11 @@ export const songVersion = (slug: string, version?: string) =>
 /** The order of the songs index. */
 export const byTitle = (a: Song, b: Song) => a.title.localeCompare(b.title);
 
+/** Whether a word of the query is in the song's source. A narrow list shows the source only then. */
+export const sourceMatches = (song: Song, query: string) =>
+  queryWords(query).some((w) => song.source?.toLowerCase().includes(w));
+
 export function findSongs(query: string) {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = queryWords(query);
   return SONGS.filter((s) => words.every((w) => `${s.title} ${s.artist} ${s.source ?? ""}`.toLowerCase().includes(w)));
 }

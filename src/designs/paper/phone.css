@@ -203,7 +203,8 @@
     [data-slot="song-bar"] {
       margin-bottom: var(--space-1);
     }
-    [data-slot="song-source"] {
+    /* The source shows only where the search matches it, so a match always shows why. */
+    [data-slot="song-source"]:not([data-matched]) {
       display: none;
     }
     /* The chord names move down to their own staff, and the next system moves up: the tab of the next bar comes into

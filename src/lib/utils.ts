@@ -1,5 +1,8 @@
 export { cn } from "cn";
 
+/** The words of a search, in lower case. */
+export const queryWords = (query: string) => query.toLowerCase().split(/\s+/).filter(Boolean);
+
 /** Writes the query of the URL in place, with no new entry in the history. An empty query leaves the path alone. */
 export const replaceQuery = (params: URLSearchParams) =>
   window.history.replaceState(null, "", params.size ? `?${params}` : window.location.pathname);

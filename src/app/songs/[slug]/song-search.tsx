@@ -7,7 +7,7 @@ import { useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { Highlight, SearchInput } from "@/components/search-input";
 import { Button } from "@/components/ui/button";
-import { byTitle, findSongs } from "@/lib/library";
+import { byTitle, findSongs, sourceMatches } from "@/lib/library";
 import { cn } from "@/lib/utils";
 
 /** The row above a song: a link back to all songs, and a button that opens a drawer to search the songs. */
@@ -16,7 +16,6 @@ export function SongSearch({ slug }: { slug: string }) {
   const [open, setOpen] = useState(false);
   // The order of the songs index: by title.
   const songs = findSongs(query).sort(byTitle);
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   return (
     <div data-slot="song-bar" className="flex items-center justify-between gap-2">
       <Link
@@ -71,9 +70,9 @@ export function SongSearch({ slug }: { slug: string }) {
                       <span data-slot="song-nav-artist" className="block text-xs">
                         <Highlight text={s.artist} query={query} />
                         {/* The drawer is narrow: the source shows only when the search matches it. */}
-                        {s.source && words.some((w) => s.source?.toLowerCase().includes(w)) && (
+                        {s.source && sourceMatches(s, query) && (
                           <>
-                            {" · "}
+                            {"\u00a0· "}
                             <Highlight text={s.source} query={query} />
                           </>
                         )}

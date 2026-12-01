@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
-import { byTitle, findSongs, SONGS } from "@/lib/library";
+import { byTitle, findSongs, SONGS, sourceMatches } from "@/lib/library";
 import { bpmRange, type Song, tempoRange } from "@/lib/songs";
 import { replaceQuery } from "@/lib/utils";
 
@@ -190,8 +190,8 @@ export function SongList() {
                 <span data-slot="song-artist" className="text-sm whitespace-normal">
                   <Highlight text={s.artist} query={q} />
                   {s.source && (
-                    <span data-slot="song-source">
-                      {" · "}
+                    <span data-slot="song-source" data-matched={sourceMatches(s, q) || undefined}>
+                      {"\u00a0· "}
                       <Highlight text={s.source} query={q} />
                     </span>
                   )}

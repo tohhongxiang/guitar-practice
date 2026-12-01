@@ -1,6 +1,8 @@
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 
 GlobalRegistrator.register({ url: "http://localhost/" });
+// happy-dom runs no animations: Base UI then waits out its fallback time on every close.
+Object.assign(globalThis, { BASE_UI_ANIMATIONS_DISABLED: true });
 
 const { afterEach, mock } = await import("bun:test");
 const { cleanup } = await import("@testing-library/react");
