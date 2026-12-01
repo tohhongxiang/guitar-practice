@@ -490,7 +490,7 @@ const BarSource = z.strictObject({
 });
 type BarSource = z.infer<typeof BarSource>;
 const BarEntry = z.union([z.string(), BarSource]);
-type BarEntry = z.infer<typeof BarEntry>;
+export type BarEntry = z.infer<typeof BarEntry>;
 
 const SongFile = z.strictObject({
   slug: z.string().regex(SLUG, "kebab-case, the same as the folder name"),

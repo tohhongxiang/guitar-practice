@@ -550,7 +550,7 @@ export function* render(
       for (const [stroke, room] of rolls) stroke.setXShift(room - stroke.getXShift());
 
       if (stave) {
-        notationParts.push(ctx.openGroup());
+        notationParts.push(ctx.openGroup("notation"));
         stave.setContext(ctx).draw();
         sv.draw(ctx, stave);
         for (const beam of beams) beam.setContext(ctx).draw();
@@ -577,10 +577,10 @@ export function* render(
         tab,
         // The staff isn't measured: in tab-only rows it carries the endings.
         draw: () => {
-          const staff = ctx.openGroup();
+          const staff = ctx.openGroup("tabstaff");
           tab.setContext(ctx).draw();
           ctx.closeGroup();
-          const marks = ctx.openGroup();
+          const marks = ctx.openGroup("tabmarks");
           tv.draw(ctx, tab);
           for (const draw of tabLinks) draw();
           drawTabMarks(drawing, overTab);

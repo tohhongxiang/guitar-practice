@@ -1,65 +1,12 @@
-import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
+import { expect, mock, spyOn, test } from "bun:test";
 import { act, createEvent, fireEvent, render, waitFor } from "@testing-library/react";
 import { SONGS } from "@/lib/library";
 import { loadSong, type Section, timeline } from "@/lib/songs";
 import { Score } from "./score";
 import { fitWidths } from "./score-render";
+import { stubMeasurements } from "../../test/score";
 
-const textWidth = (text: string | null) => (text ?? "").length * 6;
-const stubbed: [object, string][] = [
-  [globalThis, "ResizeObserver"],
-  [HTMLCanvasElement.prototype, "getContext"],
-  [SVGElement.prototype, "getBBox"],
-  [document, "fonts"],
-  [HTMLElement.prototype, "scrollIntoView"],
-];
-const originals = stubbed.map(([target, key]) => Object.getOwnPropertyDescriptor(target, key));
-afterAll(() =>
-  stubbed.forEach(([target, key], i) => {
-    const original = originals[i];
-    if (original) Object.defineProperty(target, key, original);
-    else Reflect.deleteProperty(target, key);
-  }),
-);
-
-beforeAll(() => {
-  Object.assign(globalThis, {
-    ResizeObserver: class {
-      constructor(private report: (entries: { contentRect: { width: number } }[]) => void) {}
-      observe() {
-        this.report([{ contentRect: { width: 1100 } }]);
-      }
-      disconnect() {}
-    },
-  });
-  Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
-    configurable: true,
-    value: () => ({
-      font: "",
-      measureText: (text: string) => ({
-        width: textWidth(text),
-        actualBoundingBoxAscent: 8,
-        actualBoundingBoxDescent: 2,
-        fontBoundingBoxAscent: 9,
-        fontBoundingBoxDescent: 3,
-      }),
-    }),
-  });
-  Object.defineProperty(SVGElement.prototype, "getBBox", {
-    configurable: true,
-    value(this: SVGElement) {
-      return { x: 0, y: -8, width: textWidth(this.textContent), height: 10 };
-    },
-  });
-  Object.defineProperty(SVGElement.prototype, "getComputedTextLength", {
-    configurable: true,
-    value(this: SVGElement) {
-      return textWidth(this.textContent);
-    },
-  });
-  Object.defineProperty(document, "fonts", { configurable: true, value: { load: async () => [] } });
-  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: () => {} });
-});
+stubMeasurements();
 
 const noSection = { section: null, onSection: () => {} };
 const song = SONGS.find((s) => s.slug === "on-broadway") ?? SONGS[0];
