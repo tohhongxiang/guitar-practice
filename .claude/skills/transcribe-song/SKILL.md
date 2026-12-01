@@ -141,6 +141,10 @@ position from the note under the chord name's left edge.
 - **Other marks:** a fret in angle brackets (`<7>`) or a diamond notehead is a harmonic, `n`; a wavy line is `v` (put `v` on every tied note under the line: the app draws it
   over both staves as long as those notes sound); an up-arrow with "full" is `b`, with "½" it's `u`, and the arrow back down is `r`; "P.M. - - -" over notes is `m` on
   every note under the line; a dot over or under a note is `.`; a `>` over or under a note is `a` (on every note of a chord); a wavy line with an arrow before a chord is `w`; "let ring - - -" is `l` on every note under the line; "P.S." over a circled X is `ps`; `⊓` over a note is `d`, `V` is `U` (one note of a chord is enough).
+- **Which staff:** put a mark on the note, whichever staff of the sheet shows it. `PLACES` in
+  `src/components/score-places.ts` records the staves the app draws each mark on, and
+  `score-places.test.tsx` fails when the drawing does not agree. A new mark needs an entry in `PLACES` and a sample in
+  that test.
 - **Circled fret numbers** in Guitar Pro tabs just mean a half or whole note; nothing to mark. Check the
   book's notation legend first: if it defines a circled fret as a pick-hand tap, it is `t`.
 - **Solo / slash bars** ("improvise", rhythm slashes): `/:4*4` with the chord names; diamond slashes
