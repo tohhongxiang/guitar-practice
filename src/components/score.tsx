@@ -44,6 +44,16 @@ function restoreTopRow(host: HTMLElement, kept: ReturnType<typeof topRow>) {
   view.scrollTop += row.getBoundingClientRect().top - view.getBoundingClientRect().top - kept.offset;
 }
 
+/** An empty, hidden copy of the score's host over it, with its width and its styles: the place to draw a new score
+ * while the old one stays in view. */
+function hiddenCopy(host: HTMLElement) {
+  const copy = host.cloneNode(false) as HTMLElement;
+  copy.inert = true;
+  Object.assign(copy.style, { position: "absolute", top: "0", left: "0", right: "0", visibility: "hidden" });
+  host.after(copy);
+  return copy;
+}
+
 /** A bar on the page: its box in its row, and where that row stands in the score. */
 type Box = BarBox & { top: number; height: number };
 
@@ -137,23 +147,33 @@ export function Score({
     const target = host.current;
     if (!width || !target) return;
     let cancelled = false;
+    let stage: HTMLElement | undefined;
+    // Busy until the drawing is whole, for assistive technology (and tests).
+    wrap.current?.setAttribute("aria-busy", "true");
     loadVexFlow().then((VF) => {
       if (cancelled) return;
-      const kept = topRow(target);
-      const rows = render(VF, target, song, bars, notation, width, barMin);
-      // The first drawing goes a few rows a task, so the rows in view show at once and the page stays live. A redraw
-      // (another part, the notation, a new width) goes in one task: the page never shows half a score in place of one.
-      const progressive = !drawnOnce.current;
+      // A drawing goes a few rows a task, so the page stays live. The first one goes onto the page, so the rows in view
+      // show at once. A redraw (another part, the notation, a new width) goes out of sight, and takes the place of the
+      // old score when it is whole: the page never shows half a score in place of one.
+      const first = !drawnOnce.current;
+      if (!first) stage = hiddenCopy(target);
+      const rows = render(VF, stage ?? target, song, bars, notation, width, barMin);
       const step = () => {
         if (cancelled) return;
         const end = performance.now() + 12;
         let next = rows.next();
-        while (!next.done && (!progressive || performance.now() < end)) next = rows.next();
+        while (!next.done && performance.now() < end) next = rows.next();
         if (!next.done) {
-          setBarsDrawn(next.value);
+          if (first) setBarsDrawn(next.value);
           setTimeout(step);
           return;
         }
+        const kept = topRow(target);
+        if (stage) {
+          target.replaceChildren(...stage.childNodes);
+          stage.remove();
+        }
+        wrap.current?.removeAttribute("aria-busy");
         drawn.current = next.value.notes;
         drawnBars.current = bars;
         drawnOnce.current = true;
@@ -164,6 +184,7 @@ export function Score({
     });
     return () => {
       cancelled = true;
+      stage?.remove();
     };
   }, [song, bars, notation, width, barMin]);
 

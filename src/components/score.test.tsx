@@ -120,7 +120,9 @@ test("draws the part in rows, marks the playing note and seeks to the note click
   rerender(<Score song={other} bars={otherBars} notation active={0} follow onSeek={onSeek} {...noSection} />);
   expect(scrolled).not.toHaveBeenCalled();
   rerender(withSection(null));
-  await waitFor(() => expect(container.querySelector("[data-row] svg") !== null).toBe(true));
+  // The new drawing takes the place of the old one when it is whole.
+  await waitFor(() => expect(container.querySelector("[aria-busy]") === null).toBe(true));
+  expect(container.querySelectorAll("[data-row]").length).toBeGreaterThan(1);
 
   // A press that the browser takes away, to scroll the page, does nothing.
   fireEvent.pointerDown(row, { ...pointer, clientX: 0 });
