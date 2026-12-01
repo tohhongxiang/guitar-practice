@@ -119,6 +119,11 @@ test("draws the part in rows, marks the playing note and seeks to the note click
   const otherBars = other.parts[0].bars;
   rerender(<Score song={other} bars={otherBars} notation active={0} follow onSeek={onSeek} {...noSection} />);
   expect(scrolled).not.toHaveBeenCalled();
+  // Its notes are not the notes of the old drawing that is still in view: a click there goes nowhere.
+  const oldRow = container.querySelector("[data-row]") as Element;
+  fireEvent.pointerDown(oldRow, { ...pointer, clientX: 0 });
+  fireEvent.pointerUp(oldRow, { ...pointer, clientX: 0 });
+  expect(onSeek).not.toHaveBeenCalled();
   rerender(withSection(null));
   // The new drawing takes the place of the old one when it is whole.
   await waitFor(() => expect(container.querySelector("[aria-busy]") === null).toBe(true));

@@ -130,7 +130,11 @@ export function Score({
   // The bars of the last drawing. A new drawing makes a new list.
   const [boxes, setBoxes] = useState<Box[]>([]);
   // A click on a note moves the playhead. A drag across bars draws a section.
-  const { draft, handlers } = useBarPress(boxes, drawn, onSeek, onSection);
+  // While another part draws, the old part stays in view: a note of it is not a note of the part that plays.
+  const seekDrawn = (index: number) => {
+    if (drawnBars.current === bars) onSeek(index);
+  };
+  const { draft, handlers } = useBarPress(boxes, drawn, seekDrawn, onSection);
   const dragging = draft !== null;
   // Bars of the first drawing that are on the page already: the skeleton stands for the rest.
   const [barsDrawn, setBarsDrawn] = useState(0);
@@ -145,18 +149,26 @@ export function Score({
 
   useEffect(() => {
     const target = host.current;
-    if (!width || !target) return;
+    const score = wrap.current;
+    if (!width || !target || !score) return;
     let cancelled = false;
     let stage: HTMLElement | undefined;
     // Busy until the drawing is whole, for assistive technology (and tests).
-    wrap.current?.setAttribute("aria-busy", "true");
+    score.setAttribute("aria-busy", "true");
     loadVexFlow().then((VF) => {
       if (cancelled) return;
       // A drawing goes a few rows a task, so the page stays live. The first one goes onto the page, so the rows in view
       // show at once. A redraw (another part, the notation, a new width) goes out of sight, and takes the place of the
       // old score when it is whole: the page never shows half a score in place of one.
       const first = !drawnOnce.current;
-      if (!first) stage = hiddenCopy(target);
+      // What is in view says if it has the notation (score.css). The old score of a redraw keeps its width until the
+      // new one is whole: the score clips it to its own width.
+      const shown = () => score.toggleAttribute("data-notation", notation);
+      if (first) shown();
+      else {
+        stage = hiddenCopy(target);
+        score.setAttribute("data-redraw", "");
+      }
       const rows = render(VF, stage ?? target, song, bars, notation, width, barMin);
       const step = () => {
         if (cancelled) return;
@@ -172,8 +184,10 @@ export function Score({
         if (stage) {
           target.replaceChildren(...stage.childNodes);
           stage.remove();
+          shown();
         }
-        wrap.current?.removeAttribute("aria-busy");
+        score.removeAttribute("aria-busy");
+        score.removeAttribute("data-redraw");
         drawn.current = next.value.notes;
         drawnBars.current = bars;
         drawnOnce.current = true;
@@ -185,6 +199,7 @@ export function Score({
     return () => {
       cancelled = true;
       stage?.remove();
+      score.removeAttribute("data-redraw");
     };
   }, [song, bars, notation, width, barMin]);
 
@@ -237,7 +252,7 @@ export function Score({
   const boxed = marked ? segments(boxes, marked) : [];
 
   return (
-    <div ref={wrap} data-slot="score" className="relative">
+    <div ref={wrap} data-slot="score" className="relative data-redraw:overflow-x-clip">
       {/* A section letter or a text on the first bar needs the room that a short tempo mark moves down into. */}
       {tempo && (
         <p data-slot="score-tempo" data-headed={headed(bars[0]) ? "" : undefined} className="ml-10">
