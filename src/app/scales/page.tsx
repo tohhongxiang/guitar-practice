@@ -165,7 +165,7 @@ export default function ScalesPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <main data-slot="page" className="flex min-h-0 flex-1 flex-col">
+      <main data-slot="page" data-page="scales" className="flex min-h-0 flex-1 flex-col">
         {/* The title, the notes and the tempo stay in place. Only the score and the fretboard scroll, under them. */}
         <div data-slot="scale-head" className="shrink-0 px-(--margin) pt-4 pb-2">
           {/* The title with its notes, then the tempo: beside the title on the line of its text where there is room,

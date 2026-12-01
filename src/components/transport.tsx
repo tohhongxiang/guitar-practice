@@ -262,12 +262,12 @@ export function VolumeControl({
       // The design washes a slider that the pointer or the keys opened (transport.css).
       data-open={active || undefined}
       onPointerEnter={(e) => e.pointerType === "mouse" && onActivate?.()}
-      className="group/volume flex items-center rounded-full transition-colors"
+      className="flex items-center rounded-full transition-colors"
     >
       <Tip label={muteLabel}>{muteButton(true)}</Tip>
       <div
         className={cn(
-          "w-0 overflow-hidden transition-[width] duration-150 ease-in-out group-has-focus-visible/volume:w-24",
+          "w-0 overflow-hidden transition-[width] duration-150 ease-in-out in-[[data-slot=volume]:has(:focus-visible)]:w-24",
           (open || active) && "w-24",
         )}
       >

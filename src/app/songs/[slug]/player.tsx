@@ -51,7 +51,7 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <main data-slot="page" className="min-h-0 flex-1 overflow-y-auto px-(--margin) pt-4 pb-10">
+      <main data-slot="page" data-page="song" className="min-h-0 flex-1 overflow-y-auto px-(--margin) pt-4 pb-10">
         <SongSearch slug={song.slug} />
         <h1 data-slot="page-title">{song.title}</h1>
         <p data-slot="page-lede">

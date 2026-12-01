@@ -219,7 +219,7 @@
       font-size: var(--text-xl);
     }
     /* The meta at the left, the versions beside it at the right. */
-    main[data-slot="page"]:has(> [data-slot="song-bar"]) {
+    main[data-slot="page"][data-page="song"] {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       align-content: start;
@@ -296,7 +296,7 @@
       margin-top: calc(-1 * var(--space-6));
     }
 
-    main[data-slot="page"]:has(> [data-slot="song-bar"]) > [data-slot="score-gap"] {
+    main[data-slot="page"][data-page="song"] > [data-slot="score-gap"] {
       height: var(--space-2);
     }
   }

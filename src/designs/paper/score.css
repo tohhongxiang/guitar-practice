@@ -270,7 +270,7 @@
 /* A short screen (a phone or a tablet on its side) has no room for a head that stays in place: there the page is the one box that
    scrolls, and the head goes up with the score and the fretboard. */
 @media (max-height: 44.99rem) {
-  :root main[data-slot="page"]:has(> [data-slot="scale-head"]) {
+  :root main[data-slot="page"][data-page="scales"] {
     overflow-y: auto;
   }
   :root [data-slot="scale-head"] + [data-slot="scroller"] {
