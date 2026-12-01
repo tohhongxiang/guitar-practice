@@ -138,7 +138,8 @@ export function Score({
   const dragging = draft !== null;
   // Bars of the first drawing that are on the page already: the skeleton stands for the rest.
   const [barsDrawn, setBarsDrawn] = useState(0);
-  const drawnOnce = useRef(false);
+  // The width of the drawing in view: 0 before the first one.
+  const drawnWidth = useRef(0);
 
   useEffect(() => {
     if (!wrap.current) return;
@@ -160,14 +161,14 @@ export function Score({
       // A drawing goes a few rows a task, so the page stays live. The first one goes onto the page, so the rows in view
       // show at once. A redraw (another part, the notation, a new width) goes out of sight, and takes the place of the
       // old score when it is whole: the page never shows half a score in place of one.
-      const first = !drawnOnce.current;
+      const first = !drawnWidth.current;
       // What is in view says if it has the notation (score.css). The old score of a redraw keeps its width until the
-      // new one is whole: the score clips it to its own width.
+      // new one is whole: on a narrower page the score clips it to its own width.
       const shown = () => score.toggleAttribute("data-notation", notation);
       if (first) shown();
       else {
         stage = hiddenCopy(target);
-        score.setAttribute("data-redraw", "");
+        score.toggleAttribute("data-narrower", width < drawnWidth.current);
       }
       const rows = render(VF, stage ?? target, song, bars, notation, width, barMin);
       const step = () => {
@@ -187,10 +188,10 @@ export function Score({
           shown();
         }
         score.removeAttribute("aria-busy");
-        score.removeAttribute("data-redraw");
+        score.removeAttribute("data-narrower");
         drawn.current = next.value.notes;
         drawnBars.current = bars;
-        drawnOnce.current = true;
+        drawnWidth.current = width;
         restoreTopRow(target, kept);
         setBoxes(next.value.bars.map((box) => ({ ...box, top: box.row.offsetTop, height: box.row.offsetHeight })));
       };
@@ -199,7 +200,7 @@ export function Score({
     return () => {
       cancelled = true;
       stage?.remove();
-      score.removeAttribute("data-redraw");
+      score.removeAttribute("data-narrower");
     };
   }, [song, bars, notation, width, barMin]);
 
@@ -252,7 +253,7 @@ export function Score({
   const boxed = marked ? segments(boxes, marked) : [];
 
   return (
-    <div ref={wrap} data-slot="score" className="relative data-redraw:overflow-x-clip">
+    <div ref={wrap} data-slot="score" className="relative data-narrower:overflow-x-clip">
       {/* A section letter or a text on the first bar needs the room that a short tempo mark moves down into. */}
       {tempo && (
         <p data-slot="score-tempo" data-headed={headed(bars[0]) ? "" : undefined} className="ml-10">
