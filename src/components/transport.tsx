@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { Drawer } from "@base-ui/react/drawer";
 import { useRef, useState, useSyncExternalStore } from "react";
-import { BEAT, type Section } from "@/lib/songs";
+import { type Bar, BEAT, barLabel, type Section } from "@/lib/songs";
 import { Button, IconButton, PlayButton } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
@@ -37,9 +37,11 @@ const times = (s: number) => `${Number(s.toFixed(2))}×`;
 const clampSpeed = (s: number) => Math.round(Math.min(SPEED_MAX, Math.max(SPEED_MIN, s)) * 100) / 100;
 
 /** The bars of a section in words, numbered as the score numbers them: "bar 9", "bars 9–12". */
-const barsOf = ({ from, to }: Section) => (from === to ? `bar ${from + 1}` : `bars ${from + 1}–${to + 1}`);
+const barsOf = (bars: Bar[], { from, to }: Section) =>
+  from === to ? `bar ${barLabel(bars, from)}` : `bars ${barLabel(bars, from)}–${barLabel(bars, to)}`;
 /** The same under Loop, where a phone has room for seven letters: "Bar 9", "9–12". */
-const barsCaption = ({ from, to }: Section) => (from === to ? `Bar ${from + 1}` : `${from + 1}–${to + 1}`);
+const barsCaption = (bars: Bar[], { from, to }: Section) =>
+  from === to ? `Bar ${barLabel(bars, from)}` : `${barLabel(bars, from)}–${barLabel(bars, to)}`;
 
 /** Seconds as m:ss. */
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -417,6 +419,7 @@ export function Transport({
   speedMenu?: boolean;
 }) {
   const { count, state, playing, loop, setLoop, section, play, pause, restart, volumes, metronome } = transport;
+  const { bars } = transport.song.parts[0];
   // A folded transport shows as folded only where it can fold: on a narrow or a short screen (transport.css).
   const [folded, setFolded] = useState(false);
   const controls = useOpenControl();
@@ -511,13 +514,13 @@ export function Transport({
               <Tip
                 label={
                   section
-                    ? `${loop ? "Play" : "Loop"} ${barsOf(section)}${loop ? " once" : ""}`
+                    ? `${loop ? "Play" : "Loop"} ${barsOf(bars, section)}${loop ? " once" : ""}`
                     : `${loop ? "Stop at the end" : "Loop the song"}. To loop some bars, drag across them in the score, or press [ and ] at their two ends.`
                 }
               >
                 <IconButton
-                  label={section ? `Loop ${barsOf(section)}` : "Loop"}
-                  caption={section ? barsCaption(section) : "Loop"}
+                  label={section ? `Loop ${barsOf(bars, section)}` : "Loop"}
+                  caption={section ? barsCaption(bars, section) : "Loop"}
                   aria-pressed={loop}
                   aria-keyshortcuts="L"
                   onClick={() => setLoop(!loop)}
@@ -547,7 +550,7 @@ export function Transport({
       {loop && !section && !noScore && <p data-slot="loop-hint">Drag across bars to loop them</p>}
       {/* A section made with the keys has nothing else that says so to a screen reader. */}
       <p role="status" className="sr-only">
-        {section && `Section: ${barsOf(section)}`}
+        {section && `Section: ${barsOf(bars, section)}`}
       </p>
     </footer>
   );

@@ -10,7 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
-import { bpmRange, byTitle, findSongs, SONGS, type Song, tempoRange } from "@/lib/songs";
+import { byTitle, findSongs, SONGS } from "@/lib/library";
+import { bpmRange, type Song, tempoRange } from "@/lib/songs";
 import { replaceQuery } from "@/lib/utils";
 
 const SORTS = [

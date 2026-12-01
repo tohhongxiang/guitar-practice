@@ -2,7 +2,7 @@
   "comment": "One melody phrase climbing a whole step at a time: F major, then G major, then A major chords.",
   "phrases": {
     "intro-1": "B6.+G5.+D7.:2 r:2 r:2 B4.+G3.+D5.:2 r:8",
-    "intro-2": "B6.+G5.+D7.:2 r:2 B4.+G3.+D5.:2 B4.+G3.+D5.:2 r:8",
+    "intro-2": "B6.+G5.+D7.:2 r:2 B4+G3+D5:2 B4.+G3.+D5.:2 r:8",
     "f-rise": "r:2 A3:2 G2:2 D3:2 D5s:2 G5:6",
     "f-fall": "G2:4 D3:2 D1:2 D1~:4 D3:2 A3:2",
     "bb-rise": "r:2 D3:2 B3:2 G3:2 G5s:2 B6:6",
@@ -10,7 +10,7 @@
     "g-rise": "r:2 A5:2 G4:2 D5:2 D7s:2 G7:6",
     "c-rise": "r:2 D5:2 B5:2 G5:2 G7s:2 B8:6",
     "c-hold": "B5:4 G5:2 G7s:2 G7~:8",
-    "solo": [{ "chords": "A G@8", "notes": "r:16", "comment": "improvised solo: slashes on the sheet, silent here" }]
+    "solo": [{ "chords": "A G@6", "notes": "/:4*4" }, { "chords": "A G@4", "notes": "/:4*4" }]
   },
   "parts": [
     {
@@ -21,13 +21,13 @@
         { "chords": "F Eb/F@6", "notes": "@intro-1" },
         { "chords": "F Eb/F@4", "notes": "@intro-2" },
 
-        { "chords": "F Eb/F@6", "notes": "@f-rise", "dynamics": "mf@2", "comment": "A" },
+        { "chords": "F Eb/F@6", "notes": "@f-rise", "dynamics": "mf@2", "section": "A" },
         { "chords": "F Eb/F@4", "notes": "G2:4 D3:2 D1:2 D1~:4 G0:4" },
         { "chords": "F Eb/F@6", "notes": "D3:6 A3:2 A3~:8" },
         { "chords": "F Eb/F@4", "notes": "A3~:16" },
         { "chords": "F Eb/F@6", "notes": "@f-rise" },
         { "chords": "F Eb/F@4", "notes": "@f-fall" },
-        { "chords": "F Eb/F@4", "notes": "A3~:16" },
+        { "chords": "F Eb/F@6", "notes": "A3~:16" },
         { "chords": "F Eb/F@4", "notes": "A3~:16" },
         { "chords": "Bb Ab/Bb@6", "notes": "@bb-rise" },
         { "chords": "Bb Ab/Bb@4", "notes": "@bb-hold" },
@@ -38,7 +38,7 @@
         { "chords": "F Eb/F@4", "notes": "A3~:12 D5:4" },
         { "chords": "F Eb/F@6 F@12", "notes": "D3:6 A3:2 A3~:8" },
 
-        { "chords": "G F/G@6", "notes": "@g-rise", "key": "G", "comment": "B: up a whole step" },
+        { "chords": "G F/G@6", "notes": "@g-rise", "key": "G", "section": "B" },
         { "chords": "G F/G@4", "notes": "G4:4 D5:2 D3:2 D3~:4 G2:4" },
         { "chords": "G F/G@6", "notes": "D5:6 A5:2 A5~:8" },
         { "chords": "G F/G@4", "notes": "A5~:16" },
@@ -53,11 +53,13 @@
         { "chords": "G F/G@6", "notes": "@g-rise" },
         { "chords": "G F/G@4", "notes": "G4:4 D5:2 D3:2 D3~:4 A5:4" },
         { "chords": "F/G G@6", "notes": "D3:6 D5:2 D5~:8" },
-        { "chords": "C/G G@4 F/G@8 G@12", "notes": "r:16" },
+        { "chords": "C/G G@4 F/G@8 G@12", "notes": "r:16", "barline": "double" },
         { "chords": "A G@6", "notes": "e5.+B5.+G6.:2 r:2 r:2 e3.+B3.+G4.:2 r:4 r:4", "key": "A" },
-        { "chords": "A G@4", "notes": "e5.+B5.+G6.:2 r:2 e3.+B3.+G4.:2 e3.+B3.+G4.:2 r:8" },
+        { "chords": "A G@4", "notes": "e5.+B5.+G6.:2 r:2 e3+B3+G4:2 e3.+B3.+G4.:2 r:8" },
 
-        "@solo*8",
+        { "chords": "A G@6", "notes": "/:4*4", "section": "C", "text": "Improvise Solo (8 bars)" },
+        { "chords": "A G@4", "notes": "/:4*4" },
+        "@solo*3",
         { "chords": "G A@6", "notes": "B3+G4+D5:6 B5+G6+D7:2 B5~+G6~+D7~:8", "comment": "ending" },
         "B5~+G6~+D7~:16"
       ]

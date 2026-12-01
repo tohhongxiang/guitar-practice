@@ -1,0 +1,76 @@
+{
+  "phrases": {
+    "intro-1": "E0+A7+D9:4 Ex+Ax+Dx:2 A7+D9+G9+B9:2 E0+A7+D9+G9+B9:4 r:2 E0+A7+D9+G9+B9:2",
+    "intro-2": "r:2 E0+A7+D9+G9+B9:2 r:2 A7+D9:2 E0+A7+D11:2 E0+A7:2 E0+A7+D12:2 E0:2",
+    "chug": "E0m:2*7 E0+A7+D9:2",
+    "answer": "E0~+A7~+D9~:2 A7+D9:2 E0:2 A7+D9:2 E0+A7+D11:2 E0:2 E0+A7+D12:4",
+    "g-a": "E3+A5+D5:4 E3+A5+D5+G4:4 E5+A7+D7:4 E5+A7+D7+G6:4",
+    "e5": "E0+A7+D9:16",
+    "d5": "A5+D7+G7:16"
+  },
+  "parts": [
+    {
+      "name": "Guitar",
+      "bars": [
+        { "notes": "r:4", "pickup": true },
+        { "chords": "E", "notes": "@intro-1", "section": "A", "text": "Chord symbols reflect basic harmony" },
+        "@intro-2",
+        "@intro-1",
+        "@intro-2",
+        "@intro-1",
+        "@intro-2",
+        "@intro-1",
+        "r:2 E0+A7+D9+G9+B9:2 r:2 A7+D9:2 E0+A7+D11:2 E0+A7:2 E0+A7+D12:4",
+
+        { "chords": "E", "notes": "@chug", "repeat": "start", "section": "B" },
+        "@answer",
+        "@chug",
+        "@answer",
+        "@chug",
+        "@answer",
+        "@chug",
+        "E0~+A7~+D9~:2 A7+D9:2 r:2 A7+D9:2 A7+D11:2 A7~+D9h:2 E0+A7+D9:4",
+
+        {
+          "chords": "G A@8",
+          "notes": "E3+A5+D5+G4:4 E3+A5+D5+G4:2 E5S+A7S+D7S+G6S:2 E5+A7+D7+G6:4 E5+A7+D7:4",
+          "section": "C"
+        },
+        { "chords": "E", "notes": "E0:2 D7/:2 G7:2 G9:2 G9~b:2 G9r:2 G7:2 D9>:2" },
+        { "chords": "G A@8", "notes": "@g-a" },
+        { "chords": "E", "notes": "E0:2 A7/:2 D5:2 D7:2 D7~b:2 D7r:2 D5:2 A7>:2" },
+        { "chords": "G A@8", "notes": "@g-a" },
+        { "chords": "E", "notes": "E0:4 D9/:2 G7:2 G7~:2 D9:2 G7:4" },
+        { "chords": "G A@8", "notes": "@g-a" },
+        { "chords": "E5", "notes": "@e5", "ending": 1, "repeat": "end" },
+        {
+          "chords": "E",
+          "notes": "E0+A7+D9+G9:4 E0:2 E0+A7+D9+G9+B9:2 r:2 E0+A7+D9+G9+B9:2 r:2 E0+A7+D9+G9+B9:2",
+          "ending": 2
+        },
+
+        {
+          "notes": "r:2 E0+A7+D9+G9+B9:2 r:2 E0+A7+D9+G9+B9:2 r:2 E0+A7+D9+G9+B9:2 r:2 E0+A7+D9+G9+B9:2",
+          "section": "D"
+        },
+        "r:2 E0+A7+D9+G9+B9:2 r:2 E0+A7+D9+G9+B9:2 r:2 E0+A7+D9+G9+B9:2 r:2 E3+A5+D5+G4:2",
+        { "chords": "G", "notes": "E3+A5+D5+G4:4 r:2 E3+A5+D5+G4:2 r:2 E3+A5+D5+G4:2 r:2 E3+A5+D5+G4:2" },
+        "r:2 E3+A5+D5+G4:2 r:2 E3+A5+D5+G4:2 r:2 E3+A5+D5+G4:2 E3+A5+D5+G4:2 E5+A7+D7+G6:2",
+        { "chords": "A", "notes": "E5+A7+D7+G6:4 r:2 E5+A7+D7+G6:2 r:2 E5+A7+D7+G6:2 r:2 E3+A5+D5+G4:2" },
+        { "chords": "G", "notes": "E3+A5+D5+G4:4 r:2 E3+A5+D5+G4:2 r:2 E3+A5+D5+G4:2 E3+A5+D5+G4:2 E0:2" },
+        { "chords": "E5", "notes": "@e5" },
+        { "notes": "@e5", "barline": "double" },
+        "r:16",
+        "r:16",
+        { "chords": "E5", "notes": "@e5" },
+        { "chords": "D5", "notes": "@d5" },
+        { "chords": "E5", "notes": "E0:16" },
+        { "chords": "D5", "notes": "E0~:16" },
+        { "chords": "E5", "notes": "@e5" },
+        { "chords": "D5", "notes": "A5+D7+G7:12 r:4" },
+        { "chords": "E5", "notes": "@e5" },
+        "E0~+A7~+D9~:16"
+      ]
+    }
+  ]
+}

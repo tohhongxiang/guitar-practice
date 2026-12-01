@@ -1,0 +1,93 @@
+{
+  "comment": "Bars 25-32 are an improvised solo.",
+  "phrases": {
+    "bass-d1": "A5.:4 A5.:4 A5:2 E7:2 E5:2 E7:2",
+    "bass-d2": "A5.:4 A5.:4 A5:2 E5:2 E7:2 A5:2",
+
+    "dmaj-lo-1": "r:4 e5.+B7.+G6.:4 ex+Bx+Gx:2 e5+B7+G6:2 ex+Bx+Gx:2 e5+B7+G6:2",
+    "dmaj-lo-2": "e5~+B7~+G6~:4 e5.+B7.+G6.:4 ex+Bx+Gx:2 e5.+B7.+G6.:2 r:4",
+    "dmaj-hi-1": "e9+B10+G11:4 e9.+B10.+G11.:4 ex+Bx+Gx:2 e9+B10+G11:2 ex+Bx+Gx:2 e9+B10+G11:2",
+    "dmaj-hi-2": "e9~+B10~+G11~:4 e9.+B10.+G11.:4 ex+Bx+Gx:2 e9+B10+G11:2 r:4",
+    "em-1": "e7+B8+G7:4 e7.+B8.+G7.:4 ex+Bx+Gx:2 e7+B8+G7:2 ex+Bx+Gx:2 e7+B8+G7:2",
+    "em-2": "e7~+B8~+G7~:4 e7.+B8.+G7.:4 ex+Bx+Gx:2 e7+B8+G7:2 r:4",
+
+    "f-gmaj": "e7+B7+G7:4 e7+B7+G7:4 e7~+B7~+G7~:2 e7+B7+G7:2 e7+B7+G7:2 e7+B8+G7:2",
+    "f-em": "e7~+B8~+G7~:6 e7+B8+G7:2 e7~+B8~+G7~:2 e7+B8+G7:2 e7+B8+G7:4"
+  },
+  "parts": [
+    {
+      "name": "Guitar",
+      "bars": [
+        { "notes": "r:8", "pickup": true, "barline": "double" },
+        { "chords": "D", "notes": "@bass-d1" },
+        "@bass-d2",
+        { "chords": "Em7", "notes": "A7.:4 A7.:4 A7:2 E7:2 E5:2 E7:2" },
+        "A7.:4 A7.:4 A7:2 E5:2 E7h:2 A5:2",
+
+        { "chords": "Dmaj7", "notes": "@dmaj-lo-1", "section": "A" },
+        "@dmaj-lo-2",
+        { "chords": "Em7", "notes": "@em-1" },
+        "@em-2",
+        { "chords": "Dmaj7", "notes": "@dmaj-hi-1" },
+        "@dmaj-hi-2",
+        { "chords": "Em7", "notes": "@em-1" },
+        "@em-2",
+
+        { "chords": "Gmaj7", "notes": "G7:6 D9:2 G7:2 G9h:2 B7:2 G9:2", "section": "B" },
+        { "chords": "F#m7", "notes": "G9~:8 r:4 G9:2 G7h:2" },
+        { "chords": "Em7", "notes": "G7~:4 D9:4 G7:2 G9:2 r:2 G(9s)11:2" },
+        { "chords": "F#m7@12", "notes": "G11~:2 B10:6 B10~:4 r:4" },
+        { "chords": "Gmaj7", "notes": "e7:8 r:2 e10:2 e12h:2 e9:2" },
+        { "chords": "F#m7", "notes": "e9~:4 B10:4 G11.:4 G9:2 G7h:2" },
+        { "chords": "Em7", "notes": "G7~:4 D9:4 G7.:4 B12:2 B10h:2" },
+        { "chords": "G/A", "notes": "B10~:16" },
+
+        { "notes": "r:16", "section": "C" },
+        "r:16",
+        "r:16",
+        "r:16",
+
+        { "chords": "Bm7", "notes": "/:4*4", "section": "D", "text": "Improvise Solo (8 bars)" },
+        "/:4*4",
+        { "chords": "Gmaj7", "notes": "/:4*4" },
+        "/:4*4",
+        { "chords": "F#m7", "notes": "/:4*4" },
+        { "chords": "Bm7", "notes": "/:4*4" },
+        { "chords": "Em7", "notes": "/:4*4" },
+        { "chords": "G/A", "notes": "/:4*4" },
+
+        { "notes": "r:16", "section": "E" },
+        "r:16",
+        "r:16",
+        "r:16",
+
+        {
+          "chords": "Gmaj7 F#m7@10 Em7@14",
+          "notes": "e7.+B7.+G7.:4 e7.+B7.+G7.:4 r:2 e5.+B5.+G6.:2 r:2 e7+B8+G7:2"
+        },
+        "e7~+B8~+G7~:2 e7+B8+G7:2 r:2 e7+B8+G7:2 e7~+B8~+G7~:2 e7+B8+G7:2 r:4",
+        { "chords": "F#m7 A/B@14", "notes": "e5.+B5.+G6.:4 e5.+B5.+G6.:4 r:2 e5.+B5.+G6.:2 r:2 e5+B5+G6:2" },
+        { "chords": "B@6", "notes": "e5~+B5~+G6~:2 e5+B5+G6:2 r:2 e7+B7+G8:2 e7~+B7~+G8~:2 e7+B7+G8:2 r:4" },
+
+        { "chords": "Gmaj7 Em7@14", "notes": "@f-gmaj", "section": "F" },
+        "@f-em",
+        {
+          "chords": "F#m7 A/B@14",
+          "notes": "e9+B10+G9:4 e9+B10+G9:4 e9~+B10~+G9~:2 e9+B10+G9:2 e9+B10+G9:2 e9+B10+G9:2"
+        },
+        {
+          "chords": "B@6",
+          "notes": "e9~+B10~+G9~:6 e11+B12+G11:2 e11~+B12~+G11~:2 e11+B12+G11:2 e11+B12+G11:4"
+        },
+        { "chords": "Gmaj7 Em7@14", "notes": "@f-gmaj" },
+        "@f-em",
+        { "chords": "G/A", "notes": "e3+B3+G4:2*2 r:2 e3+B3+G4:2*2 r:2 e3+B3+G4:2*2" },
+        "r:2 e3+B3+G4:2 e3+B3+G4:4 e3+B3+G4:2*2 e3+B3+G4:4",
+
+        { "chords": "N.C.", "notes": "@bass-d1" },
+        "A5.:4 A5.:4 A5:2 E5:2 E7:2 A5.:2",
+        "r:16"
+      ]
+    }
+  ]
+}

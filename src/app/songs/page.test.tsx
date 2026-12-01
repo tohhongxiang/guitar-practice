@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { SONGS } from "@/lib/songs";
+import { SONGS } from "@/lib/library";
 import { route } from "../../../test/navigation";
 import SongsPage from "./page";
 

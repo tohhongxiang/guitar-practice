@@ -6,7 +6,8 @@ import { useMemo, useState } from "react";
 import { Score } from "@/components/score";
 import { Transport } from "@/components/transport";
 import { useTransport } from "@/components/use-transport";
-import { type Song, songVersion, tempoRange, timeline, versionsOf } from "@/lib/songs";
+import { songVersion, versionsOf } from "@/lib/library";
+import { barCount, barLabel, feelOf, type Song, tempoRange, timeline } from "@/lib/songs";
 import { replaceQuery } from "@/lib/utils";
 import { SongSearch } from "./song-search";
 
@@ -41,7 +42,8 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
   const [notation, setNotation] = useState(true);
 
   const { bars, played } = song.parts[part];
-  const events = useMemo(() => timeline(played), [played]);
+  // Where each event plays, as it sounds: a swung off-beat is late.
+  const events = useMemo(() => timeline(played, feelOf(song)), [played, song]);
   // The score draws each printed event once; a repeat plays it again.
   const written = useMemo(() => timeline(bars), [bars]);
   const current = events.findLast((e) => e.start <= pos)?.event;
@@ -69,7 +71,7 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
           {/* Under a wide sheet the design puts the numbers on a line of their own, without the separator before them. */}
           <span data-slot="page-lede-numbers">
             <span> · </span>
-            {`${tempoRange(song).replace(" ", "\u00a0").replace("\u2013", "\u2060\u2013\u2060")}${song.capo ? ` · Capo\u00a0${song.capo}` : ""} · ${bars.length}\u00a0bars`}
+            {`${tempoRange(song).replace(" ", "\u00a0").replace("\u2013", "\u2060\u2013\u2060")}${song.capo ? ` · Capo\u00a0${song.capo}` : ""} · ${barCount(bars)}\u00a0bars`}
           </span>
         </p>
         <VersionSwitch versions={versionsOf(slug)} current={song} />
@@ -96,7 +98,7 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
       <Transport
         transport={transport}
         label="Song position"
-        valueText={(v) => `Bar ${transport.barAt(v) + 1} of ${bars.length}`}
+        valueText={(v) => `Bar ${barLabel(bars, transport.barAt(v))} of ${barCount(bars)}`}
         part={part}
         notation={notation}
         onNotation={setNotation}

@@ -183,10 +183,15 @@ export function scalePosition(root: string, scale: ScaleShape, n: number): TabNo
 export const keyScale = (key: string) =>
   key.endsWith("m") ? Key.minorKey(key.slice(0, -1)).natural.scale : Key.majorKey(key).scale;
 
-export function written(midi: number, scale: readonly string[], muted = false) {
+/** The notes of a chord by its name ("C7": C E G Bb); none for a name that is not a chord ("N.C."). */
+export const chordTones = (name: string | undefined) => (name ? TonalChord.get(name).notes : []);
+
+/** How a sounding pitch is written for guitar: an octave up, spelt as the key has it, or else as the chord (`tones`). */
+export function written(midi: number, scale: readonly string[], muted = false, tones: readonly string[] = []) {
   const m = midi + 12;
   const pc =
     scale.find((n) => Note.chroma(n) === m % 12) ??
+    tones.find((n) => Note.chroma(n) === m % 12) ??
     Midi.midiToNoteName(m, { sharps: !scale.some((n) => n.endsWith("b")), pitchClass: true });
   const inKey = scale.find((n) => n[0] === pc[0]) ?? pc;
   const octave = Math.floor((m - Note.get(pc).alt) / 12) - 1;

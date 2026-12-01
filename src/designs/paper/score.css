@@ -83,7 +83,7 @@
     }
   }
 
-  [data-slot="score"]:has(.vf-stavenote) > [data-slot="score-tempo"]:not(:has(i)) {
+  [data-slot="score"]:has(.vf-stavenote) > [data-slot="score-tempo"]:not(:has(i), [data-headed]) {
     margin-bottom: calc(-1 * var(--space-6));
   }
 

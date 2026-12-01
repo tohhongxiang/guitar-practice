@@ -13,6 +13,9 @@ per version (`studio.json`, `easy.json`): the parts, bar by bar, each bar writte
 score (`src/components/score.tsx`) draw notation and tab from it and play it. Nothing else needs
 touching for a song that fits the app's limits (see the end).
 
+**If the sheet has something the app can't draw or play yet, add support to the app** (schema and playback
+in `songs.ts`, drawing in `score-render.ts`, a test, this file). Don't drop it, fake it or only report it.
+
 ## 1. Cut the source into readable pieces
 
 Fret numbers are unreadable at whole-page size. Write all output to the scratchpad, never into the repo.
@@ -53,7 +56,8 @@ is written an octave above where it sounds, so a written C4 is C3, fret 3 on the
 ## 2. Read the song's header facts
 
 - **Tempo**: the ♩ = N marking → `bpm`; a style word printed with it ("Soul", "Swing") → `style`. It's shown
-  in the tempo marking only; swing still plays straight. A later change goes in the song's top-level `tempos`:
+  in the tempo marking. A swing marking (two eighths = a triplet quarter and eighth) → `"swing": true`: the app
+  draws the marking and plays swung. Still write the eighths as printed. A later change goes in the song's top-level `tempos`:
   `[{ "bar": 77, "bpm": 194 }]`, bar numbers counted after phrases are expanded.
 - **Key signature** at the start: count the sharps or flats → `key`, as VexFlow and tonal spell it: `"A"`, `"Bb"`, `"F#m"`.
   A major key and its relative minor draw the same; use the minor name only when the song is clearly minor.
@@ -67,11 +71,12 @@ is written an octave above where it sounds, so a written C4 is C3, fret 3 on the
 
 **Notes**: space-separated events, each `notes:duration`.
 
-- Duration in sixteenths: `1` 16th, `2` 8th, `4` quarter, `8` half, `16` whole, `4/3` triplet 8th
-  (always in groups of three); dotted: `3` dotted 8th, `6` dotted quarter, `12` dotted half. Every bar
+- Duration in sixteenths: `1` 16th, `2` 8th, `4` quarter, `8` half, `16` whole, `4/3` triplet 8th,
+  `8/3` triplet quarter (always in groups of three of one value); dotted: `3` dotted 8th, `6` dotted quarter, `12` dotted half. Every bar
   must add up to exactly 16 in 4/4; in other time signatures, 16 × the top number ÷ the bottom one (6/8: 12, 3/4: 12, 2/4: 8).
 - `*N` after the duration repeats the event: eight strummed eighths are `B10+Gx+D7:2*8`.
-- `r:2` is a rest, `ps:8` a pick scrape (drawn as an X on the low E with a wavy line). Several notes
+- `r:2` is a rest, `ps:8` a pick scrape (drawn as an X on the low E with a wavy line), `/:4` a rhythm
+  slash (drawn, silent) and `/~:16` a slash tied from the one before. Several notes
   struck together are joined with `+`: `B10+G9:2`.
 - A note is: string letter (`E A D G B e`, low to high; case matters for E/e), an optional grace fret in
   brackets, the fret or `x` for a muted string, then technique marks:
@@ -84,8 +89,12 @@ is written an octave above where it sounds, so a written C4 is C3, fret 3 on the
 | `s`                   | slid into from the previous note on this string (plays as one note gliding)                 | `G9:2 G11s:2`   |
 | `/`                   | slides in from a few frets below (printed `/22`)                                            | `B22/:2`        |
 | `>`                   | slides down off the note at its end                                                         | `G11>:4`        |
+| `<`                   | slides up off the note at its end (a rising line that reaches no next note)                 | `B5<:4`         |
+| `(ns)`                | grace note at fret n that slides into the note: one note, not struck again                  | `G(9s)11`       |
 | `b`                   | bend up a whole step                                                                        | `e19b:4`        |
 | `u`                   | bend up a half step (printed `½`)                                                           | `B12u:4`        |
+| `~=`                  | a tied note that the tab prints again in square brackets (`[6]`)                            | `G6~=:2`        |
+| `~b`, `~u`            | bends at a held-over note: picked first, bent one note later (`BU` after the picked fret)   | `B7:2 B7~u:2`   |
 | `r`                   | lets a bend on this string back down; not struck or printed again                           | `B12r:8`        |
 | `v`                   | vibrato                                                                                     | `G9v:8`         |
 | `x` (as fret)         | muted / dead note                                                                           | `Gx:2`          |
@@ -129,16 +138,22 @@ position from the note under the chord name's left edge.
   one (printed like "810"), are grace notes: `(8)10`.
 - **Dynamics** (_pp p mp mf f ff_, usually under the notation): the bar's `dynamics`, placed like
   chords: `"mf@2"`. Each holds until the next and sets how loud the notes play. Hairpins and _sfz_ aren't modelled.
-- **Other marks:** a fret in angle brackets (`<7>`) or a diamond notehead is a harmonic, `n`; a wavy line is `v`; an up-arrow with "full" is `b`, with "½" it's `u`, and the arrow back down is `r`; "P.M. - - -" over notes is `m` on
+- **Other marks:** a fret in angle brackets (`<7>`) or a diamond notehead is a harmonic, `n`; a wavy line is `v` (put `v` on every tied note under the line: the app draws it
+  over both staves as long as those notes sound); an up-arrow with "full" is `b`, with "½" it's `u`, and the arrow back down is `r`; "P.M. - - -" over notes is `m` on
   every note under the line; a dot over or under a note is `.`; a `>` over or under a note is `a` (on every note of a chord); a wavy line with an arrow before a chord is `w`; "let ring - - -" is `l` on every note under the line; "P.S." over a circled X is `ps`; `⊓` over a note is `d`, `V` is `U` (one note of a chord is enough).
 - **Circled fret numbers** in Guitar Pro tabs just mean a half or whole note; nothing to mark. Check the
   book's notation legend first: if it defines a circled fret as a pick-hand tap, it is `t`.
-- **Solo / slash bars** ("improvise", rhythm slashes, empty bars with chord names): `r:16` with the
-  chord names, so the chart still shows them. Say in your report that they play as silence.
+- **Solo / slash bars** ("improvise", rhythm slashes): `/:4*4` with the chord names; diamond slashes
+  are `/:16` or `/:8`. Say in your report that they play as silence. A multi-bar rest is that many `r:16` bars.
 - **Repeats, endings and jumps:** write the bars as printed and mark them on the bar objects (section 4).
-  The app draws the signs and plays the bars in playing order. One- or two-bar repeat signs (a slash
-  with two dots; a "2" above it repeats the previous two bars) aren't modelled: write those bars out.
-- **Pickup bars:** a pickup (anacrusis) bar must still total 16, so pad its start with rests.
+  The app draws the signs and plays the bars in playing order. A one-bar repeat sign (a slash with two
+  dots) is a bar `{ "simile": true }` with no `notes`: it plays the bar before it again.
+- **Pickup bars:** an unnumbered or short first bar is `"pickup": true` and only as long as its notes (whole
+  beats), so the app's bar numbers match the sheet's.
+- **Over the staff:** a boxed section letter is the bar's `section`; an instruction over the staff
+  ("Improvise Solo (8 bars)", a footnote) is its `text`, and one between the staves ("Develop on repeat",
+  "w/pick & fingers") its `tabText`. A double barline before a section letter and the final
+  barline are drawn without a field; any other double barline is `"barline": "double"`.
 - **Uncertain bars:** keep going, write your best reading, and list those bars for the user at the end.
 
 ## 4. Write the song folder
@@ -200,6 +215,7 @@ is a full example with two parts.
   | `"repeat": "start"`      | `\|:` at the bar's start                                                |                                                                            |
   | `"repeat": "end"`        | `:\|` at the bar's end                                                  | back to the last `start` (or the song's start), once                       |
   | `"repeat": "both"`       | `\|:` and `:\|` on one bar                                              | the bar twice                                                              |
+  | `"times": 3`             | "Play 3 times", on the bar that ends the repeat                         | that often in all                                                          |
   | `"ending": 1`            | a `1.` bracket; mark every bar under it                                 | only on that pass through the repeat                                       |
   | `"segno": true`          | 𝄋                                                                       | where a D.S. jumps back to                                                 |
   | `"toCoda": true`         | To ⊕                                                                    | after a jump, from the end of this bar to the `coda` bar                   |
@@ -208,7 +224,7 @@ is a full example with two parts.
   | `"jump": "D.S. al Coda"` | D.S. al Coda; also `"D.S. al Fine"`, `"D.C. al Coda"`, `"D.C. al Fine"` | at the end of this bar, back to the segno (D.S.) or the start (D.C.), once |
 
   After a jump, repeats play once and only the last ending plays. Bar numbers (in errors and in
-  `tempos`) count the bars as printed. A tempo change takes effect where its bar first plays.
+  `tempos`) count the bars as printed; a pickup counts as bar 1 there. A tempo change takes effect where its bar first plays.
 - **Phrases** are named, reusable bars: a string (one bar's notes) or a list of bars (which may use
   other phrases). Use one wherever a bar or passage recurs instead of copying it. In a bar list,
   `"@name"` puts the phrase there and `"@name*4"` four times over; a bar object's `notes` may be
@@ -244,18 +260,18 @@ is a full example with two parts.
 
 ## Limits (extend the app first if a song needs these)
 
-| Needs                                                               | Where to change                                                                                                                                                  |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Double-dotted notes                                                 | `NOTE_VALUES` in `songs.ts`, which both validation and the score read.                                                                                           |
-| Other tunings, 7 strings                                            | `TUNING` in `src/lib/music.ts` is fixed to standard EADGBE. Add a `tuning` field to `SongFile` and use it in `noteMidi`, `songHits` and the score's grace notes. |
-| Bends of 1½ steps or more                                           | Only `b`, `u`, `q` and `r` exist. Add an amount to `bendAmount` in `songs.ts` and its text to `BEND_TEXT` in `score.tsx`.                                        |
-| Repeats played more than twice ("x3"), one- or two-bar repeat signs | Not modelled. Write the extra bars out (phrases keep that short).                                                                                                |
-| Hairpins, section letters                                           | Not modelled. Leave them out and tell the user which bars had them (a section letter can go in the bar's `comment`).                                             |
-| Gradual tempo changes                                               | Write an accelerando or ritardando as steps in `tempos`.                                                                                                         |
-| Tuplets other than triplet eighths                                  | Only `4/3` is drawable.                                                                                                                                          |
+| Needs                                      | Where to change                                                                                                                                                  |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Double-dotted notes                        | `NOTE_VALUES` in `songs.ts`, which both validation and the score read.                                                                                           |
+| Other tunings, 7 strings                   | `TUNING` in `src/lib/music.ts` is fixed to standard EADGBE. Add a `tuning` field to `SongFile` and use it in `noteMidi`, `songHits` and the score's grace notes. |
+| Bends of 1½ steps or more                  | Only `b`, `u`, `q` and `r` exist. Add an amount to `bendAmount` in `songs.ts` and its text to `BEND_TEXT` in `score.tsx`.                                        |
+| Two-bar repeat signs (a "2" over the sign) | `simile` covers one bar. Extend it in `songs.ts` and `score-render.ts`.                                                                                          |
+| Hairpins                                   | Not modelled. Add them to `Bar` and `drawLabels`.                                                                                                                |
+| Gradual tempo changes                      | Write an accelerando or ritardando as steps in `tempos`.                                                                                                         |
+| Tuplets other than triplets                | Only `4/3` and `8/3` are drawable.                                                                                                                               |
 
 Finally, tell the user:
 
 - which bars you weren't sure of,
-- which markings were left out because the app can't show them,
+- which markings the app could not show and you added support for,
 - anything you changed in the app to fit the song.

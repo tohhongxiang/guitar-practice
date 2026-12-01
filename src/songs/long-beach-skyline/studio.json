@@ -1,0 +1,63 @@
+{
+  "comment": "Bars 33-40 are an improvised solo and bars 41-42 a held C#m with no tab: both play as silence.",
+  "phrases": {
+    "riff-a": "r:4 A4.:2 E4.:2 A2:3 A4:1 r:4",
+    "riff-b": "r:4 A4.:2 E0.:2 E2:4 r:4",
+    "riff-c": "r:4 r:2 E0:2 E2.:2 r:2 E2:1 E0:3",
+    "lick": "r:4 G6.:2 D6.:2 G4:3 G6:1 r:4",
+    "stab": "r:4 B5.+G6.:4 B4+G4:3 B5+G6:1 r:4"
+  },
+  "parts": [
+    {
+      "name": "Guitar",
+      "bars": [
+        { "chords": "N.C.", "notes": "@riff-a", "section": "A" },
+        "@riff-b",
+        "@riff-a",
+        "@riff-c",
+        "@riff-a",
+        "@riff-b",
+        "r:4 A4.:2 E4.:2 D2:3 A4:1 r:4",
+        "@riff-c",
+
+        { "chords": "C#5", "notes": "D6.+A4.:2*2 r:4 r:8", "section": "B" },
+        { "chords": "A/C# F#5/C#@8", "notes": "D7.+A4.:2*2 r:2 Dx+Ax:1*2 D4.+A4.:2*2 r:4" },
+        { "chords": "C#5", "notes": "D6.+A4.:2*2 r:4 r:4 r:2 Dx+Ax:1*2" },
+        { "chords": "A/C# B5@12", "notes": "D7.+A4.:2*2 r:2 Dx+Ax:1*2 D6+A4:4 D4+A2:4" },
+        { "chords": "A5", "notes": "D2.+A0.:2*2 r:4 r:8" },
+        "D2.+A0.:2*2 r:4 D4+A0:4 A6+E4:4",
+        { "chords": "F#5", "notes": "A4.+E2.:2*2 r:4 r:8" },
+        { "chords": "E5@8 B5@12", "notes": "A4.+E2.:2*2 r:4 A2+E0:4 D4+A2:4" },
+
+        { "chords": "C#m7", "notes": "e0+B0+G6+D6+A4:16", "section": "C" },
+        "@lick",
+        "e0+B0+G6+D6+A4:16",
+        "@lick",
+        { "chords": "Aadd9", "notes": "e0+B0+G6+D7:16" },
+        "r:4 G6.:2 D6.:2 B5:3 G6:1 r:4",
+        { "chords": "F#m7add4", "notes": "e0+B0+G2+D4:16" },
+        "r:4 G6.:2 D6.:2 D4:4 D4:1 D2h:3",
+
+        { "chords": "C#m", "notes": "@stab", "section": "D" },
+        "@stab",
+        { "chords": "Amaj7", "notes": "@stab" },
+        "r:4 B5.+G6.:2*2 B4+G4:3 B5+G6:1 r:4",
+        { "chords": "F#m7", "notes": "r:4 B2.+G2.:4 B4+G4:3 B2+G2:1 r:4" },
+        "r:4 B2.+G2.:4 B4+G4:3 B5+G6:1 r:4",
+        { "chords": "Amaj7", "notes": "@stab" },
+        "r:4 B5.+G6.:2*2 B7+G8:3 B5+G6:1 B5~+G6~:2 r:2",
+
+        { "chords": "C#m", "notes": "/:4*4", "section": "E", "text": "Improvise Solo (8 bars)" },
+        "/:4*4",
+        { "chords": "Amaj7", "notes": "/:4*4" },
+        "/:4*4",
+        { "chords": "F#m7", "notes": "/:4*4" },
+        "/:4*4",
+        { "chords": "Amaj7", "notes": "/:4*4" },
+        { "notes": "/:4*4", "barline": "double" },
+        { "chords": "C#m", "notes": "/:16" },
+        "/~:16"
+      ]
+    }
+  ]
+}

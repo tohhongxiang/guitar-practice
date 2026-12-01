@@ -3,24 +3,27 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { ZodError } from "zod";
 import {
+  barCount,
+  barLabel,
+  barNumber,
+  barStarts,
   countInFrom,
-  findSongs,
   loadSong,
   loadVersions,
   noteMidi,
   playOrder,
   parseBar,
   parseMarks,
-  SONGS,
   schedule,
   sectionSpan,
   songHits,
+  swung,
   tempoRange,
   timeline,
   unwarp,
-  versionsOf,
   warp,
 } from "./songs";
+import { findSongs, SONGS, versionsOf } from "./library";
 
 test("parseBar reads chords, rests, mutes, triplets and techniques", () => {
   const [chord, rest, mute, legato, scrape] = parseBar("B10+G9:2 r:2 Gx:4/3 D(9)11h~/>bvm.naw:1 ps:4");
@@ -35,11 +38,13 @@ test("parseBar reads chords, rests, mutes, triplets and techniques", () => {
     fret: 11,
     grace: 9,
     tie: true,
+    shown: false,
     hammer: true,
     slide: false,
     repick: false,
     slideIn: true,
     slideOut: true,
+    slideUp: false,
     bend: true,
     halfBend: false,
     quarterBend: false,
@@ -97,7 +102,7 @@ test("songHits ties, slides, grace notes and starting mid-song", () => {
 test("songHits slides one ringing note, slides in from below, and sounds harmonics", () => {
   const hits = (notes: string) => songHits([{ chords: [], events: parseBar(notes) }], 0, 1);
   expect(hits("D7:4 D9s:4 D9~>:8")).toEqual([
-    { midi: 57, at: 0, length: 16, glides: [{ at: 4, midi: 59 }], slideOut: true },
+    { midi: 57, at: 0, length: 16, glides: [{ at: 4, midi: 59 }], slideOff: "down" },
   ]);
   expect(hits("B7:8 B5/:8")).toEqual([
     { midi: 66, at: 0, length: 8 },
@@ -271,6 +276,8 @@ test("starting off the beat counts in on the beat, so the count-in runs straight
 test("triplets must come in consecutive threes", () => {
   expect(() => loadSong(file(["e0:4/3*3 e0:4 e0:8"]))).not.toThrow();
   expect(() => loadSong(file(["e0:4/3 e0:4 e0:4/3 e0:4/3 e0:4 e0:4"]))).toThrow("has triplets not in threes");
+  expect(() => loadSong(file(["e0:8/3*3 e0:8"]))).not.toThrow();
+  expect(() => loadSong(file(["e0:8/3 e0:4/3*3 e0:4/3 e0:8"]))).toThrow("has triplets not in threes");
 });
 
 test("only real dynamics are accepted, not names an object happens to have", () => {
@@ -310,7 +317,17 @@ test("starting inside a held note leaves it silent until the next one", () => {
 });
 
 test("findSongs also searches the source", () => {
-  expect(findSongs("rockschool").map((s) => s.slug)).toEqual(["on-broadway"]);
+  expect(findSongs("rockschool").map((s) => s.slug)).toEqual([
+    "born-to-be-wild",
+    "camden-square",
+    "getting-started",
+    "good-4-u",
+    "is-this-love",
+    "knock-on-wood",
+    "long-beach-skyline",
+    "on-broadway",
+    "restless",
+  ]);
 });
 
 test("a half bend rises one fret and a release lets the same note back down", () => {
@@ -498,4 +515,92 @@ test("schedule leaves out the notes and the clicks from `until` on", () => {
   const { hits, clicks } = schedule(song, 8, 1, false, 32);
   expect(hits.map((h) => h.at)).toEqual([0, 8]);
   expect(clicks.map((c) => c.at)).toEqual([0, 4, 8, 12, 16, 20]);
+});
+
+test("a swung beat plays its two eighths as a triplet quarter and eighth, and leaves triplets as written", () => {
+  expect([0, 2, 4, 6].map(swung)).toEqual([0, 8 / 3, 4, 4 + 8 / 3]);
+  expect(swung(8 / 3)).toBe(8 / 3);
+  const hits = songHits([{ chords: [], events: parseBar("e0:2*2 e0:12") }], 0, 1, swung);
+  expect(hits.map((h) => h.at)).toEqual([0, 8 / 3, 4]);
+  expect(hits[0].length).toBeCloseTo(8 / 3);
+});
+
+test("a slid grace note is one note that glides, and a slide up off a note rises", () => {
+  const hits = (notes: string) => songHits([{ chords: [], events: parseBar(notes) }], 0, 1);
+  expect(hits("G(4s)6:16")).toEqual([{ midi: 61, at: 0, length: 16, from: 59 }]);
+  expect(hits("B5<:16")[0].slideOff).toBe("up");
+});
+
+test("a slash is silent and is not a rest", () => {
+  const events = parseBar("/:4*3 /~:4");
+  expect(events.map((e) => e.slash)).toEqual(["struck", "struck", "struck", "tied"]);
+  expect(songHits([{ chords: [], events }], 0, 1)).toEqual([]);
+});
+
+test("a pickup is as short as its notes and takes no bar number", () => {
+  const [{ bars }] = loadSong(file([{ notes: "r:4", pickup: true }, "e0:16"])).parts;
+  expect(barStarts(bars)).toEqual([0, 4, 20]);
+  expect([0, 1].map((i) => barNumber(bars, i))).toEqual([0, 1]);
+  expect(() => loadSong(file([{ notes: "r:2", pickup: true }, "e0:16"]))).toThrow("not whole beats");
+  expect(() => loadSong(file(["e0:16", { notes: "r:4", pickup: true }]))).toThrow("only the first bar");
+});
+
+test("a repeat plays as often as it says", () => {
+  const bars = [{ notes: "e0:16", repeat: "both", times: 3 }, "e1:16"];
+  expect(loadSong(file(bars)).parts[0].played).toHaveLength(4);
+  expect(() => loadSong(file([{ notes: "e0:16", times: 3 }]))).toThrow("ends no repeat");
+});
+
+test("a one-bar repeat sign plays the bar before it again, and has no notes of its own", () => {
+  const [, again] = loadSong(file(["e0:8 e1:8", { simile: true }])).parts[0].bars;
+  expect(again.events.map((e) => e.notes[0].fret)).toEqual([0, 1]);
+  expect(() => loadSong(file(["e0:16", { notes: "e0:16", simile: true }]))).toThrow("no notes of its own");
+  expect(() => loadSong(file([{ simile: true }]))).toThrow("comes after another bar");
+});
+
+test("parts with pickups of different lengths do not load", () => {
+  const parts = [
+    { name: "A", bars: [{ notes: "r:4", pickup: true }, "e0:16"] },
+    { name: "B", bars: [{ notes: "r:8", pickup: true }, "e0:16"] },
+  ];
+  expect(() => loadSong(file([], { parts }))).toThrow("same time signature and length");
+});
+
+test("a pickup is named as such, and the bars after it by their printed numbers", () => {
+  const [{ bars }] = loadSong(file([{ notes: "r:4", pickup: true }, "e0:16", "e0:16"])).parts;
+  expect([0, 1, 2].map((i) => barLabel(bars, i))).toEqual(["pickup", "1", "2"]);
+  expect(barCount(bars)).toBe(2);
+});
+
+test("a swung song's events start where they sound", () => {
+  const bars = [{ chords: [], events: parseBar("e0:2*8") }];
+  expect(timeline(bars, swung).map((e) => e.start)).toEqual([0, 8 / 3, 4, 4 + 8 / 3, 8, 8 + 8 / 3, 12, 12 + 8 / 3]);
+});
+
+test("a bend on a tied note comes after the pick, and its release lets it down", () => {
+  const [hit, ...rest] = songHits([{ chords: [], events: parseBar("B7:2 B7~u:2 B7r:4") }], 0, 1);
+  expect(rest).toEqual([]);
+  expect(hit).toMatchObject({
+    midi: 66,
+    length: 8,
+    glides: [
+      { at: 2, midi: 67 },
+      { at: 4, midi: 66 },
+    ],
+  });
+  expect(hit.bend).toBeUndefined();
+});
+
+test("only a tied note is printed again in brackets", () => {
+  expect(parseBar("G6~=:16")[0].notes[0]).toMatchObject({ tie: true, shown: true });
+  expect(() => loadSong(file(["G6:8 G6~=:8"]))).not.toThrow();
+  expect(() => loadSong(file(["G6=:16"]))).toThrow("not tied");
+});
+
+test("vibrato that starts on a slid or tied note starts there", () => {
+  const hits = (notes: string) => songHits([{ chords: [], events: parseBar(notes) }], 0, 1);
+  expect(hits("D7:4 D9sv:12")).toEqual([
+    { midi: 57, at: 0, length: 16, glides: [{ at: 4, midi: 59 }], vibratoFrom: 4 },
+  ]);
+  expect(hits("D7v:4 D7~v:12")[0].vibratoFrom).toBe(0);
 });

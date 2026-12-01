@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from "bun:test";
 import { act, fireEvent, screen } from "@testing-library/react";
-import { SONGS } from "@/lib/songs";
+import { SONGS } from "@/lib/library";
 import { type AudioStub, stubAudio } from "../../../../test/audio";
 import { route } from "../../../../test/navigation";
 import { Player, VersionSwitch } from "./player";

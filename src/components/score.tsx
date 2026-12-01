@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { IconButton } from "@/components/ui/button";
 import { type Bar, noteMidi, type Section, type Song } from "@/lib/songs";
 import { cn, scroller } from "@/lib/utils";
+import { headed } from "./score-marks";
 import { BAR_NUMBER_ROOM, type BarBox, type Drawn, loadVexFlow, render, rowLayout } from "./score-render";
 import { useBarPress } from "./use-bar-press";
 
@@ -52,6 +53,33 @@ const segments = (boxes: Box[], { from, to }: Section) =>
     const [first, last] = [row[0], row[row.length - 1]];
     return { top: first.top, height: first.height, left: first.x, width: last.x + last.width - first.x };
   });
+
+/** The swing marking as scores print it: two beamed eighths = a triplet quarter and eighth. No font has it whole. */
+function SwingMark() {
+  return (
+    <svg
+      role="img"
+      aria-label="Swing: two eighths play as a triplet quarter and eighth"
+      viewBox="0 0 62 26"
+      className="ml-3 inline-block h-6.5 w-15.5 align-text-bottom"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.2}
+    >
+      <g fill="currentColor" stroke="none">
+        {[4, 15, 37, 50].map((x) => (
+          <ellipse key={x} cx={x} cy={22} rx={3.4} ry={2.5} transform={`rotate(-20 ${x} 22)`} />
+        ))}
+        <path d="M6.4 9h11.6v2.8H6.4z" />
+        <text x={46} y={7.5} fontSize={9} fontWeight={700} textAnchor="middle">
+          3
+        </text>
+      </g>
+      {/* The stems, the flag of the last eighth, the equals sign and the triplet's bracket. */}
+      <path d="M7 21.5V9M18 21.5V9M40 21.5V11M53 21.5V11c0 4 5 4 3.5 8M23 15h7M23 19h7M34 7V4h8M50 4h8v3" />
+    </svg>
+  );
+}
 
 export function Score({
   song,
@@ -189,11 +217,13 @@ export function Score({
 
   return (
     <div ref={wrap} data-slot="score" className="relative">
+      {/* A section letter or a text on the first bar needs the room that a short tempo mark moves down into. */}
       {tempo && (
-        <p data-slot="score-tempo" className="ml-10">
+        <p data-slot="score-tempo" data-headed={headed(bars[0]) ? "" : undefined} className="ml-10">
           {/* U+FE0E asks for the text glyph, not a colour emoji. */}
           ♩︎ = {song.bpm}
           {song.style && <i className="ml-2">{song.style}</i>}
+          {song.swing && <SwingMark />}
         </p>
       )}
       <div ref={head} hidden data-slot="playhead" className="pointer-events-none absolute w-[22px]" />

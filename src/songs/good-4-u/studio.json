@@ -1,0 +1,121 @@
+{
+  "comment": "Bar 73 has a note in the notation with no tab number; D9 is the chosen position.",
+  "phrases": {
+    "fs-pm": "D11m+A9m:2*8",
+    "e-pm": "D9m+A7m:2*8",
+
+    "d-struck": "B7+G7+D7+A5:4 B7+G7+D7+A5:4 B7+G7+D7+A5:2*2 Bx+Gx+Dx+Ax:2 e5+B5+G6+D7+A7+E5:2",
+    "d-tied": "B7~+G7~+D7~+A5~:4 B7+G7+D7+A5:4 B7+G7+D7+A5:2*2 Bx+Gx+Dx+Ax:2 e5+B5+G6+D7+A7+E5:2",
+    "a-hold": "e5~+B5~+G6~+D7~+A7~+E5~:4 e5+B5+G6+D7+A7+E5:4 e5+B5+G6+D7+A7+E5:2*4",
+    "e-drive": "B9+G9+D9+A7:4*2 B9+G9+D9+A7:2*3 B9+G9+D9+A7:2",
+    "e-push": "B9~+G9~+D9~+A7~:2 B9+G9+D9+A7:4 G11+D11+A9:2 r:2 B9+G9+D9+A7:2 r:2 B7+G7+D7+A5:2",
+    "e-turn": "B9~+G9~+D9~+A7~:2 B9+G9+D9+A7:4 G11+D11+A9:2 r:2 G9+D9+A7:2 G9+D9+A7:2*2",
+
+    "fs-chug": "D4+A4+E2:4*2 D4+A4+E2:2*2 Dx+Ax+Ex:2 D2+A2+E0:2",
+
+    "mel-d": "G6:2 G7h:2 e5:4 G7:2 e5:2 G7:2 G6h:2",
+    "mel-a": "G6~:2 G7:4 e5:2 e5~:2 G6:2 G6~:4",
+
+    "riff-fs": "A9:2 A9:2 D7:2 A9:2 A9:2 A9:2 D7:2 A9:2"
+  },
+  "parts": [
+    {
+      "name": "Guitar",
+      "bars": [
+        { "notes": "r:4", "pickup": true },
+        "r:16",
+        "r:16",
+        "r:16",
+        "r:16",
+
+        { "notes": "r:16", "section": "A" },
+        "r:16",
+        "r:16",
+        "r:16",
+        "r:16",
+        "r:16",
+        "r:16",
+        "r:16",
+
+        { "chords": "F#5", "notes": "@fs-pm", "dynamics": "mp" },
+        { "chords": "E5", "notes": "@e-pm" },
+        { "chords": "F#5", "notes": "@fs-pm" },
+        { "chords": "E5", "notes": "@e-pm" },
+        { "chords": "F#5", "notes": "@fs-pm" },
+        { "chords": "E5", "notes": "@e-pm" },
+        { "chords": "Dmaj7", "notes": "D7m+A5m:2*8" },
+        {
+          "chords": "C#7",
+          "notes": "D6m+A4m:2 r:2 r:4 ex+Bx+Gx+Dx+Ax+Ex:2 ex+Bx+Gx+Dx+Ax+Ex:2 ex+Bx+Gx+Dx+Ax+Ex:4",
+          "dynamics": "f@8"
+        },
+
+        { "chords": "D A@14", "notes": "@d-struck", "section": "B" },
+        "@a-hold",
+        { "chords": "E", "notes": "@e-drive" },
+        { "chords": "F#m@6 E@10", "notes": "@e-push" },
+        { "chords": "D A@14", "notes": "@d-tied" },
+        "@a-hold",
+        { "chords": "E", "notes": "@e-drive" },
+        { "chords": "F#m@6 E@10", "notes": "@e-push" },
+        { "chords": "D A@14", "notes": "@d-tied" },
+        "@a-hold",
+        { "chords": "E", "notes": "@e-drive" },
+        "@e-push",
+        { "chords": "D A@14", "notes": "@d-tied" },
+        "@a-hold",
+        { "chords": "E", "notes": "@e-drive" },
+        "@e-turn",
+
+        { "chords": "F#5 E5@14", "notes": "@fs-chug", "section": "C" },
+        {
+          "chords": "B@6",
+          "notes": "D2~+A2~+E0~:2 D2+A2+E0:2 ex+Bx+Gx+Dx+Ax+Ex:2 B4+G4+D4+A2:2 B4~+G4~+D4~+A2~:2 B4+G4+D4+A2:2*2 Bx+Gx+Dx+Ax:2"
+        },
+        { "chords": "F#5 E5@14", "notes": "@fs-chug" },
+        {
+          "chords": "B@6",
+          "notes": "D2~+A2~+E0~:2 D2+A2+E0:2 ex+Bx+Gx+Dx+Ax+Ex:2 B4+G4+D4+A2:2 B4~+G4~+D4~+A2~:2 B4+G4+D4+A2:2*2 r:2"
+        },
+
+        { "chords": "D@8", "notes": "@mel-d", "section": "D" },
+        { "chords": "A", "notes": "@mel-a" },
+        { "chords": "E", "notes": "B5:2 B5:2 e7:4 B5:2 B5:2 B5:2 e4:2" },
+        { "chords": "F#m@6 E@10", "notes": "e4~:2 e5:4 e7:2 e7~:2 e5:6" },
+        { "chords": "D", "notes": "@mel-d" },
+        { "chords": "A", "notes": "@mel-a" },
+        { "chords": "E", "notes": "B5:2 B5:2 e7:4 B5:2 B5:2 e7:2 e4:2" },
+        { "chords": "F#m@6 E@10", "notes": "e4~:2 e5:4 e7:2 e7~:2 B5:2 B5:4" },
+
+        { "notes": "r:16", "section": "E" },
+        "r:16",
+        "r:16",
+        "r:16",
+
+        { "chords": "F#5", "notes": "@riff-fs", "dynamics": "mp" },
+        { "chords": "E5 B5@8", "notes": "A7:2 A7:2 D6:2 A7:2 D9:2 D9:2 G7.:2 D9:2" },
+        { "chords": "F#5", "notes": "@riff-fs" },
+        { "chords": "E5 B5@8", "notes": "A7:2 A7:2 D6:2 A7:2 D9a+A9a+E7a:2 r:2 D9a+A9a+E7a:2 r:2" },
+
+        { "notes": "r:16", "section": "F" },
+        "r:16",
+        "r:16",
+        "r:16",
+        "r:16",
+        "r:16",
+        "r:16",
+        "r:16",
+
+        { "chords": "D A@14", "notes": "@d-struck", "section": "G" },
+        "@a-hold",
+        { "chords": "E", "notes": "@e-drive" },
+        "@e-push",
+        { "chords": "D A@14", "notes": "@d-tied" },
+        "@a-hold",
+        { "chords": "E", "notes": "@e-drive" },
+        "@e-turn",
+        "D9:2 r:2 r:4 r:8"
+      ]
+    }
+  ]
+}

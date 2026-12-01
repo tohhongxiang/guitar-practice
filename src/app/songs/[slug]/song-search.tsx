@@ -7,7 +7,7 @@ import { useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { SearchInput } from "@/components/search-input";
 import { Button } from "@/components/ui/button";
-import { byTitle, findSongs } from "@/lib/songs";
+import { byTitle, findSongs } from "@/lib/library";
 import { cn } from "@/lib/utils";
 
 /** The row above a song: a link back to all songs, and a button that opens a drawer to search the songs. */

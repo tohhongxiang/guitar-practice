@@ -18,8 +18,10 @@ export type Hit = {
   from?: number;
   glides?: { at: number; midi: number; step?: boolean }[];
   bend?: number;
-  slideOut?: boolean;
-  vibrato?: boolean;
+  /** Slides off the note at its end. */
+  slideOff?: "down" | "up";
+  /** When vibrato starts, after the start of the note. */
+  vibratoFrom?: number;
   harmonic?: boolean;
   muted?: boolean;
   palmMute?: boolean;
@@ -147,7 +149,7 @@ function pickScrape(ctx: AudioContext, start: number, length: number, level: num
 }
 
 function ringNote(ctx: AudioContext, buffer: AudioBuffer, hit: Hit, start: number, dest: AudioNode) {
-  const { midi, length, gain: level = 1, from, glides = [], bend, slideOut, vibrato, harmonic, palmMute } = hit;
+  const { midi, length, gain: level = 1, from, glides = [], bend, slideOff, vibratoFrom, harmonic, palmMute } = hit;
   const sample = sampleMidi(midi);
   const src = new AudioBufferSourceNode(ctx, { buffer });
   const gain = new GainNode(ctx, { gain: SAMPLE_GAIN * level });
@@ -188,15 +190,15 @@ function ringNote(ctx: AudioContext, buffer: AudioBuffer, hit: Hit, start: numbe
     settled = arrive;
     pitchAt.exponentialRampToValueAtTime(rate(pitch, sample), settled);
   }
-  if (slideOut) {
+  if (slideOff) {
     pitchAt.setValueAtTime(rate(pitch, sample), (settled + end) / 2);
-    pitchAt.exponentialRampToValueAtTime(rate(pitch - 7, sample), end);
+    pitchAt.exponentialRampToValueAtTime(rate(pitch + (slideOff === "up" ? 5 : -7), sample), end);
   }
-  if (vibrato) {
+  if (vibratoFrom !== undefined) {
     const lfo = new OscillatorNode(ctx, { frequency: 5.5 });
     const depth = new GainNode(ctx, { gain: VIBRATO_CENTS });
     lfo.connect(depth).connect(src.detune);
-    lfo.start(start + 0.15);
+    lfo.start(start + vibratoFrom + 0.15);
     lfo.stop(end);
     playing.push({ src: lfo, gain: depth });
   }
@@ -248,6 +250,8 @@ export async function playHits(hits: Hit[], clicks: Click[] = []): Promise<numbe
   const run = ++generation;
   const current = getEngine();
   const { ctx, out } = current;
+  // The system may have suspended the audio (iOS after a call or a lock): Play is a user gesture, so it may resume it.
+  if (ctx.state !== "running") void ctx.resume();
   const route = (id: Bus | undefined) => (id === undefined ? out : bus(current, id));
   let loaded: AudioBuffer[];
   try {

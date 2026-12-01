@@ -99,7 +99,18 @@ class FakeBuffer {
 }
 
 class FakeContext {
+  static last: FakeContext | undefined;
+  constructor() {
+    FakeContext.last = this;
+  }
   currentTime = 10;
+  state = "suspended";
+  resumed = 0;
+  resume() {
+    this.resumed++;
+    this.state = "running";
+    return Promise.resolve();
+  }
   sampleRate = 100;
   destination = new FakeNode();
   createBuffer(_channels: number, length: number) {
@@ -207,4 +218,12 @@ test("muted notes thump and scrapes rasp instead of ringing the sample", async (
     ["FakeBufferSource", 11.03, expect.closeTo(13.33, 6)],
     ["FakeOscillator", 11.03, expect.closeTo(13.33, 6)],
   ]);
+});
+
+test("playing resumes audio that the system suspended", async () => {
+  await strum([52]);
+  expect(FakeContext.last?.state).toBe("running");
+  const resumed = FakeContext.last?.resumed ?? 0;
+  await strum([52]);
+  expect(FakeContext.last?.resumed).toBe(resumed);
 });

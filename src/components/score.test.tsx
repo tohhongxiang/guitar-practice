@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, mock, spyOn, test } from "bun:test";
 import { act, createEvent, fireEvent, render, waitFor } from "@testing-library/react";
-import { loadSong, type Section, SONGS, timeline } from "@/lib/songs";
+import { SONGS } from "@/lib/library";
+import { loadSong, type Section, timeline } from "@/lib/songs";
 import { Score } from "./score";
 import { fitWidths } from "./score-render";
 
@@ -306,4 +307,52 @@ test("fitWidths widens a crowded bar and keeps the others even", () => {
   expect(fitWidths([100, 100], 400)).toEqual([200, 200]);
   // Too little room for all: each bar keeps its part of the need.
   expect(fitWidths([300, 100], 200)).toEqual([150, 50]);
+});
+
+test("draws section letters, texts, repeat counts, slashes, repeat-bar signs and grace slides, with and without notation", async () => {
+  const marked = loadSong({
+    slug: "t",
+    title: "T",
+    artist: "A",
+    bpm: 90,
+    key: "Bb",
+    parts: [
+      {
+        name: "Gtr",
+        bars: [
+          { notes: "r:4", pickup: true },
+          { notes: "G(4s)6:8 B5<:8", section: "A", text: "Develop", repeat: "start" },
+          { simile: true },
+          { notes: "/:4*4", repeat: "end", times: 3 },
+          "/:16",
+          "/~:16",
+          "B7:4 B7~u:4 B7r:8",
+          // A grace chord with one slur, vibrato over a tie, a tied note in brackets, triplets.
+          { notes: "e(4)5+G(5)6:8/3*3 G6v:4 G6~=v:4", tabText: "w/pick" },
+        ],
+      },
+    ],
+  });
+  for (const notation of [true, false]) {
+    const { container, unmount } = render(
+      <Score
+        song={marked}
+        bars={marked.parts[0].bars}
+        notation={notation}
+        active={-1}
+        follow={false}
+        onSeek={() => {}}
+        {...noSection}
+      />,
+    );
+    await waitFor(() => expect(container.querySelector("[data-slot=score-skeleton]") === null).toBe(true), {
+      timeout: 10_000,
+    });
+    const texts = [...container.querySelectorAll("[data-row] text")].map((el) => el.textContent);
+    // The repeat-bar sign is Bravura's, and the pickup has no number.
+    for (const text of ["A", "Develop", "Play 3 times", "", "1", "w/pick", "[6]"]) expect(texts).toContain(text);
+    // A bend in steps prints the frets it sounds at, in brackets, under BU and BD.
+    for (const text of ["BU", "(8)", "BD", "(7)"]) expect(texts).toContain(text);
+    unmount();
+  }
 });

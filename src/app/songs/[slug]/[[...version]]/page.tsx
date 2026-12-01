@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { SONGS, songVersion, versionsOf } from "@/lib/songs";
+import { SONGS, songVersion, versionsOf } from "@/lib/library";
 import { Player } from "../player";
 
 // /songs/<slug> is the default version, /songs/<slug>/<version> any other.

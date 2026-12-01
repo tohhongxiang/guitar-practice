@@ -1,31 +1,4 @@
 import { z } from "zod";
-import asuNoYozora from "@/songs/asu-no-yozora-shoukaihan/studio.json";
-import asuNoYozoraInfo from "@/songs/asu-no-yozora-shoukaihan/metadata.json";
-import loneliness from "@/songs/guitar-loneliness-blue-planet/studio.json";
-import lonelinessInfo from "@/songs/guitar-loneliness-blue-planet/metadata.json";
-import constellation from "@/songs/if-i-could-be-a-constellation/studio.json";
-import constellationInfo from "@/songs/if-i-could-be-a-constellation/metadata.json";
-import matasaburo from "@/songs/matasaburo/studio.json";
-import matasaburoInfo from "@/songs/matasaburo/metadata.json";
-import missingYou from "@/songs/officially-missing-you/studio.json";
-import missingYouInfo from "@/songs/officially-missing-you/metadata.json";
-import onBroadway from "@/songs/on-broadway/studio.json";
-import onBroadwayInfo from "@/songs/on-broadway/metadata.json";
-import payphone from "@/songs/payphone/studio.json";
-import payphoneInfo from "@/songs/payphone/metadata.json";
-import senbonzakura from "@/songs/senbonzakura/studio.json";
-import senbonzakuraInfo from "@/songs/senbonzakura/metadata.json";
-import starryNightEasy from "@/songs/starry-night/easy.json";
-import starryNight from "@/songs/starry-night/studio.json";
-import starryNightInfo from "@/songs/starry-night/metadata.json";
-import stillIntoYou from "@/songs/still-into-you/studio.json";
-import stillIntoYouInfo from "@/songs/still-into-you/metadata.json";
-import kids from "@/songs/the-kids-arent-alright/studio.json";
-import kidsInfo from "@/songs/the-kids-arent-alright/metadata.json";
-import blackParade from "@/songs/welcome-to-the-black-parade/studio.json";
-import blackParadeInfo from "@/songs/welcome-to-the-black-parade/metadata.json";
-import whatYouKnow from "@/songs/what-you-know/studio.json";
-import whatYouKnowInfo from "@/songs/what-you-know/metadata.json";
 import type { Click, Hit } from "./audio";
 import { STRING_NAMES, TUNING } from "./music";
 
@@ -33,6 +6,8 @@ const BAR = 16;
 export const BEAT = 4;
 const COUNT_IN = BAR;
 export const TRIPLET = 4 / 3;
+/** Triplet eighths and triplet quarters. Each comes in threes of one length. */
+export const TRIPLETS = [TRIPLET, TRIPLET * 2];
 export const NOTE_VALUES: Record<number, string> = {
   1: "16",
   2: "8",
@@ -43,16 +18,19 @@ export const NOTE_VALUES: Record<number, string> = {
   12: "hd",
   16: "w",
   [TRIPLET]: "8",
+  [TRIPLET * 2]: "q",
 };
 
 /** The letters after a note that say how it is played: "E5~" is tied. A slide is "s", or "S" to pick the note again. */
 const MARKS = {
   tie: "~",
+  shown: "=",
   hammer: "h",
   slide: "sS",
   repick: "S",
   slideIn: "/",
   slideOut: ">",
+  slideUp: "<",
   bend: "b",
   halfBend: "u",
   quarterBend: "q",
@@ -78,10 +56,12 @@ export type SongNote = {
   string: number;
   fret: number | null;
   grace?: number;
+  graceSlide?: boolean;
   trill?: number;
   scrape?: boolean;
 } & Record<Technique, boolean>;
-type SongEvent = { at: number; length: number; notes: SongNote[] };
+/** A slash is a beat of rhythm with no pitch (an improvised solo): drawn, silent. */
+type SongEvent = { at: number; length: number; notes: SongNote[]; slash?: "struck" | "tied" };
 type Mark = { name: string; at: number };
 const JUMPS = ["D.S. al Coda", "D.S. al Fine", "D.C. al Coda", "D.C. al Fine"] as const;
 const DYNAMICS = { pp: 0.4, p: 0.55, mp: 0.75, mf: 1, f: 1.25, ff: 1.5 };
@@ -100,6 +80,20 @@ export type Bar = {
   coda?: boolean;
   fine?: boolean;
   jump?: (typeof JUMPS)[number];
+  /** A double barline at the end of the bar. A section letter on the next bar draws one too. */
+  barline?: "double";
+  /** A section letter, boxed over the bar. */
+  section?: string;
+  /** An instruction printed over the bar. */
+  text?: string;
+  /** An instruction printed between the staves, over the tab. */
+  tabText?: string;
+  /** On a bar that ends a repeat: how often the repeated bars play, if not twice. */
+  times?: number;
+  /** A short or unnumbered first bar. */
+  pickup?: boolean;
+  /** Printed as the one-bar repeat sign; its notes are those of the bar before. */
+  simile?: boolean;
 };
 /** `bars` as printed; `played` in playing order, repeats and jumps unrolled, sharing the same Bar objects. */
 type Part = { name: string; bars: Bar[]; played: Bar[] };
@@ -116,6 +110,7 @@ export type Song = {
   style?: string;
   key: string;
   capo?: number;
+  swing?: boolean;
   tempos?: { bar: number; bpm: number }[];
   parts: Part[];
 };
@@ -128,7 +123,7 @@ const sixteenths = (s: string) => {
 };
 
 const NOTE = new RegExp(
-  String.raw`^([EADGBe])(?:\((\d+)\))?(\d+|x)(?:-(\d+))?([${Object.values(MARKS)
+  String.raw`^([EADGBe])(?:\((\d+)(s)?\))?(\d+|x)(?:-(\d+))?([${Object.values(MARKS)
     .join("")
     .replace(/[\\\]^-]/g, "\\$&")}]*)$`,
 );
@@ -152,6 +147,12 @@ const TRILL = 1 / 2;
 const TREMOLO = 1 / 2;
 
 /** How far a bend goes, in semitones: a whole step unless marked half or quarter. */
+/** A bend in steps: a tied note that bends, as books print it (BU), with its own rhythm. It sounds bent. */
+export const stepBend = (n: SongNote) => n.tie && bendAmount(n) > 0;
+
+/** Which way a note slides off at its end, if it does. */
+const slideOff = (n: SongNote) => (n.slideUp ? "up" : n.slideOut ? "down" : undefined);
+
 export const bendAmount = (n: SongNote) => (n.halfBend ? 1 : n.quarterBend ? 0.5 : n.bend || n.preBend ? 2 : 0);
 
 function parseNotes(notes: string, src: string): SongNote[] {
@@ -160,11 +161,12 @@ function parseNotes(notes: string, src: string): SongNote[] {
   return notes.split("+").map((n) => {
     const m = n.match(NOTE);
     if (!m) throw new Error(`Bad note "${n}" in "${src}"`);
-    const [, string, grace, fret, trill, mk] = m;
+    const [, string, grace, graceSlide, fret, trill, mk] = m;
     return {
       string: STRING_NAMES.indexOf(string),
       fret: fret === "x" ? null : Number(fret),
       ...(grace && { grace: Number(grace) }),
+      ...(graceSlide && { graceSlide: true }),
       ...(trill && { trill: Number(trill) }),
       ...techniques(mk),
     };
@@ -181,7 +183,9 @@ export function parseBar(src: string): SongEvent[] {
       if (!timing) throw new Error(`Bad event "${token}" in "${src}": no duration`);
       const [dur, times = "1"] = timing.split("*");
       return Array.from({ length: Number(times) }, () => {
-        const event = { at, length: sixteenths(dur), notes: parseNotes(notes, src) };
+        const slash = notes === "/" ? "struck" : notes === "/~" ? "tied" : undefined;
+        const length = sixteenths(dur);
+        const event: SongEvent = { at, length, notes: slash ? [] : parseNotes(notes, src), ...(slash && { slash }) };
         at += event.length;
         return event;
       });
@@ -204,13 +208,43 @@ export const noteMidi = (n: SongNote, chord: SongNote[], capo = 0) =>
     ? (chord.find((c) => c.fret !== null)?.fret ?? 5)
     : n.harmonic
       ? HARMONICS[n.fret]
-      : n.fret + (n.artificial ? 12 : n.pinch ? PINCH : 0));
+      : n.fret + (n.artificial ? 12 : n.pinch ? PINCH : 0) + (stepBend(n) ? bendAmount(n) : 0));
 
 const meter = (bar: Bar) => (bar.time ?? "4/4").split("/").map(Number);
 
-function barLength(bar: Bar) {
+/** The length the time signature gives a bar. */
+function fullLength(bar: Bar) {
   const [count, unit] = meter(bar);
   return (count * BAR) / unit;
+}
+
+const eventsLength = (events: SongEvent[]) => Math.round(events.reduce((sum, e) => sum + e.length, 0) * 1000) / 1000;
+
+/** A pickup is as long as its notes. */
+const barLength = (bar: Bar) => (bar.pickup ? eventsLength(bar.events) : fullLength(bar));
+
+/** The number printed at bar `i`, counted from 0: a pickup bar has none, so the bar after it is bar 1. */
+export const barNumber = (bars: Bar[], i: number) => (bars[0]?.pickup ? i : i + 1);
+
+/** How the page names bar `i`: its number, or "pickup". */
+export const barLabel = (bars: Bar[], i: number) =>
+  bars[0]?.pickup && i === 0 ? "pickup" : String(barNumber(bars, i));
+
+/** How many numbered bars the song has. */
+export const barCount = (bars: Bar[]) => barNumber(bars, bars.length - 1);
+
+/** Where a position sounds: as written, or (`swung`) with a swing feel. */
+type Feel = (pos: number) => number;
+const straight: Feel = (pos) => pos;
+export const feelOf = (song: Pick<Song, "swing">): Feel => (song.swing ? swung : straight);
+
+/** Where a position sounds with a swing feel: the two eighths of a beat play as a triplet quarter and eighth. A
+ * position between two sixteenths (a triplet) is written as it sounds. */
+export function swung(pos: number) {
+  const whole = Math.round(pos);
+  if (Math.abs(pos - whole) > 1e-6) return pos;
+  const beat = Math.floor(whole / BEAT) * BEAT;
+  return beat + [0, 4 / 3, 8 / 3, 10 / 3][whole - beat];
 }
 
 /** The metronome's beat, in sixteenths: a dotted quarter in 6/8, 9/8 and 12/8, else the signature's note. */
@@ -236,12 +270,13 @@ export function sectionSpan({ bars, played }: Pick<Part, "bars" | "played">, { f
   return { start: starts[first], end: starts[last + 1] };
 }
 
-export function timeline(bars: Bar[]) {
+/** Each event of the bars, with where it starts as it sounds. */
+export function timeline(bars: Bar[], feel = straight) {
   const starts = barStarts(bars);
-  return bars.flatMap((bar, b) => bar.events.map((event) => ({ event, bar: b, start: starts[b] + event.at })));
+  return bars.flatMap((bar, b) => bar.events.map((event) => ({ event, bar: b, start: feel(starts[b] + event.at) })));
 }
 
-export function songHits(bars: Bar[], from: number, sixteenth: number): Hit[] {
+export function songHits(bars: Bar[], from: number, sixteenth: number, feel = straight): Hit[] {
   const hits: Hit[] = [];
   const starts = barStarts(bars);
   const dynamics = bars.flatMap((bar, b) =>
@@ -251,8 +286,8 @@ export function songHits(bars: Bar[], from: number, sixteenth: number): Hit[] {
   const ringing: Hit[] = []; // by string
   for (const { event, start, bar } of timeline(bars)) {
     const capo = bars[bar].capo ?? 0;
-    const at = (start - from) * sixteenth;
-    const length = event.length * sixteenth;
+    const at = (feel(start) - from) * sixteenth;
+    const length = (feel(start + event.length) - feel(start)) * sixteenth;
     const level = dynamics.findLast((d) => d.start <= start + 1e-6)?.level;
     const loud = (hit: Hit) => (level === undefined ? hit : { ...hit, gain: (hit.gain ?? 1) * level });
     if (!event.notes.some((n) => n.letRing)) ringing.length = 0;
@@ -265,8 +300,12 @@ export function songHits(bars: Bar[], from: number, sixteenth: number): Hit[] {
       if (prev && (n.tie || n.release || glide)) {
         prev.length = at + length - prev.at;
         const midi = noteMidi(n, event.notes, capo);
-        if (!n.tie) (prev.glides ??= []).push({ at: at - prev.at, midi, ...(legato && !n.slide && { step: true }) });
-        if (n.slideOut) prev.slideOut = true;
+        // A tied note keeps the pitch, unless it bends in steps: the string is picked first and bent at the tied note.
+        if (!n.tie || stepBend(n))
+          (prev.glides ??= []).push({ at: at - prev.at, midi, ...(legato && !n.slide && { step: true }) });
+        // Vibrato that starts on a note the string already sounds.
+        if (n.vibrato) prev.vibratoFrom ??= at - prev.at;
+        prev.slideOff = slideOff(n) ?? prev.slideOff;
         continue;
       }
       if (n.scrape) {
@@ -293,14 +332,19 @@ export function songHits(bars: Bar[], from: number, sixteenth: number): Hit[] {
         for (let t = TRILL * sixteenth, i = 1; t < played - 1e-6; t += TRILL * sixteenth, i++)
           hit.glides.push({ at: t, midi: i % 2 ? b : a, step: true });
       }
-      if (n.slideOut) hit.slideOut = true;
+      if (slideOff(n)) hit.slideOff = slideOff(n);
       if (n.harmonic || n.artificial || n.pinch) hit.harmonic = true;
-      if (n.vibrato) hit.vibrato = true;
+      if (n.vibrato) hit.vibratoFrom = 0;
       if (n.palmMute) hit.palmMute = true;
       if (n.grace !== undefined) {
-        const g = Math.min(sixteenth, length / 2);
-        hits.push(loud({ midi: TUNING[n.string] + capo + n.grace, at, length: g }));
-        Object.assign(hit, { at: at + g, length: length - g, gain: 0.6 });
+        const midi = TUNING[n.string] + capo + n.grace;
+        // A grace note that slides is not struck again: the one note starts at the grace fret.
+        if (n.graceSlide) hit.from = midi;
+        else {
+          const g = Math.min(sixteenth, length / 2);
+          hits.push(loud({ midi, at, length: g }));
+          Object.assign(hit, { at: at + g, length: length - g, gain: 0.6 });
+        }
       }
       const h = loud(hit);
       hits.push(h);
@@ -340,10 +384,22 @@ export const secondsPerSixteenth = (bpm: number, speed: number) => 60 / bpm / 4 
 export const countInFrom = (from: number) => Math.ceil(from / BEAT) * BEAT - COUNT_IN;
 
 // Song time is counted in sixteenths of the opening tempo, so one seconds-per-sixteenth covers every tempo change.
-function stretches({ bpm, tempos = [], parts: [{ bars, played }] }: Song) {
-  const starts = barStarts(played);
-  // A tempo change takes effect where its printed bar first plays.
-  return tempos.map((t) => ({ at: starts[played.indexOf(bars[t.bar - 1])], scale: bpm / t.bpm }));
+// Found once per song: schedule asks for it for every note.
+const stretchesOf = new WeakMap<Song, { at: number; scale: number }[]>();
+function stretches(song: Song) {
+  const {
+    bpm,
+    tempos = [],
+    parts: [{ bars, played }],
+  } = song;
+  let found = stretchesOf.get(song);
+  if (!found) {
+    const starts = barStarts(played);
+    // A tempo change takes effect where its printed bar first plays.
+    found = tempos.map((t) => ({ at: starts[played.indexOf(bars[t.bar - 1])], scale: bpm / t.bpm }));
+    stretchesOf.set(song, found);
+  }
+  return found;
 }
 
 export const tempoScale = (song: Song, pos: number) => stretches(song).findLast((s) => s.at <= pos)?.scale ?? 1;
@@ -379,7 +435,7 @@ export function schedule(song: Song, from: number, sixteenth: number, countIn: b
   const countSixteenth = tempoScale(song, from) * sixteenth;
   const lead = countIn ? (from - countInFrom(from)) * countSixteenth : 0;
   const after = (pos: number) => (warp(song, pos) - warp(song, from)) * sixteenth;
-  const timed = ({ at, length = 0, glides, ...hit }: Hit): Hit => {
+  const timed = ({ at, length = 0, glides, vibratoFrom, ...hit }: Hit): Hit => {
     const start = after(from + at);
     const since = (offset: number) => after(from + at + offset) - start;
     return {
@@ -387,10 +443,11 @@ export function schedule(song: Song, from: number, sixteenth: number, countIn: b
       at: lead + start,
       length: since(length),
       ...(glides && { glides: glides.map((g) => ({ ...g, at: since(g.at) })) }),
+      ...(vibratoFrom !== undefined && { vibratoFrom: since(vibratoFrom) }),
     };
   };
   const hits = song.parts.flatMap((p, part) =>
-    songHits(p.played, from, 1)
+    songHits(p.played, from, 1, feelOf(song))
       .filter((h) => from + h.at < until - 1e-6)
       .map((h) => ({ ...timed(h), part })),
   );
@@ -408,7 +465,8 @@ const TIME = z.string().regex(/^([1-9]|1[0-9])\/(1|2|4|8|16)$/, "a time signatur
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 const BarSource = z.strictObject({
-  notes: z.string(),
+  /** Left out on a simile bar: it has the notes of the bar before it. */
+  notes: z.string().optional(),
   repeat: z.enum(["start", "end", "both"]).optional(),
   ending: z.number().int().min(1).max(9).optional(),
   segno: z.literal(true).optional(),
@@ -422,6 +480,13 @@ const BarSource = z.strictObject({
   dynamics: z.string().optional(),
   capo: CAPO.optional(),
   time: TIME.optional(),
+  barline: z.literal("double").optional(),
+  section: z.string().min(1).max(3).optional(),
+  text: z.string().min(1).optional(),
+  tabText: z.string().min(1).optional(),
+  times: z.number().int().min(3).max(9).optional(),
+  pickup: z.literal(true).optional(),
+  simile: z.literal(true).optional(),
 });
 type BarSource = z.infer<typeof BarSource>;
 const BarEntry = z.union([z.string(), BarSource]);
@@ -439,6 +504,7 @@ const SongFile = z.strictObject({
   key: KEY,
   capo: CAPO.optional(),
   time: TIME.optional(),
+  swing: z.literal(true).optional(),
   comment: z.string().optional(),
   tempos: z.array(z.strictObject({ bar: z.number().int().min(2), bpm: z.number().positive() })).optional(),
   phrases: z.record(z.string().regex(/^[\w-]+$/), z.union([z.string(), z.array(BarEntry)])).default({}),
@@ -450,8 +516,9 @@ const DRAWABLE = Object.keys(NOTE_VALUES).map(Number);
 
 function tripletsInThrees(events: SongEvent[]) {
   for (let k = 0; k < events.length; k++) {
-    if (events[k].length !== TRIPLET) continue;
-    if (!events.slice(k, k + 3).every((e) => e.length === TRIPLET) || k + 3 > events.length) return false;
+    const { length } = events[k];
+    if (!TRIPLETS.includes(length)) continue;
+    if (!events.slice(k, k + 3).every((e) => e.length === length) || k + 3 > events.length) return false;
     k += 2;
   }
   return true;
@@ -461,8 +528,12 @@ function barProblems(bar: Bar, dynamics: Mark[]) {
   const { events, chords, capo = 0 } = bar;
   const length = barLength(bar);
   const problems: string[] = [];
-  const total = Math.round(events.reduce((sum, e) => sum + e.length, 0) * 1000) / 1000;
-  if (total !== length) problems.push(`adds up to ${total} sixteenths, not ${length}`);
+  const total = eventsLength(events);
+  if (!bar.pickup && total !== length) problems.push(`adds up to ${total} sixteenths, not ${length}`);
+  // Whole beats, so the count-in, the metronome and the swing stay on the beat.
+  if (bar.pickup && (total > fullLength(bar) || total % BEAT !== 0))
+    problems.push(`is a pickup of ${total} sixteenths, not whole beats of at most one bar`);
+  if (bar.times && bar.repeat !== "end" && bar.repeat !== "both") problems.push('has "times" but ends no repeat');
   const odd = events.find((e) => !DRAWABLE.includes(e.length));
   if (odd) problems.push(`has a note ${odd.length} sixteenths long, which the score can't draw`);
   if (!tripletsInThrees(events)) problems.push("has triplets not in threes");
@@ -471,6 +542,7 @@ function barProblems(bar: Bar, dynamics: Mark[]) {
   for (const d of dynamics)
     if (!isDynamic(d)) problems.push(`has dynamic "${d.name}", not one of ${Object.keys(DYNAMICS).join(" ")}`);
   for (const n of events.flatMap((e) => e.notes)) {
+    if (n.shown && !n.tie) problems.push('has a "=" on a note that is not tied');
     if (n.fret !== null && n.fret + capo > 24)
       problems.push(`has fret ${n.fret}${capo ? ` above a capo at ${capo}` : ""}`);
     if (n.harmonic && (n.fret === null || !(n.fret in HARMONICS)))
@@ -504,7 +576,7 @@ export function playOrder(bars: Bar[]): number[] {
       continue;
     }
     if (closes(bar) && !jump) {
-      if (pass < 2 || (bar.ending ?? 0) < lastEnding(i)) {
+      if (pass < (bar.times ?? 2) || (bar.ending ?? 0) < lastEnding(i)) {
         pass++;
         i = from - 1;
         continue;
@@ -543,7 +615,7 @@ export const loadSong = (json: unknown): Song =>
       entries.flatMap((entry, i) => {
         const bare = typeof entry === "string";
         const bar = bare ? { notes: entry } : entry;
-        const ref = bar.notes.match(REF);
+        const ref = bar.notes?.match(REF);
         if (!ref) return [bar];
         const [, name, times] = ref;
         const at = bare ? [...path, i] : [...path, i, "notes"];
@@ -560,32 +632,33 @@ export const loadSong = (json: unknown): Song =>
     const parts = file.parts.map(({ name, bars }, p) => {
       let capo = file.capo ?? 0;
       let time = file.time ?? "4/4";
+      // The notes a one-bar repeat sign plays again: those of the last bar written out.
+      let written: string | undefined;
       return {
         name,
         bars: expand(bars, ["parts", p, "bars"]).map((source, b): Bar => {
           const where = ["parts", p, "bars"];
           capo = source.capo ?? capo;
           time = source.time ?? time;
-          const { repeat, ending, segno, toCoda, coda, fine, jump } = source;
+          const { notes, chords, key, dynamics, capo: _, time: __, comment: ___, ...marks } = source;
+          written = notes ?? written;
+          const played = source.simile ? written : notes;
           try {
-            const marks = parseMarks(source.dynamics ?? "");
+            if (source.simile && (notes !== undefined || b === 0))
+              throw new Error('a "simile" bar has no notes of its own and comes after another bar');
+            if (played === undefined) throw new Error('a bar needs "notes"');
+            const dynamicMarks = parseMarks(dynamics ?? "");
             const bar: Bar = {
-              chords: parseMarks(source.chords ?? ""),
-              events: parseBar(source.notes),
-              ...(source.key && { key: source.key }),
-              ...(source.dynamics && { dynamics: marks.filter(isDynamic) }),
+              ...marks,
+              chords: parseMarks(chords ?? ""),
+              events: parseBar(played),
+              ...(key && { key }),
+              ...(dynamics && { dynamics: dynamicMarks.filter(isDynamic) }),
               ...(capo > 0 && { capo }),
               ...(time !== "4/4" && { time }),
-              repeat,
-              ending,
-              segno,
-              toCoda,
-              coda,
-              fine,
-              jump,
             };
-            for (const problem of barProblems(bar, marks))
-              fail(where, `${name} bar ${b + 1} ${problem}: "${source.notes}"`);
+            for (const problem of barProblems(bar, dynamicMarks))
+              fail(where, `${name} bar ${b + 1} ${problem}: "${played}"`);
             return bar;
           } catch (e) {
             fail(where, `${name} bar ${b + 1}: ${e instanceof Error ? e.message : String(e)}`);
@@ -594,8 +667,11 @@ export const loadSong = (json: unknown): Song =>
         }),
       };
     });
-    for (const [p, { name, bars }] of parts.entries())
+    for (const [p, { name, bars }] of parts.entries()) {
       for (const problem of navigationProblems(bars)) fail(["parts", p, "bars"], `${name} ${problem}`);
+      for (const [b, bar] of bars.entries())
+        if (bar.pickup && b > 0) fail(["parts", p, "bars"], `${name} bar ${b + 1}: only the first bar can be a pickup`);
+    }
     const orders = parts.map((p) => playOrder(p.bars));
     const played = parts.map((p, i) => ({ ...p, played: orders[i].map((b) => p.bars[b]) }));
     if (parts.some((p) => p.bars.length !== parts[0].bars.length)) {
@@ -603,8 +679,12 @@ export const loadSong = (json: unknown): Song =>
         ["parts"],
         `parts play side by side, so need the same number of bars: ${parts.map((p) => `${p.name} ${p.bars.length}`).join(", ")}`,
       );
-    } else if (parts.some((p) => p.bars.some((bar, b) => bar.time !== parts[0].bars[b].time))) {
-      fail(["parts"], "parts play side by side, so each bar needs the same time signature in all of them");
+    } else if (
+      parts.some((p) =>
+        p.bars.some((bar, b) => bar.time !== parts[0].bars[b].time || barLength(bar) !== barLength(parts[0].bars[b])),
+      )
+    ) {
+      fail(["parts"], "parts play side by side, so each bar needs the same time signature and length in all of them");
     } else if (orders.some((o) => o.join() !== orders[0].join())) {
       fail(["parts"], "parts play side by side, so need the same repeats, endings and jumps");
     }
@@ -612,14 +692,22 @@ export const loadSong = (json: unknown): Song =>
       if (bar > (parts[0]?.bars.length ?? 0) || bar <= (all[i - 1]?.bar ?? 1))
         fail(["tempos", i, "bar"], `tempo changes need rising bar numbers inside the song, not ${bar}`);
     });
-    const { slug, version, title, artist, source, url, bpm, style, key, capo, tempos } = file;
-    return { slug, version, title, artist, source, url, bpm, style, key, capo, tempos, parts: played };
+    const { slug, version, title, artist, source, url, bpm, style, key, capo, swing, tempos } = file;
+    return { slug, version, title, artist, source, url, bpm, style, key, capo, swing, tempos, parts: played };
   }).parse(json);
 
 // What a song's versions share, from its metadata.json. A version file may override all but the title and artist.
 const Metadata = z.strictObject({
-  ...SongFile.pick({ source: true, url: true, bpm: true, style: true, key: true, capo: true, time: true }).partial()
-    .shape,
+  ...SongFile.pick({
+    source: true,
+    url: true,
+    bpm: true,
+    style: true,
+    key: true,
+    capo: true,
+    time: true,
+    swing: true,
+  }).partial().shape,
   ...SongFile.pick({ title: true, artist: true }).shape,
 });
 
@@ -631,37 +719,4 @@ export function loadVersions(slug: string, metadata: unknown, versions: Record<s
     if (taken.length) throw new Error(`${slug}/${version}.json can't set ${taken.join(", ")}`);
     return loadSong({ ...shared, ...file, slug, version });
   });
-}
-
-const LIBRARY = [
-  loadVersions("asu-no-yozora-shoukaihan", asuNoYozoraInfo, { studio: asuNoYozora }),
-  loadVersions("guitar-loneliness-blue-planet", lonelinessInfo, { studio: loneliness }),
-  loadVersions("if-i-could-be-a-constellation", constellationInfo, { studio: constellation }),
-  loadVersions("matasaburo", matasaburoInfo, { studio: matasaburo }),
-  loadVersions("officially-missing-you", missingYouInfo, { studio: missingYou }),
-  loadVersions("on-broadway", onBroadwayInfo, { studio: onBroadway }),
-  loadVersions("payphone", payphoneInfo, { studio: payphone }),
-  loadVersions("senbonzakura", senbonzakuraInfo, { studio: senbonzakura }),
-  loadVersions("starry-night", starryNightInfo, { studio: starryNight, easy: starryNightEasy }),
-  loadVersions("still-into-you", stillIntoYouInfo, { studio: stillIntoYou }),
-  loadVersions("the-kids-arent-alright", kidsInfo, { studio: kids }),
-  loadVersions("welcome-to-the-black-parade", blackParadeInfo, { studio: blackParade }),
-  loadVersions("what-you-know", whatYouKnowInfo, { studio: whatYouKnow }),
-];
-
-/** One entry per song: its default version. */
-export const SONGS: Song[] = LIBRARY.map(([song]) => song);
-
-export const versionsOf = (slug: string): Song[] => LIBRARY.find(([song]) => song.slug === slug) ?? [];
-
-/** A version of a song by name; with no name, its default version. */
-export const songVersion = (slug: string, version?: string) =>
-  version ? versionsOf(slug).find((s) => s.version === version) : versionsOf(slug)[0];
-
-/** The order of the songs index. */
-export const byTitle = (a: Song, b: Song) => a.title.localeCompare(b.title);
-
-export function findSongs(query: string) {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return SONGS.filter((s) => words.every((w) => `${s.title} ${s.artist} ${s.source ?? ""}`.toLowerCase().includes(w)));
 }
