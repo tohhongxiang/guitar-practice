@@ -328,6 +328,17 @@ test("a one-bar repeat sign stands for the notes of its bar", async () => {
   expect(times(texts(await drawBars(["e0:16", { simile: true }], { notation: false })), "\uE500")).toBe(1);
 });
 
+test("chord names close together each start at their note: their bar takes the room they need", async () => {
+  const names = ["Emadd11/G", "Esus4/G#"].flatMap((n) => [n, n]).flatMap((n) => [n, n]);
+  const chords = names.map((n, i) => (i ? `${n}@${2 * i}` : n)).join(" ");
+  const score = await drawBars(["e0:1*16", { chords, notes: "e0:2*8" }, "e0:1*16", "e0:1*16"], { notation: false });
+  const starts = all(score, `${OVER} text`)
+    .filter((el) => /^E[ms]/.test(el.textContent ?? ""))
+    .map((el) => num(el, "x"));
+  const eighths = frets(score).slice(16, 24);
+  expect(starts.map((x, i) => Math.round(x - eighths[i].x))).toEqual(Array(8).fill(1));
+});
+
 test("a note that is not in the key is spelt as the chord has it", async () => {
   const plain = await drawBars(["G3:16"], { key: "E" });
   const overChord = await drawBars([{ chords: "C7", notes: "G3:16" }], { key: "E" });

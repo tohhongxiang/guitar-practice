@@ -71,6 +71,8 @@ const TAB_GAP = 4;
 const LINK_ROOM = 10;
 // How far a chord name may reach into the side padding of the page (16px or more).
 const NAME_EDGE = 12;
+// How many times a row of so many bars is drawn again with its crowded bars wider.
+const WIDEN_TRIES = 4;
 // How much further left a roll line sits than VexFlow puts it, to clear the tab numbers.
 const ROLL_ROOM = 6;
 // The room a slide from a grace note needs between that note and the next, for its line.
@@ -141,6 +143,8 @@ export function* render(
   // row is drawn again: with one bar less while the bars do not fit the row, then with the crowded bars wider.
   let count = 0;
   let shares: number[] | undefined;
+  let tries = 0;
+  let kept: number[] = [];
   for (let first = 0; first < bars.length; ) {
     const carried = { strings: [...carry.strings], slash: carry.slash };
     const whole = Math.min(perRow, bars.length - first);
@@ -558,13 +562,27 @@ export function* render(
         // Only the part of the gap that is in this bar grows with the bar.
         if (short > 0) grow = Math.max(grow, (short * (endX - startX)) / Math.max(1, Math.min(next, endX) - x));
       });
-      // shortcut: names widen a bar by half at most. Past that the names move left off their notes (fitNames).
+      // A bar grows by half at most in one go: where a name is near the end of its bar, the grow needed is a guess
+      // that runs large.
       if (grow > 0) need[i] = Math.max(need[i], widths[i] + Math.min(grow, widths[i] / 2));
     });
-    if (count > 1 && !shares && need.some((n, i) => n > widths[i])) {
+    // What a bar needed in an earlier drawing of the row, it still needs: the row ends with fewer bars, not with a bar
+    // that gave its room to its neighbour.
+    need.forEach((n, i) => (need[i] = Math.max(n, kept[i] ?? 0)));
+    kept = need;
+    // The notes do not spread quite in step with their bar, so a row with wider bars can still be crowded: it is drawn
+    // again, a few times at most.
+    if (count > 1 && tries < WIDEN_TRIES && need.some((n, i) => n > widths[i] + 0.5)) {
       const total = need.reduce((a, b) => a + b, 0);
-      if (total > rowW) count--;
-      else shares = fitWidths(need, Math.max(total, count * even));
+      if (total > rowW) {
+        count--;
+        shares = undefined;
+        kept = [];
+        tries = 0;
+      } else {
+        shares = fitWidths(need, Math.max(total, count * even));
+        tries++;
+      }
       carry = carried;
       row.remove();
       continue;
@@ -602,6 +620,8 @@ export function* render(
     first += anchors.length;
     count = 0;
     shares = undefined;
+    tries = 0;
+    kept = [];
     yield first;
   }
   return { notes: drawn, bars: boxes };
