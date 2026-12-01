@@ -27,7 +27,7 @@
         background: var(--wash);
       }
       &:hover [data-slot="song-title"] {
-        background: var(--mark-words);
+        background: var(--mark-fill);
         color: var(--on-mark);
       }
     }
@@ -37,7 +37,7 @@
       transition-duration: 0s;
     }
     &:active [data-slot="song-title"] {
-      background: var(--mark-words);
+      background: var(--mark-fill);
       color: var(--on-mark);
     }
   }

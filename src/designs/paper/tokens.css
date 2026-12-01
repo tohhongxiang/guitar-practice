@@ -24,9 +24,8 @@
   --rule-strong: color-mix(in srgb, var(--ink) 62%, transparent); /* box outlines */
   --tex-crease: url("./tex/crease-light.avif"); /* shade and light of the creases: a 1200px tile that repeats with no seam */
   --tex-mark: url("./tex/mark-light.svg");
-  /* A stroke of the marker: inside a ruled box, over a line of words, over the whole of a part, or short, under an icon. */
+  /* A stroke of the marker: inside a ruled box, over words or the whole of a part, or short, under an icon. */
   --mark-box: var(--tex-mark) center / calc(100% - var(--mark-x)) calc(100% - var(--mark-y)) no-repeat;
-  --mark-words: var(--tex-mark) center 60% / 100% 80% no-repeat;
   --mark-fill: var(--tex-mark) center / 100% 100% no-repeat;
   --mark-under: var(--tex-mark) center bottom var(--rule-thick) / 70% var(--mark-y) no-repeat;
   /* The torn edge of a slip: one side of a sheet torn from a pad, 5px deep, fine jags on a slow wave. The other sides

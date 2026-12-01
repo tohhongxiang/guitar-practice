@@ -121,6 +121,8 @@
         display: inline;
         margin-inline: calc(-1 * var(--space-1));
         padding-inline: var(--space-1);
+        /* Room under the letters, so the rule under a search match is on the marker and not on the page. */
+        padding-block-end: 0.12em;
         background: var(--mark-fill);
         box-decoration-break: clone;
         color: var(--on-mark);

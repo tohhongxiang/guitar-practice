@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
-import { SearchInput } from "@/components/search-input";
+import { Highlight, SearchInput } from "@/components/search-input";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectValue } from "@/components/ui/select";
@@ -39,27 +39,10 @@ function readFilters(params: URLSearchParams) {
   return { q, sort, bpm };
 }
 
-function Highlight({ text, words }: { text: string; words: string[] }) {
-  if (!words.length) return text;
-  // Longest first, so "still" wins over "st" where both match.
-  const escaped = [...words].sort((a, b) => b.length - a.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  return text.split(new RegExp(`(${escaped.join("|")})`, "i")).map((part, i) =>
-    i % 2 ? (
-      // biome-ignore lint/suspicious/noArrayIndexKey: the parts never reorder
-      <mark key={i} data-slot="highlight">
-        {part}
-      </mark>
-    ) : (
-      part
-    ),
-  );
-}
-
 export function SongList() {
   const initial = useSearchParams();
   const [params, setParams] = useState(() => new URLSearchParams(initial));
   const { q, sort, bpm } = readFilters(params);
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const filtered = bpm[0] !== MIN_BPM || bpm[1] !== MAX_BPM;
   const tempoLabel = filtered ? `${bpm[0]}–${bpm[1]} bpm` : "Any tempo";
   const changed = q !== "" || filtered || sort !== SORTS[0];
@@ -201,15 +184,15 @@ export function SongList() {
                 className="grid items-baseline gap-y-0.5 whitespace-nowrap"
               >
                 <span data-slot="song-title" className="min-w-0 whitespace-normal">
-                  <Highlight text={s.title} words={words} />
+                  <Highlight text={s.title} query={q} />
                 </span>
                 {/* The artist has the full width of the row, under the title and its numbers. */}
                 <span data-slot="song-artist" className="text-sm whitespace-normal">
-                  <Highlight text={s.artist} words={words} />
+                  <Highlight text={s.artist} query={q} />
                   {s.source && (
                     <span data-slot="song-source">
                       {" · "}
-                      <Highlight text={s.source} words={words} />
+                      <Highlight text={s.source} query={q} />
                     </span>
                   )}
                 </span>

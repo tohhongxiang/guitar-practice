@@ -67,3 +67,11 @@ test("the X empties the search, and Clear filters resets search, tempo and sort"
   expect(titles()).toEqual(byTitle);
   expect(screen.queryByRole("button", { name: /Clear filters/ })).toBeNull();
 });
+
+test("focuses the search and selects its text, so typing replaces it", () => {
+  route.search = "?q=paramore";
+  render(<SongsPage />);
+  const search = screen.getByRole<HTMLInputElement>("searchbox");
+  expect(document.activeElement === search).toBe(true);
+  expect([search.selectionStart, search.selectionEnd]).toEqual([0, "paramore".length]);
+});

@@ -319,7 +319,7 @@
       button[aria-pressed="true"] [data-slot="part-name"] {
         margin-inline: -0.25em;
         padding-inline: 0.25em;
-        background: var(--mark-words);
+        background: var(--mark-fill);
         color: var(--on-mark);
         font-weight: 700;
       }

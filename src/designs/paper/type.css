@@ -77,7 +77,23 @@
 
   [data-slot="highlight"] {
     padding-inline: var(--hairline);
-    background: var(--mark);
+    /* The same stroke of the marker as a title under the pointer, so the shape stays when the marker spreads. */
+    background: var(--mark-fill);
     color: var(--on-mark);
+
+    /* Yellow does not show on yellow: in words the marker already covers, a match is a rule of ink under it. */
+    [data-slot="song-row"]:active [data-slot="song-title"] &,
+    [data-slot="song-nav-link"][aria-current="page"] > span:first-child & {
+      background: none;
+      text-decoration: underline var(--rule-thick);
+      text-underline-offset: 0.1em;
+    }
+    @media (hover: hover) {
+      [data-slot="song-row"]:hover [data-slot="song-title"] & {
+        background: none;
+        text-decoration: underline var(--rule-thick);
+        text-underline-offset: 0.1em;
+      }
+    }
   }
 }

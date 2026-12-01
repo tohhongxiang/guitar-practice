@@ -1,4 +1,7 @@
+"use client";
+
 import { SearchIcon, XIcon } from "lucide-react";
+import { useEffect, useRef } from "react";
 
 export function SearchInput({
   label,
@@ -9,10 +12,17 @@ export function SearchInput({
   value: string;
   onChange: (value: string) => void;
 }) {
+  const input = useRef<HTMLInputElement>(null);
+  // The search is the first thing to use where it shows. A query from before is selected, so typing replaces it.
+  useEffect(() => {
+    input.current?.focus();
+    input.current?.select();
+  }, []);
   return (
     <div data-slot="search" className="relative">
       <SearchIcon className="pointer-events-none absolute top-1/2 size-4 -translate-y-1/2" />
       <input
+        ref={input}
         type="search"
         aria-label={label}
         placeholder={label}
@@ -32,5 +42,23 @@ export function SearchInput({
         </button>
       )}
     </div>
+  );
+}
+
+/** The text, with each word of the query marked where it shows. */
+export function Highlight({ text, query }: { text: string; query: string }) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return text;
+  // Longest first, so "still" wins over "st" where both match.
+  const escaped = words.sort((a, b) => b.length - a.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return text.split(new RegExp(`(${escaped.join("|")})`, "i")).map((part, i) =>
+    i % 2 ? (
+      // biome-ignore lint/suspicious/noArrayIndexKey: the parts never reorder
+      <mark key={i} data-slot="highlight">
+        {part}
+      </mark>
+    ) : (
+      part
+    ),
   );
 }

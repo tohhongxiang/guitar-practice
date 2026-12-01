@@ -5,7 +5,7 @@ import { ChevronLeftIcon, SearchIcon, SearchXIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { EmptyState } from "@/components/empty-state";
-import { SearchInput } from "@/components/search-input";
+import { Highlight, SearchInput } from "@/components/search-input";
 import { Button } from "@/components/ui/button";
 import { byTitle, findSongs } from "@/lib/library";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,7 @@ export function SongSearch({ slug }: { slug: string }) {
   const [open, setOpen] = useState(false);
   // The order of the songs index: by title.
   const songs = findSongs(query).sort(byTitle);
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   return (
     <div data-slot="song-bar" className="flex items-center justify-between gap-2">
       <Link
@@ -64,9 +65,18 @@ export function SongSearch({ slug }: { slug: string }) {
                       data-slot="song-nav-link"
                       className={cn("block w-full transition-colors duration-150", s.slug === slug && "font-medium")}
                     >
-                      <span className="block">{s.title}</span>
+                      <span className="block">
+                        <Highlight text={s.title} query={query} />
+                      </span>
                       <span data-slot="song-nav-artist" className="block text-xs">
-                        {s.artist}
+                        <Highlight text={s.artist} query={query} />
+                        {/* The drawer is narrow: the source shows only when the search matches it. */}
+                        {s.source && words.some((w) => s.source?.toLowerCase().includes(w)) && (
+                          <>
+                            {" · "}
+                            <Highlight text={s.source} query={query} />
+                          </>
+                        )}
                       </span>
                     </Link>
                   ))}
