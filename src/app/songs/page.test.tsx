@@ -87,3 +87,15 @@ test("focuses the search and selects its text, so typing replaces it", () => {
   expect(document.activeElement === search).toBe(true);
   expect([search.selectionStart, search.selectionEnd]).toEqual([0, "paramore".length]);
 });
+
+test("on a touch screen the search waits for a tap: the focus would open the keyboard over the list", () => {
+  const matchMedia = window.matchMedia;
+  window.matchMedia = ((q: string) => ({ matches: q.includes("(pointer: coarse)") })) as unknown as typeof matchMedia;
+  try {
+    route.search = "?q=paramore";
+    render(<SongsPage />);
+    expect(document.activeElement === screen.getByRole("searchbox")).toBe(false);
+  } finally {
+    window.matchMedia = matchMedia;
+  }
+});

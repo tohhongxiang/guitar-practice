@@ -14,8 +14,10 @@ export function SearchInput({
   onChange: (value: string) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  // The search is the first thing to use where it shows. A query from before is selected, so typing replaces it.
+  // The search is the first thing to use where it shows. A query from before is selected, so typing replaces it. Not
+  // on a touch screen: there the focus opens the keyboard over the list.
   useEffect(() => {
+    if (matchMedia("(hover: none), (pointer: coarse)").matches) return;
     input.current?.focus();
     input.current?.select();
   }, []);
