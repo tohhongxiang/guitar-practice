@@ -80,8 +80,10 @@ function markLine(ctx: Context, label: string, style = "") {
           x1: Math.max(x1, text.x1) + 1,
           draw: (y) => {
             text.draw(y);
-            for (let x = text.x1 + 4; x < x1 - 2; x += 6) ctx.fillRect(x, y - 3, 3, 1);
-            ctx.fillRect(Math.max(x1, text.x1), y - 3, 1, 5);
+            const middle = y - 2.5;
+            for (let x = text.x1 + 4; x < x1 - 2; x += 6) ctx.fillRect(x, middle - 0.5, 3, 1);
+            // The end tick is centred on the dashes, as the books print it.
+            ctx.fillRect(Math.max(x1, text.x1), middle - 2.5, 1, 5);
           },
         };
       }),

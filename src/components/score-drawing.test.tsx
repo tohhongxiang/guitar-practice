@@ -280,9 +280,12 @@ test("a run of palm-muted notes has one P.M. line over all of it", async () => {
   const numbers = frets(score);
   expect(numbers).toHaveLength(8);
   expect(times(texts(score), "P.M.")).toBe(1);
-  const ends = all(score, PALM_MUTE_END).map((rect) => num(rect, "x"));
+  const ends = all(score, PALM_MUTE_END);
   expect(ends).toHaveLength(1);
-  expect(ends[0]).toBeGreaterThan(numbers[7].x);
+  expect(num(ends[0], "x")).toBeGreaterThan(numbers[7].x);
+  // The end tick is centred on the dashes.
+  const dash = all(score, `${OVER} > rect[height="1"]`)[0];
+  expect(num(ends[0], "y") + num(ends[0], "height") / 2).toBe(num(dash, "y") + num(dash, "height") / 2);
 });
 
 test("a rest that fills the bar is in the middle of the bar and hangs from the fourth line", async () => {
