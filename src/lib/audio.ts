@@ -288,6 +288,8 @@ export async function playHits(hits: Hit[], clicks: Click[] = []): Promise<numbe
     for (; n < notes.length && notes[n].hit.at < until; n++) {
       const { hit, buffer } = notes[n];
       const start = t0 + hit.at;
+      // A batch that came too late (a page held up for seconds) leaves out the notes that are over, not to play them all at once.
+      if (start + (hit.length ?? 0) < ctx.currentTime) continue;
       const dest = route(hit.part);
       if (hit.muted) deadNote(ctx, buffer, hit.midi, start, hit.gain ?? 1, dest);
       else if (hit.scrape) pickScrape(ctx, start, hit.length ?? 1, hit.gain ?? 1, dest);

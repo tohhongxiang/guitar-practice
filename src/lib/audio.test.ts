@@ -286,6 +286,26 @@ test("the nodes of a note are made a few seconds before it, a batch each second,
   }
 });
 
+test("a batch that comes late leaves out the notes that are over", async () => {
+  const timers: (() => void)[] = [];
+  const timeout = spyOn(globalThis, "setTimeout").mockImplementation(((f: () => void) => {
+    timers.push(f);
+    return 0;
+  }) as unknown as typeof setTimeout);
+  try {
+    await playHits([0, 8, 9, 30].map((at) => ({ midi: 64, at, length: at === 9 ? 12 : 1 })));
+    const context = FakeContext.last as FakeContext;
+    // The page was held up for 20 s: the note at 8 is over, the long one at 9 still sounds.
+    context.currentTime = 30;
+    timers.shift()?.();
+    expect(sampled().map((n) => n.startedAt)).toEqual([10.03, 19.03].map((t) => expect.closeTo(t, 6)));
+  } finally {
+    timeout.mockRestore();
+    stopAll();
+    (FakeContext.last as FakeContext).currentTime = 10;
+  }
+});
+
 test("playing resumes audio that the system suspended", async () => {
   await strum([52]);
   expect(FakeContext.last?.state).toBe("running");
