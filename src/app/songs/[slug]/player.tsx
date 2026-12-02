@@ -7,8 +7,8 @@ import { Score } from "@/components/score";
 import { Transport } from "@/components/transport";
 import { useTransport } from "@/components/use-transport";
 import { songVersion, versionsOf } from "@/lib/library";
-import { barCount, barLabel, feelOf, type Song, tempoRange, timeline } from "@/lib/songs";
-import { replaceQuery } from "@/lib/utils";
+import { barCount, barName, feelOf, type Song, tempoRange, timeline } from "@/lib/songs";
+import { capital, replaceQuery } from "@/lib/utils";
 import { SongSearch } from "./song-search";
 
 /** Links between a song's versions, the first being the default; nothing for a song with only one. */
@@ -99,7 +99,7 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
       <Transport
         transport={transport}
         label="Song position"
-        valueText={(v) => `Bar ${barLabel(bars, transport.barAt(v))} of ${barCount(bars)}`}
+        valueText={(v) => `${capital(barName(bars, transport.barAt(v)))} of ${barCount(bars)} bars`}
         part={part}
         notation={notation}
         onNotation={setNotation}

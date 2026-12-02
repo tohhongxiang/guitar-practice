@@ -83,6 +83,7 @@ test("pretty typesets accidentals without touching other letters", () => {
   expect(pretty("Bbm7b5")).toBe("B♭m7♭5");
   expect(pretty("C#/Bb")).toBe("C♯/B♭");
   expect(pretty("Abadd9")).toBe("A♭add9");
+  expect(pretty("Dm7(b5)")).toBe("Dm7(♭5)");
 });
 
 test("detectChords names shapes, bass note first", () => {

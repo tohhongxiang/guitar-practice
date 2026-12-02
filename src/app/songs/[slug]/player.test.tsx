@@ -189,6 +189,25 @@ test("Page Up, Page Down and an arrow with Shift move the playhead to the start 
   expect(at()).toBe(starts[short]);
 });
 
+test("a pickup is named in words on the seek bar and in a section", async () => {
+  const wild = SONGS.find((s) => s.slug === "born-to-be-wild");
+  if (!wild?.parts[0].bars[0].pickup) throw new Error("born-to-be-wild has no pickup");
+  await renderSettled(<Player slug={wild.slug} />);
+  const seek = screen.getAllByLabelText("Song position").find((e) => e.hasAttribute("aria-valuenow"));
+  if (!seek) throw new Error("no seek bar");
+  const count = wild.parts[0].bars.length - 1;
+  expect(seek.getAttribute("aria-valuetext")).toBe(`Pickup of ${count} bars`);
+  const press = (key: string) => fireEvent.keyDown(document.body, { key });
+  press("]");
+  expect(screen.getByRole("button", { name: "Loop pickup" }).getAttribute("data-caption")).toBe("Pickup");
+  expect(screen.getByRole("status").textContent).toBe("Section: pickup");
+  act(() => void fireEvent.keyDown(seek, { key: "PageUp" }));
+  expect(seek.getAttribute("aria-valuetext")).toBe(`Bar 1 of ${count} bars`);
+  press("]");
+  expect(screen.getByRole("button", { name: "Loop pickup to bar 1" }).getAttribute("data-caption")).toBe("0–1");
+  expect(screen.getByRole("button", { name: "Clear pickup to bar 1" }).textContent).toBe("Pickup to bar 1");
+});
+
 test("Space plays from a button that a click left the focus on, and presses a button that Tab went to", async () => {
   await renderSettled(<Player slug={song.slug} />);
   const loop = screen.getByRole("button", { name: "Loop" });

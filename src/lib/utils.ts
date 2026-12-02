@@ -1,5 +1,8 @@
 export { cn } from "cn";
 
+/** Words with a capital first letter, as at the start of a sentence. */
+export const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+
 /** The words of a search, in lower case. */
 export const queryWords = (query: string) => query.toLowerCase().split(/\s+/).filter(Boolean);
 

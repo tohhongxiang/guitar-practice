@@ -90,7 +90,7 @@ if a.frame is not None:
 strips = {k: tuple(map(int, v.split(":"))) for k, v in (s.split("=") for s in a.strip)}
 assert strips, "give at least one --strip"
 last, stack, pages, secs = ({k: None for k in strips}, *({k: [] for k in strips} for _ in range(3)))
-fps = cap.get(cv2.CAP_PROP_FPS)
+fps = cap.get(cv2.CAP_PROP_FPS) or 30  # some files report 0
 
 def flush(k):
     if stack[k]:

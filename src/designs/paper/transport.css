@@ -186,7 +186,6 @@
     font-size: var(--type-xs);
     line-height: 1;
     white-space: nowrap;
-    text-transform: capitalize;
     animation: page-in-still var(--fast) var(--ease);
 
     /* The line box of the words is their capitals: the type face has more room over them than under them, so the

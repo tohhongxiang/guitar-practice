@@ -269,7 +269,7 @@ is a full example with two parts.
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Double-dotted notes                        | `NOTE_VALUES` in `songs.ts`, which both validation and the score read.                                                                                           |
 | Other tunings, 7 strings                   | `TUNING` in `src/lib/music.ts` is fixed to standard EADGBE. Add a `tuning` field to `SongFile` and use it in `noteMidi`, `songHits` and the score's grace notes. |
-| Bends of 1½ steps or more                  | Only `b`, `u`, `q` and `r` exist. Add an amount to `bendAmount` in `songs.ts` and its text to `BEND_TEXT` in `score.tsx`.                                        |
+| Bends of 1½ steps or more                  | Only `b`, `u`, `q` and `r` exist. Add an amount to `bendAmount` in `songs.ts` and its text to `BEND_TEXT` in `score-render.ts`.                                  |
 | Two-bar repeat signs (a "2" over the sign) | `simile` covers one bar. Extend it in `songs.ts` and `score-render.ts`.                                                                                          |
 | Hairpins                                   | Not modelled. Add them to `Bar` and `drawLabels`.                                                                                                                |
 | Gradual tempo changes                      | Write an accelerando or ritardando as steps in `tempos`.                                                                                                         |

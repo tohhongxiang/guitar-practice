@@ -4,7 +4,7 @@ import { STRING_NAMES, TUNING } from "./music";
 
 const BAR = 16;
 const BEAT = 4;
-export const TRIPLET = 4 / 3;
+const TRIPLET = 4 / 3;
 /** Triplet eighths and triplet quarters. Each comes in threes of one length. */
 export const TRIPLETS = [TRIPLET, TRIPLET * 2];
 export const NOTE_VALUES: Record<number, string> = {
@@ -237,9 +237,9 @@ const barLength = (bar: Bar) => (bar.pickup ? eventsLength(bar.events) : fullLen
 /** The number printed at bar `i`, counted from 0: a pickup bar has none, so the bar after it is bar 1. */
 export const barNumber = (bars: Bar[], i: number) => (bars[0]?.pickup ? i : i + 1);
 
-/** How the page names bar `i`: its number, or "pickup". */
-export const barLabel = (bars: Bar[], i: number) =>
-  bars[0]?.pickup && i === 0 ? "pickup" : String(barNumber(bars, i));
+/** How the page names bar `i` in words: "bar 9", or "pickup". */
+export const barName = (bars: Bar[], i: number) =>
+  bars[0]?.pickup && i === 0 ? "pickup" : `bar ${barNumber(bars, i)}`;
 
 /** How many numbered bars the song has. */
 export const barCount = (bars: Bar[]) => barNumber(bars, bars.length - 1);
@@ -411,9 +411,9 @@ export const barIndexAt = (bars: Bar[], pos: number) =>
     ),
   );
 
-/** The count-in before `from`, in the beats of the bar that plays there: its "1" falls where that bar's does. It ends
- * on the first beat at or after `from`. It is one bar long, or, before a pickup, the beats of the bar the pickup
- * ends. `first` is the beat of the bar that it starts on, of `beats`. */
+/** The count-in before `from`, in the beats of the bar that plays there: its "1" falls where that bar's does. It
+ * ends on the first beat at or after `from` and is one bar long. Before a pickup it is one bar and the beats of the
+ * bar that the pickup ends, up to the pickup. `downbeat` is where a bar of its meter starts. */
 export function countIn(bars: Bar[], from: number) {
   const starts = barStarts(bars);
   const b = barIndexAt(bars, from);
@@ -423,14 +423,14 @@ export function countIn(bars: Bar[], from: number) {
   const [length, beat] = [fullLength(meter), beatLength(meter)];
   const downbeat = pickup ? starts[b + 1] - length : starts[b];
   const onBeat = downbeat + Math.ceil((from - downbeat) / beat - 1e-6) * beat;
-  const start = !pickup ? onBeat - length : downbeat < from - 1e-6 ? downbeat : downbeat - length;
-  const beats = Math.round(length / beat);
-  return { from: start, beat, beats, first: (((Math.round((start - downbeat) / beat) % beats) + beats) % beats) + 1 };
+  return { from: (pickup ? downbeat : onBeat) - length, beat, beats: Math.round(length / beat), downbeat };
 }
 
-/** The beat of the bar that the count-in counts at a position before its end: 1 for the first beat of a bar. */
-export const countBeat = (count: ReturnType<typeof countIn>, pos: number) =>
-  ((count.first - 1 + Math.floor((pos - count.from) / count.beat + 1e-6)) % count.beats) + 1;
+/** The beat of the bar that the count-in counts at a position: 1 for the first beat of a bar. */
+export function countBeat({ beat, beats, downbeat }: ReturnType<typeof countIn>, pos: number) {
+  const k = Math.floor((pos - downbeat) / beat + 1e-6);
+  return (((k % beats) + beats) % beats) + 1;
+}
 
 // Song time is counted in sixteenths of the opening tempo, so one seconds-per-sixteenth covers every tempo change.
 // Found once per song: schedule asks for it for every note.

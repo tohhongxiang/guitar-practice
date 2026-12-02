@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { ZodError } from "zod";
 import {
   barCount,
-  barLabel,
+  barName,
   barNumber,
   barStarts,
   countBeat,
@@ -293,7 +293,7 @@ test("starting off the beat counts in on the beat, so the count-in runs straight
   const { clicks, lead } = schedule(song, 2, 1, true);
   expect(lead).toBe(14);
   const count = countIn(song.parts[0].played, 2);
-  expect(count).toEqual({ from: -12, beat: 4, beats: 4, first: 2 });
+  expect(count).toEqual({ from: -12, beat: 4, beats: 4, downbeat: 0 });
   // It counts the beats of the bar, 2 3 4 1: its accent falls on the downbeat.
   expect(clicks.slice(0, 6).map((c) => [c.at, c.accent])).toEqual([
     [0, false],
@@ -318,19 +318,16 @@ test("the count-in is one bar of the beats of the bar it leads into", () => {
   expect(counted(["e0:16", { notes: "e0:12", time: "3/4" }], 16)).toEqual({ lead: 12, beats: [0, 4, 8] });
   // Off the beat in 6/8: it counts in to the next dotted quarter.
   expect(counted([{ notes: "e0:12", time: "6/8" }], 2)).toEqual({ lead: 8, beats: [0, 6] });
-  // A pickup takes the last beats of the bar the count-in starts: 1 2 3, and the pickup on 4.
-  expect(counted([{ notes: "e0:4", pickup: true }, "e0:16"])).toEqual({ lead: 12, beats: [0, 4, 8] });
-  expect(
-    counted([
-      { notes: "e0:6", pickup: true, time: "6/8" },
-      { notes: "e0:12", time: "6/8" },
-    ]),
-  ).toEqual({
-    lead: 6,
-    beats: [0],
-  });
-  // From inside a pickup, and from a pickup of a whole bar, which leaves no beat before it.
-  expect(counted([{ notes: "e0:8", pickup: true }, "e0:16"], 2)).toEqual({ lead: 10, beats: [0, 4, 8] });
+  // Before a pickup: a bar, then the beats before the pickup: 1 2 3 4 1 2 3, and the pickup on 4.
+  const sevenBeats = [0, 4, 8, 12, 16, 20, 24];
+  expect(counted([{ notes: "e0:4", pickup: true }, "e0:16"])).toEqual({ lead: 28, beats: sevenBeats });
+  const sixEight = [
+    { notes: "e0:6", pickup: true, time: "6/8" },
+    { notes: "e0:12", time: "6/8" },
+  ];
+  expect(counted(sixEight)).toEqual({ lead: 18, beats: [0, 6, 12] });
+  // From inside a pickup, and from a pickup of a whole bar.
+  expect(counted([{ notes: "e0:8", pickup: true }, "e0:16"], 2)).toEqual({ lead: 26, beats: sevenBeats });
   expect(counted([{ notes: "e0:16", pickup: true }, "e0:16"])).toEqual({ lead: 16, beats: [0, 4, 8, 12] });
 });
 
@@ -693,7 +690,7 @@ test("parts with pickups of different lengths do not load", () => {
 
 test("a pickup is named as such, and the bars after it by their printed numbers", () => {
   const [{ bars }] = loadSong(file([{ notes: "r:4", pickup: true }, "e0:16", "e0:16"])).parts;
-  expect([0, 1, 2].map((i) => barLabel(bars, i))).toEqual(["pickup", "1", "2"]);
+  expect([0, 1, 2].map((i) => barName(bars, i))).toEqual(["pickup", "bar 1", "bar 2"]);
   expect(barCount(bars)).toBe(2);
 });
 

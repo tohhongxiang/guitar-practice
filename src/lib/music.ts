@@ -46,7 +46,7 @@ export function classify(suffix: string): { quality: Quality; extension: string 
   return { quality: major ? "Major" : "Dominant", extension: suffix };
 }
 
-export const pretty = (s: string) => s.replace(/#/g, "♯").replace(/(?<=[A-Gm0-9/])b/g, "♭");
+export const pretty = (s: string) => s.replace(/#/g, "♯").replace(/(?<=[A-Gm0-9/(])b/g, "♭");
 
 export const suffixLabel = (suffix: string) => (suffix === "major" ? "" : suffix === "minor" ? "m" : suffix);
 

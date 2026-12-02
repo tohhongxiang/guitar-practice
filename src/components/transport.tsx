@@ -19,12 +19,12 @@ import {
 } from "lucide-react";
 import { Drawer } from "@base-ui/react/drawer";
 import { useRef, useState, useSyncExternalStore } from "react";
-import { type Bar, barLabel, barStarts, type Section } from "@/lib/songs";
+import { type Bar, barName, barNumber, barStarts, type Section } from "@/lib/songs";
 import { Button, IconButton, PlayButton } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
 import { Tip } from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
+import { capital, cn } from "@/lib/utils";
 import { speedKeys, useHotkeys } from "./use-hotkeys";
 import type { TransportControls } from "./use-transport";
 
@@ -37,12 +37,16 @@ const SPEED_STEP = 0.05;
 const times = (s: number) => `${Number(s.toFixed(2))}×`;
 const clampSpeed = (s: number) => Math.round(Math.min(SPEED_MAX, Math.max(SPEED_MIN, s)) * 100) / 100;
 
-/** The bars of a section in words, numbered as the score numbers them: "bar 9", "bars 9–12". */
+/** The bars of a section in words, numbered as the score numbers them: "bar 9", "bars 9–12", "pickup to bar 4". */
 const barsOf = (bars: Bar[], { from, to }: Section) =>
-  from === to ? `bar ${barLabel(bars, from)}` : `bars ${barLabel(bars, from)}–${barLabel(bars, to)}`;
-/** The same under Loop, where a phone has room for seven letters: "Bar 9", "9–12". */
+  from === to
+    ? barName(bars, from)
+    : bars[from].pickup
+      ? `pickup to ${barName(bars, to)}`
+      : `bars ${barNumber(bars, from)}–${barNumber(bars, to)}`;
+/** The same under Loop, where a phone has room for seven letters: "Bar 9", "9–12", "Pickup". The pickup is 0. */
 const barsCaption = (bars: Bar[], { from, to }: Section) =>
-  from === to ? `Bar ${barLabel(bars, from)}` : `${barLabel(bars, from)}–${barLabel(bars, to)}`;
+  from === to ? capital(barName(bars, from)) : `${barNumber(bars, from)}–${barNumber(bars, to)}`;
 
 // The keys that move the playhead a bar, as Base UI moves a slider by its large step.
 const BAR_KEYS: Record<string, number> = { PageUp: 1, PageDown: -1 };
@@ -576,7 +580,7 @@ export function Transport({
           aria-keyshortcuts="Escape"
           onClick={transport.clearSection}
         >
-          <span>{barsOf(bars, section)}</span>
+          <span>{capital(barsOf(bars, section))}</span>
           <XIcon aria-hidden />
         </button>
       )}
