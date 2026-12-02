@@ -1,8 +1,9 @@
 "use client";
 
-import { XIcon } from "lucide-react";
+import { CloudOffIcon, XIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { IconButton } from "@/components/ui/button";
+import { EmptyState } from "@/components/empty-state";
+import { Button, IconButton } from "@/components/ui/button";
 import { type Bar, noteMidi, type Section, type Song } from "@/lib/songs";
 import { cn, scroller } from "@/lib/utils";
 import { headed } from "./score-marks";
@@ -141,6 +142,9 @@ export function Score({
   const dragging = draft !== null;
   // Bars of the first drawing that are on the page already: the skeleton stands for the rest.
   const [barsDrawn, setBarsDrawn] = useState(0);
+  // VexFlow did not load: the score offers to load it again, which counts up `tries`.
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   // The width of the drawing in view: 0 before the first one.
   const drawnWidth = useRef(0);
 
@@ -159,53 +163,60 @@ export function Score({
     let stage: HTMLElement | undefined;
     // Busy until the drawing is whole, for assistive technology (and tests).
     score.setAttribute("aria-busy", "true");
-    loadVexFlow().then((VF) => {
-      if (cancelled) return;
-      // A drawing goes a few rows a task, so the page stays live. The first one goes onto the page, so the rows in view
-      // show at once. A redraw (another part, the notation, a new width) goes out of sight, and takes the place of the
-      // old score when it is whole: the page never shows half a score in place of one.
-      const first = !drawnWidth.current;
-      // What is in view says if it has the notation (score.css). The old score of a redraw keeps its width until the
-      // new one is whole: on a narrower page the score clips it to its own width.
-      const shown = () => score.toggleAttribute("data-notation", notation);
-      if (first) shown();
-      else {
-        stage = hiddenCopy(target);
-        score.toggleAttribute("data-narrower", width < drawnWidth.current);
-      }
-      const rows = render(VF, stage ?? target, song, bars, notation, width, barMin);
-      const step = () => {
+    loadVexFlow().then(
+      (VF) => {
         if (cancelled) return;
-        const end = performance.now() + 12;
-        let next = rows.next();
-        while (!next.done && performance.now() < end) next = rows.next();
-        if (!next.done) {
-          if (first) setBarsDrawn(next.value);
-          setTimeout(step);
-          return;
+        // A drawing goes a few rows a task, so the page stays live. The first one goes onto the page, so the rows in view
+        // show at once. A redraw (another part, the notation, a new width) goes out of sight, and takes the place of the
+        // old score when it is whole: the page never shows half a score in place of one.
+        const first = !drawnWidth.current;
+        // What is in view says if it has the notation (score.css). The old score of a redraw keeps its width until the
+        // new one is whole: on a narrower page the score clips it to its own width.
+        const shown = () => score.toggleAttribute("data-notation", notation);
+        if (first) shown();
+        else {
+          stage = hiddenCopy(target);
+          score.toggleAttribute("data-narrower", width < drawnWidth.current);
         }
-        const kept = topRow(target);
-        if (stage) {
-          target.replaceChildren(...stage.childNodes);
-          stage.remove();
-          shown();
-        }
+        const rows = render(VF, stage ?? target, song, bars, notation, width, barMin);
+        const step = () => {
+          if (cancelled) return;
+          const end = performance.now() + 12;
+          let next = rows.next();
+          while (!next.done && performance.now() < end) next = rows.next();
+          if (!next.done) {
+            if (first) setBarsDrawn(next.value);
+            setTimeout(step);
+            return;
+          }
+          const kept = topRow(target);
+          if (stage) {
+            target.replaceChildren(...stage.childNodes);
+            stage.remove();
+            shown();
+          }
+          score.removeAttribute("aria-busy");
+          score.removeAttribute("data-narrower");
+          drawn.current = next.value.notes;
+          drawnBars.current = bars;
+          drawnWidth.current = width;
+          restoreTopRow(target, kept);
+          setBoxes(next.value.bars.map((box) => ({ ...box, top: box.row.offsetTop, height: box.row.offsetHeight })));
+        };
+        step();
+      },
+      () => {
+        if (cancelled) return;
         score.removeAttribute("aria-busy");
-        score.removeAttribute("data-narrower");
-        drawn.current = next.value.notes;
-        drawnBars.current = bars;
-        drawnWidth.current = width;
-        restoreTopRow(target, kept);
-        setBoxes(next.value.bars.map((box) => ({ ...box, top: box.row.offsetTop, height: box.row.offsetHeight })));
-      };
-      step();
-    });
+        setFailed(true);
+      },
+    );
     return () => {
       cancelled = true;
       stage?.remove();
       score.removeAttribute("data-narrower");
     };
-  }, [song, bars, notation, width, barMin]);
+  }, [song, bars, notation, width, barMin, tries]);
 
   // The playhead: a stroke over the note that plays, in its row.
   useEffect(() => {
@@ -297,8 +308,22 @@ export function Score({
           <XIcon />
         </IconButton>
       )}
-      {!boxes.length && width > 0 && (
-        <ScoreSkeleton bars={bars} notation={notation} width={width} barMin={barMin} skip={barsDrawn} />
+      {failed ? (
+        <EmptyState icon={CloudOffIcon}>
+          <p>The score did not load.</p>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setFailed(false);
+              setTries(tries + 1);
+            }}
+          >
+            Try again
+          </Button>
+        </EmptyState>
+      ) : (
+        !boxes.length &&
+        width > 0 && <ScoreSkeleton bars={bars} notation={notation} width={width} barMin={barMin} skip={barsDrawn} />
       )}
     </div>
   );

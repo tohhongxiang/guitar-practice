@@ -35,4 +35,8 @@ export const loadVexFlow = () =>
     // The fonts of the page too: the chord names are measured in the font of the design.
     await Promise.all([document.fonts.load("30px Bravura"), document.fonts.ready]);
     return VF;
-  })());
+  })().catch((error) => {
+    // A load that failed (no network, or a deploy that took the old files away) is tried again next time.
+    vexflow = undefined;
+    throw error;
+  }));
