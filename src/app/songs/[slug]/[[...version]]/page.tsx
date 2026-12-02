@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { SONGS, songVersion, versionsOf } from "@/lib/library";
+import { CARDS, filesOf, SONGS, songVersion, versionsOf } from "@/lib/library";
 import { Player } from "../player";
 
 // /songs/<slug> is the default version, /songs/<slug>/<version> any other.
@@ -34,5 +34,7 @@ export default function SongPage({ params }: PageProps<"/songs/[slug]/[[...versi
 async function Song(props: Params) {
   const song = await songOf(props);
   if (!song) notFound();
-  return <Player key={`${song.slug}/${song.version}`} slug={song.slug} version={song.version} />;
+  const files = filesOf(song.slug);
+  if (!files) notFound();
+  return <Player key={`${song.slug}/${song.version}`} files={files} version={song.version} songs={CARDS} />;
 }

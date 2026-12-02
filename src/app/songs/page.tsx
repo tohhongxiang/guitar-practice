@@ -1,4 +1,5 @@
 import { Suspense, ViewTransition } from "react";
+import { CARDS } from "@/lib/library";
 import { SongList } from "./song-list";
 
 export default function SongsPage() {
@@ -13,7 +14,7 @@ export default function SongsPage() {
         </h1>
         {/* The list reads the URL, which a prerender does not know, so it renders in the browser. */}
         <Suspense>
-          <SongList />
+          <SongList songs={CARDS} />
         </Suspense>
       </main>
     </ViewTransition>

@@ -24,7 +24,8 @@ import {
   unwarp,
   warp,
 } from "./songs";
-import { findSongs, SONGS, versionsOf } from "./library";
+import { CARDS, SONGS, versionsOf } from "./library";
+import { findSongs } from "./song-cards";
 
 test("parseBar reads chords, rests, mutes, triplets and techniques", () => {
   const [chord, rest, mute, legato, scrape] = parseBar("B10+G9:2 r:2 Gx:4/3 D(9)11h~/>bvm.naw:1 ps:4");
@@ -266,9 +267,9 @@ test("a 2/4 bar moves everything after it up, and keeps its downbeat accent", ()
 });
 
 test("findSongs matches every word in the title or artist, ignoring case", () => {
-  expect(findSongs("").length).toBe(SONGS.length);
-  expect(findSongs("paramore  STILL").map((s) => s.slug)).toEqual(["still-into-you"]);
-  expect(findSongs("still benson")).toEqual([]);
+  expect(findSongs(CARDS, "").length).toBe(SONGS.length);
+  expect(findSongs(CARDS, "paramore  STILL").map((s) => s.slug)).toEqual(["still-into-you"]);
+  expect(findSongs(CARDS, "still benson")).toEqual([]);
 });
 
 test("schedule counts in four beats and runs the metronome from the next beat, accenting each bar", () => {
@@ -381,7 +382,7 @@ test("starting inside a held note leaves it silent until the next one", () => {
 });
 
 test("findSongs also searches the source", () => {
-  expect(findSongs("rockschool").map((s) => s.slug)).toEqual([
+  expect(findSongs(CARDS, "rockschool").map((s) => s.slug)).toEqual([
     "born-to-be-wild",
     "camden-square",
     "getting-started",

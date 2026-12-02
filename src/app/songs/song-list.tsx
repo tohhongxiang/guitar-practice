@@ -10,8 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
-import { byTitle, findSongs, SONGS, sourceMatches } from "@/lib/library";
-import { bpmRange, bpmText, type Song, tempoRange } from "@/lib/songs";
+import { byTitle, findSongs, type SongCard, sourceMatches } from "@/lib/song-cards";
+import { bpmText } from "@/lib/songs";
 import { replaceQuery } from "@/lib/utils";
 
 const SORTS = [
@@ -19,19 +19,15 @@ const SORTS = [
   {
     value: "artist",
     label: "Artist",
-    compare: (a: Song, b: Song) => a.artist.localeCompare(b.artist) || byTitle(a, b),
+    compare: (a: SongCard, b: SongCard) => a.artist.localeCompare(b.artist) || byTitle(a, b),
   },
-  { value: "slow", label: "Slowest first", compare: (a: Song, b: Song) => bpmRange(a)[0] - bpmRange(b)[0] },
-  { value: "fast", label: "Fastest first", compare: (a: Song, b: Song) => bpmRange(b)[1] - bpmRange(a)[1] },
+  { value: "slow", label: "Slowest first", compare: (a: SongCard, b: SongCard) => a.tempo[0] - b.tempo[0] },
+  { value: "fast", label: "Fastest first", compare: (a: SongCard, b: SongCard) => b.tempo[1] - a.tempo[1] },
 ];
-const MIN_BPM = Math.min(...SONGS.map((s) => bpmRange(s)[0]));
-const MAX_BPM = Math.max(...SONGS.map((s) => bpmRange(s)[1]));
-const clampBpm = (n: number) => Math.min(Math.max(n, MIN_BPM), MAX_BPM);
-/** Any tempo, as the URL would write it: the default, so the URL leaves it out. */
-const ANY_BPM = `${MIN_BPM}-${MAX_BPM}`;
-
-/** The filters, read from the URL. A value the page does not offer falls back to its default. */
-function readFilters(params: URLSearchParams) {
+/** The filters, read from the URL. A value the page does not offer falls back to its default: any tempo is the range
+ * of the songs. */
+function readFilters(params: URLSearchParams, [MIN_BPM, MAX_BPM]: readonly number[]) {
+  const clampBpm = (n: number) => Math.min(Math.max(n, MIN_BPM), MAX_BPM);
   const q = params.get("q") ?? "";
   const sort = SORTS.find((s) => s.value === params.get("sort")) ?? SORTS[0];
   const m = params.get("bpm")?.match(/^(\d+)-(\d+)$/);
@@ -39,19 +35,20 @@ function readFilters(params: URLSearchParams) {
   return { q, sort, bpm };
 }
 
-export function SongList() {
+export function SongList({ songs: all }: { songs: SongCard[] }) {
+  const MIN_BPM = Math.min(...all.map((s) => s.tempo[0]));
+  const MAX_BPM = Math.max(...all.map((s) => s.tempo[1]));
+  /** Any tempo, as the URL would write it: the default, so the URL leaves it out. */
+  const ANY_BPM = `${MIN_BPM}-${MAX_BPM}`;
   const initial = useSearchParams();
   const [params, setParams] = useState(() => new URLSearchParams(initial));
-  const { q, sort, bpm } = readFilters(params);
+  const { q, sort, bpm } = readFilters(params, [MIN_BPM, MAX_BPM]);
   const filtered = bpm[0] !== MIN_BPM || bpm[1] !== MAX_BPM;
   const tempoLabel = filtered ? bpmText(bpm) : "Any tempo";
   const changed = q !== "" || filtered || sort !== SORTS[0];
 
-  const songs = findSongs(q)
-    .filter((s) => {
-      const [low, high] = bpmRange(s);
-      return low <= bpm[1] && high >= bpm[0];
-    })
+  const songs = findSongs(all, q)
+    .filter(({ tempo: [low, high] }) => low <= bpm[1] && high >= bpm[0])
     .sort(sort.compare);
 
   const set = (key: string, value: string, fallback: string) => {
@@ -95,12 +92,12 @@ export function SongList() {
           <SearchInput label="Search by title or artist" value={q} onChange={(v) => set("q", v, "")} />
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <p data-slot="count" className="tabular-nums">
-              {songs.length !== SONGS.length && (
+              {songs.length !== all.length && (
                 <>
                   <span>{songs.length}</span> of{" "}
                 </>
               )}
-              <span>{SONGS.length}</span> songs
+              <span>{all.length}</span> songs
             </p>
             <div className="flex items-center gap-2">
               {changed && (
@@ -198,11 +195,9 @@ export function SongList() {
                 </span>
                 {/* One line under the artist on a phone. From sm up, each value is a column on the line of the title. */}
                 <span data-slot="song-meta" className="flex text-sm sm:contents">
-                  <span className="max-sm:empty:hidden sm:text-right">
-                    {s.parts.length > 1 && `${s.parts.length} parts`}
-                  </span>
-                  <span className="sm:text-right">{tempoRange(s)}</span>
-                  <span className="sm:text-right">{s.parts[0].bars.length} bars</span>
+                  <span className="max-sm:empty:hidden sm:text-right">{s.parts > 1 && `${s.parts} parts`}</span>
+                  <span className="sm:text-right">{bpmText(s.tempo)}</span>
+                  <span className="sm:text-right">{s.bars} bars</span>
                 </span>
               </Link>
             </li>

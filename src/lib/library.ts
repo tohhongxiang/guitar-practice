@@ -1,4 +1,5 @@
-// The songs of the app: every song folder in src/songs, loaded and checked when this module loads.
+// The songs of the app: every song folder in src/songs, loaded and checked when this module loads. The pages read it
+// on the server: a song page sends only the files of its song to the browser, and the lists only cards.
 import asuNoYozora from "@/songs/asu-no-yozora-shoukaihan/studio.json";
 import asuNoYozoraInfo from "@/songs/asu-no-yozora-shoukaihan/metadata.json";
 import bornToBeWild from "@/songs/born-to-be-wild/studio.json";
@@ -42,32 +43,35 @@ import blackParade from "@/songs/welcome-to-the-black-parade/studio.json";
 import blackParadeInfo from "@/songs/welcome-to-the-black-parade/metadata.json";
 import whatYouKnow from "@/songs/what-you-know/studio.json";
 import whatYouKnowInfo from "@/songs/what-you-know/metadata.json";
-import { loadVersions, type Song } from "./songs";
-import { queryWords } from "./utils";
+import { cardOf } from "./song-cards";
+import { loadVersions, type Song, type SongFiles } from "./songs";
 
-const LIBRARY = [
-  loadVersions("asu-no-yozora-shoukaihan", asuNoYozoraInfo, { studio: asuNoYozora }),
-  loadVersions("born-to-be-wild", bornToBeWildInfo, { studio: bornToBeWild }),
-  loadVersions("camden-square", camdenSquareInfo, { studio: camdenSquare }),
-  loadVersions("getting-started", gettingStartedInfo, { studio: gettingStarted }),
-  loadVersions("good-4-u", good4UInfo, { studio: good4U }),
-  loadVersions("guitar-loneliness-blue-planet", lonelinessInfo, { studio: loneliness }),
-  loadVersions("if-i-could-be-a-constellation", constellationInfo, { studio: constellation }),
-  loadVersions("is-this-love", isThisLoveInfo, { studio: isThisLove }),
-  loadVersions("knock-on-wood", knockOnWoodInfo, { studio: knockOnWood }),
-  loadVersions("long-beach-skyline", longBeachInfo, { studio: longBeach }),
-  loadVersions("matasaburo", matasaburoInfo, { studio: matasaburo }),
-  loadVersions("officially-missing-you", missingYouInfo, { studio: missingYou }),
-  loadVersions("on-broadway", onBroadwayInfo, { studio: onBroadway }),
-  loadVersions("payphone", payphoneInfo, { studio: payphone }),
-  loadVersions("restless", restlessInfo, { studio: restless }),
-  loadVersions("senbonzakura", senbonzakuraInfo, { studio: senbonzakura }),
-  loadVersions("starry-night", starryNightInfo, { studio: starryNight, easy: starryNightEasy }),
-  loadVersions("still-into-you", stillIntoYouInfo, { studio: stillIntoYou }),
-  loadVersions("the-kids-arent-alright", kidsInfo, { studio: kids }),
-  loadVersions("welcome-to-the-black-parade", blackParadeInfo, { studio: blackParade }),
-  loadVersions("what-you-know", whatYouKnowInfo, { studio: whatYouKnow }),
+/** The files of each song folder, as they are: a song page parses only its own. */
+export const FILES: SongFiles[] = [
+  { slug: "asu-no-yozora-shoukaihan", metadata: asuNoYozoraInfo, versions: { studio: asuNoYozora } },
+  { slug: "born-to-be-wild", metadata: bornToBeWildInfo, versions: { studio: bornToBeWild } },
+  { slug: "camden-square", metadata: camdenSquareInfo, versions: { studio: camdenSquare } },
+  { slug: "getting-started", metadata: gettingStartedInfo, versions: { studio: gettingStarted } },
+  { slug: "good-4-u", metadata: good4UInfo, versions: { studio: good4U } },
+  { slug: "guitar-loneliness-blue-planet", metadata: lonelinessInfo, versions: { studio: loneliness } },
+  { slug: "if-i-could-be-a-constellation", metadata: constellationInfo, versions: { studio: constellation } },
+  { slug: "is-this-love", metadata: isThisLoveInfo, versions: { studio: isThisLove } },
+  { slug: "knock-on-wood", metadata: knockOnWoodInfo, versions: { studio: knockOnWood } },
+  { slug: "long-beach-skyline", metadata: longBeachInfo, versions: { studio: longBeach } },
+  { slug: "matasaburo", metadata: matasaburoInfo, versions: { studio: matasaburo } },
+  { slug: "officially-missing-you", metadata: missingYouInfo, versions: { studio: missingYou } },
+  { slug: "on-broadway", metadata: onBroadwayInfo, versions: { studio: onBroadway } },
+  { slug: "payphone", metadata: payphoneInfo, versions: { studio: payphone } },
+  { slug: "restless", metadata: restlessInfo, versions: { studio: restless } },
+  { slug: "senbonzakura", metadata: senbonzakuraInfo, versions: { studio: senbonzakura } },
+  { slug: "starry-night", metadata: starryNightInfo, versions: { studio: starryNight, easy: starryNightEasy } },
+  { slug: "still-into-you", metadata: stillIntoYouInfo, versions: { studio: stillIntoYou } },
+  { slug: "the-kids-arent-alright", metadata: kidsInfo, versions: { studio: kids } },
+  { slug: "welcome-to-the-black-parade", metadata: blackParadeInfo, versions: { studio: blackParade } },
+  { slug: "what-you-know", metadata: whatYouKnowInfo, versions: { studio: whatYouKnow } },
 ];
+
+const LIBRARY = FILES.map(({ slug, metadata, versions }) => loadVersions(slug, metadata, versions));
 
 /** One entry per song: its default version. */
 export const SONGS: Song[] = LIBRARY.map(([song]) => song);
@@ -78,14 +82,8 @@ export const versionsOf = (slug: string): Song[] => LIBRARY.find(([song]) => son
 export const songVersion = (slug: string, version?: string) =>
   version ? versionsOf(slug).find((s) => s.version === version) : versionsOf(slug)[0];
 
-/** The order of the songs index. */
-export const byTitle = (a: Song, b: Song) => a.title.localeCompare(b.title);
+/** What the lists of songs show of each song. */
+export const CARDS = SONGS.map(cardOf);
 
-/** Whether a word of the query is in the song's source. A narrow list shows the source only then. */
-export const sourceMatches = (song: Song, query: string) =>
-  queryWords(query).some((w) => song.source?.toLowerCase().includes(w));
-
-export function findSongs(query: string) {
-  const words = queryWords(query);
-  return SONGS.filter((s) => words.every((w) => `${s.title} ${s.artist} ${s.source ?? ""}`.toLowerCase().includes(w)));
-}
+/** The files of a song folder. */
+export const filesOf = (slug: string) => FILES.find((f) => f.slug === slug);

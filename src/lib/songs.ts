@@ -774,8 +774,11 @@ const Metadata = z.strictObject({
   ...SongFile.pick({ title: true, artist: true }).shape,
 });
 
-/** Loads a song folder: `versions` maps each file name to its contents, the default version first. */
-export function loadVersions(slug: string, metadata: unknown, versions: Record<string, object>): Song[] {
+/** The files of a song folder, as they are: `versions` maps each file name to its contents, the default version first. */
+export type SongFiles = { slug: string; metadata: unknown; versions: Record<string, object> };
+
+/** Loads a song folder. */
+export function loadVersions(slug: string, metadata: unknown, versions: SongFiles["versions"]): Song[] {
   const shared = Metadata.parse(metadata);
   return Object.entries(versions).map(([version, file]) => {
     const taken = ["slug", "version", "title", "artist"].filter((field) => field in file);

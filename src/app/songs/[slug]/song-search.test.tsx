@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { CARDS } from "@/lib/library";
 import { SongSearch } from "./song-search";
 
 const songLinks = () =>
@@ -9,7 +10,7 @@ const songLinks = () =>
     .map((a) => a.querySelector("span")?.textContent);
 
 test("the drawer highlights the open song and filters the list by search", async () => {
-  render(<SongSearch slug="on-broadway" />);
+  render(<SongSearch slug="on-broadway" songs={CARDS} />);
   expect(screen.getByRole("link", { name: "All songs" }).getAttribute("href")).toBe("/songs");
   fireEvent.click(screen.getByRole("button", { name: "Search songs" }));
 
@@ -23,7 +24,7 @@ test("the drawer highlights the open song and filters the list by search", async
 });
 
 test("the drawer focuses the search, selects the last query and highlights its matches", async () => {
-  render(<SongSearch slug="on-broadway" />);
+  render(<SongSearch slug="on-broadway" songs={CARDS} />);
   fireEvent.click(screen.getByRole("button", { name: "Search songs" }));
   fireEvent.change(await screen.findByRole("searchbox"), { target: { value: "benson" } });
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
@@ -37,7 +38,7 @@ test("the drawer focuses the search, selects the last query and highlights its m
 });
 
 test("the drawer shows a song's source only when the search matches it", async () => {
-  render(<SongSearch slug="on-broadway" />);
+  render(<SongSearch slug="on-broadway" songs={CARDS} />);
   fireEvent.click(screen.getByRole("button", { name: "Search songs" }));
   const search = await screen.findByRole("searchbox");
   const artist = () =>

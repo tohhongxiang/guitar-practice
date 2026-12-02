@@ -6,8 +6,8 @@ import { useMemo, useState } from "react";
 import { Score } from "@/components/score";
 import { Transport } from "@/components/transport";
 import { useTransport } from "@/components/use-transport";
-import { songVersion, versionsOf } from "@/lib/library";
-import { barCount, barName, feelOf, type Song, tempoRange, timeline } from "@/lib/songs";
+import type { SongCard } from "@/lib/song-cards";
+import { barCount, barName, feelOf, loadVersions, type Song, type SongFiles, tempoRange, timeline } from "@/lib/songs";
 import { capital, replaceQuery } from "@/lib/utils";
 import { SongSearch } from "./song-search";
 
@@ -30,9 +30,10 @@ export function VersionSwitch({ versions, current }: { versions: Song[]; current
   );
 }
 
-export function Player({ slug, version }: { slug: string; version?: string }) {
-  const song = songVersion(slug, version);
-  if (!song) throw new Error(`No song "${slug}"`);
+/** The page of one version of a song: its files, loaded here, and the cards of every song to search. */
+export function Player({ files, version, songs }: { files: SongFiles; version?: string; songs: SongCard[] }) {
+  const versions = useMemo(() => loadVersions(files.slug, files.metadata, files.versions), [files]);
+  const song = versions.find((s) => s.version === version) ?? versions[0];
   const transport = useTransport(song);
   const { pos, state, pause } = transport;
   // The shown part lives in the URL (?part=lead-2) so a reload keeps it.
@@ -52,7 +53,7 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <main data-slot="page" data-page="song" className="min-h-0 flex-1 overflow-y-auto px-(--margin) pt-4 pb-10">
-        <SongSearch slug={song.slug} />
+        <SongSearch slug={song.slug} songs={songs} />
         <h1 data-slot="page-title">{song.title}</h1>
         <p data-slot="page-lede">
           {song.artist}
@@ -74,7 +75,7 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
             {`${tempoRange(song).replace(" ", "\u00a0").replace("\u2013", "\u2060\u2013\u2060")}${song.capo ? ` · Capo\u00a0${song.capo}` : ""} · ${barCount(bars)}\u00a0bars`}
           </span>
         </p>
-        <VersionSwitch versions={versionsOf(slug)} current={song} />
+        <VersionSwitch versions={versions} current={song} />
         <div data-slot="score-gap" className="h-8" />
         <Score
           song={song}

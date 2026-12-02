@@ -1,11 +1,18 @@
 import { beforeEach, expect, test } from "bun:test";
 import { act, fireEvent, screen } from "@testing-library/react";
-import { SONGS } from "@/lib/library";
+import { CARDS, FILES, SONGS } from "@/lib/library";
 import { barStarts } from "@/lib/songs";
 import { type AudioStub, stubAudio } from "../../../../test/audio";
 import { route } from "../../../../test/navigation";
 import { Player, VersionSwitch } from "./player";
 import { renderSettled } from "../../../../test/render";
+
+/** The files of a song, as the page gives them to the player. */
+const filesOf = (slug: string) => {
+  const files = FILES.find((f) => f.slug === slug);
+  if (!files) throw new Error(`no song "${slug}"`);
+  return files;
+};
 
 let audio: AudioStub;
 beforeEach(() => {
@@ -18,7 +25,7 @@ const sixteenth = 60 / song.bpm / 4;
 const beats = song.parts[0].bars.length * 4;
 
 test("Play counts in four beats, then plays every part with a metronome beat to the end", async () => {
-  await renderSettled(<Player slug={song.slug} />);
+  await renderSettled(<Player files={filesOf(song.slug)} songs={CARDS} />);
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Play" })));
 
   expect(audio.playHits.mock.calls).toHaveLength(1);
@@ -37,7 +44,7 @@ test("Play counts in four beats, then plays every part with a metronome beat to 
 });
 
 test("Play folds the transport and keeps the focus, and the chevron opens the transport again", async () => {
-  await renderSettled(<Player slug={song.slug} />);
+  await renderSettled(<Player files={filesOf(song.slug)} songs={CARDS} />);
   const fold = screen.getByRole("button", { name: "Hide tools" });
   expect(fold.getAttribute("aria-expanded")).toBe("true");
   const play = screen.getByRole("button", { name: "Play" });
@@ -52,7 +59,7 @@ test("Play folds the transport and keeps the focus, and the chevron opens the tr
 });
 
 test("Pause stops the sound and shows Play again", async () => {
-  await renderSettled(<Player slug={song.slug} />);
+  await renderSettled(<Player files={filesOf(song.slug)} songs={CARDS} />);
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Play" })));
   const stops = audio.stopAll.mock.calls.length;
   fireEvent.click(await screen.findByRole("button", { name: "Pause" }));
@@ -62,13 +69,13 @@ test("Pause stops the sound and shows Play again", async () => {
 
 test("a failed sample download leaves the player paused", async () => {
   audio.playHits.mockImplementationOnce(() => Promise.reject(new Error("offline")));
-  await renderSettled(<Player slug={song.slug} />);
+  await renderSettled(<Player files={filesOf(song.slug)} songs={CARDS} />);
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Play" })));
   expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
 });
 
 test("parts start at full volume with the metronome off, and leaving stops the sound", async () => {
-  const { unmount } = await renderSettled(<Player slug={song.slug} />);
+  const { unmount } = await renderSettled(<Player files={filesOf(song.slug)} songs={CARDS} />);
   expect(audio.setVolume.mock.calls).toEqual([
     [1, 0],
     [1, 1],
@@ -80,13 +87,13 @@ test("parts start at full volume with the metronome off, and leaving stops the s
 
 test("a play overtaken by a pause or another play leaves the player as that one set it", async () => {
   audio.playHits.mockResolvedValueOnce(null);
-  await renderSettled(<Player slug={song.slug} />);
+  await renderSettled(<Player files={filesOf(song.slug)} songs={CARDS} />);
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Play" })));
   expect(screen.getByRole("button", { name: "Pause" }).querySelector(".animate-spin")).toBeTruthy();
 });
 
 test("muting the shown part sets its level to zero", async () => {
-  await renderSettled(<Player slug={song.slug} />);
+  await renderSettled(<Player files={filesOf(song.slug)} songs={CARDS} />);
   audio.setVolume.mockClear();
   fireEvent.click(screen.getByRole("button", { name: `Guitar: ${song.parts[0].name}` }));
   expect(audio.setVolume.mock.calls).toEqual([
@@ -96,7 +103,7 @@ test("muting the shown part sets its level to zero", async () => {
 });
 
 test("the keys of the playbar play, mute, loop and mark a section, and each tool shows its key", async () => {
-  await renderSettled(<Player slug={song.slug} />);
+  await renderSettled(<Player files={filesOf(song.slug)} songs={CARDS} />);
   const press = (key: string, target: Element = document.body) => fireEvent.keyDown(target, { key });
   await act(async () => press(" "));
   expect(audio.playHits).toHaveBeenCalledTimes(1);
@@ -172,7 +179,7 @@ test("Page Up, Page Down and an arrow with Shift move the playhead to the start 
   const starts = barStarts(starry.parts[0].played);
   const short = starts.findIndex((s, i) => starts[i + 1] - s === 8);
   expect(short).toBeGreaterThan(0);
-  await renderSettled(<Player slug={starry.slug} />);
+  await renderSettled(<Player files={filesOf(starry.slug)} songs={CARDS} />);
   const seek = screen.getAllByLabelText("Song position").find((e) => e.hasAttribute("aria-valuenow"));
   if (!seek) throw new Error("no seek bar");
   const at = () => Number(seek.getAttribute("aria-valuenow"));
@@ -192,7 +199,7 @@ test("Page Up, Page Down and an arrow with Shift move the playhead to the start 
 test("a pickup is named in words on the seek bar and in a section", async () => {
   const wild = SONGS.find((s) => s.slug === "born-to-be-wild");
   if (!wild?.parts[0].bars[0].pickup) throw new Error("born-to-be-wild has no pickup");
-  await renderSettled(<Player slug={wild.slug} />);
+  await renderSettled(<Player files={filesOf(wild.slug)} songs={CARDS} />);
   const seek = screen.getAllByLabelText("Song position").find((e) => e.hasAttribute("aria-valuenow"));
   if (!seek) throw new Error("no seek bar");
   const count = wild.parts[0].bars.length - 1;
@@ -209,7 +216,7 @@ test("a pickup is named in words on the seek bar and in a section", async () => 
 });
 
 test("Space plays from a button that a click left the focus on, and presses a button that Tab went to", async () => {
-  await renderSettled(<Player slug={song.slug} />);
+  await renderSettled(<Player files={filesOf(song.slug)} songs={CARDS} />);
   const loop = screen.getByRole("button", { name: "Loop" });
   fireEvent.pointerDown(loop);
   act(() => loop.focus());
@@ -231,7 +238,7 @@ test("Space plays from a button that a click left the focus on, and presses a bu
 });
 
 test("a select that Tab went to keeps its letters, and the other keys of the page act there", async () => {
-  await renderSettled(<Player slug={song.slug} />);
+  await renderSettled(<Player files={filesOf(song.slug)} songs={CARDS} />);
   const select = document.body.appendChild(document.createElement("button"));
   select.setAttribute("role", "combobox");
   fireEvent.keyDown(document.body, { key: "Tab" });
@@ -245,7 +252,7 @@ test("a select that Tab went to keeps its letters, and the other keys of the pag
 
 test("the URL picks the shown part, and picking a part writes it to the URL", async () => {
   route.search = "part=guitar-2";
-  await renderSettled(<Player slug={song.slug} />);
+  await renderSettled(<Player files={filesOf(song.slug)} songs={CARDS} />);
   fireEvent.click(screen.getByRole("button", { name: song.parts[1].name }));
   fireEvent.click(await screen.findByRole("button", { name: song.parts[0].name, pressed: false }));
   expect(window.location.search).toBe("");
@@ -256,7 +263,7 @@ test("the URL picks the shown part, and picking a part writes it to the URL", as
 
 test("a part the song lacks shows the first one", async () => {
   route.search = "part=banjo";
-  await renderSettled(<Player slug={song.slug} />);
+  await renderSettled(<Player files={filesOf(song.slug)} songs={CARDS} />);
   expect(screen.getByRole("button", { name: `Guitar: ${song.parts[0].name}` })).toBeTruthy();
 });
 

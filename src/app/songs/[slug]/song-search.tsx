@@ -7,15 +7,15 @@ import { useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { Highlight, SearchInput } from "@/components/search-input";
 import { Button } from "@/components/ui/button";
-import { byTitle, findSongs, sourceMatches } from "@/lib/library";
+import { byTitle, findSongs, type SongCard, sourceMatches } from "@/lib/song-cards";
 import { cn } from "@/lib/utils";
 
 /** The row above a song: a link back to all songs, and a button that opens a drawer to search the songs. */
-export function SongSearch({ slug }: { slug: string }) {
+export function SongSearch({ slug, songs: all }: { slug: string; songs: SongCard[] }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   // The order of the songs index: by title.
-  const songs = findSongs(query).sort(byTitle);
+  const songs = findSongs(all, query).sort(byTitle);
   return (
     <div data-slot="song-bar" className="flex items-center justify-between gap-2">
       <Link
