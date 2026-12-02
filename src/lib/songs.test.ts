@@ -99,6 +99,29 @@ test("songHits ties, slides, grace notes and starting mid-song", () => {
   expect(songHits(marked, 0, 1).map((h) => h.gain)).toEqual([undefined, 0.55, 0.55]);
 });
 
+test("a grace note takes the accent and the strum of its note, and keeps it staccato", () => {
+  const hits = (notes: string) =>
+    songHits([{ chords: [], events: parseBar(notes) }], 0, 1).map(({ midi, at, length, gain }) => [
+      midi,
+      at,
+      length,
+      gain,
+    ]);
+  expect(hits("e(3)5a:4")).toEqual([
+    [67, 0, 1, 1.4],
+    [69, 1, 3, expect.closeTo(0.84, 6)],
+  ]);
+  expect(hits("e(3)5.:4")).toEqual([
+    [67, 0, 1, undefined],
+    [69, 1, 1, 0.6],
+  ]);
+  // Rolled: the grace note sounds where the roll reaches its string, a quarter of a sixteenth after the string below.
+  expect(hits("B5w+e(3)5:4").slice(1)).toEqual([
+    [67, 0.25, 1, undefined],
+    [69, 1.25, 2.75, 0.6],
+  ]);
+});
+
 test("songHits slides one ringing note, slides in from below, and sounds harmonics", () => {
   const hits = (notes: string) => songHits([{ chords: [], events: parseBar(notes) }], 0, 1);
   expect(hits("D7:4 D9s:4 D9~>:8")).toEqual([

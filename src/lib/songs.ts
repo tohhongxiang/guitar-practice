@@ -352,9 +352,10 @@ export function songHits(bars: Bar[], from: number, sixteenth: number, feel = st
         // A grace note that slides is not struck again: the one note starts at the grace fret.
         if (n.graceSlide) hit.from = midi;
         else {
-          const g = Math.min(sixteenth, length / 2);
-          hits.push(loud({ midi, at, length: g }));
-          Object.assign(hit, { at: at + g, length: length - g, gain: 0.6 });
+          // The grace note takes the stroke, its accent and its place in a strum. The note is reached from it, softer.
+          const g = Math.min(sixteenth, (hit.length ?? 0) / 2);
+          hits.push(loud({ midi, at: hit.at, length: g, ...(hit.gain !== undefined && { gain: hit.gain }) }));
+          Object.assign(hit, { at: hit.at + g, length: (hit.length ?? 0) - g, gain: (hit.gain ?? 1) * 0.6 });
         }
       }
       const h = loud(hit);
