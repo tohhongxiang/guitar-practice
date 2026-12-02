@@ -15,6 +15,7 @@ import {
   Volume1Icon,
   Volume2Icon,
   VolumeXIcon,
+  XIcon,
 } from "lucide-react";
 import { Drawer } from "@base-ui/react/drawer";
 import { useRef, useState, useSyncExternalStore } from "react";
@@ -439,6 +440,8 @@ export function Transport({
   // A folded transport shows as folded only where it can fold: on a narrow or a short screen (transport.css).
   const [folded, setFolded] = useState(false);
   const controls = useOpenControl();
+  const loopButton = useRef<HTMLButtonElement>(null);
+  const playButton = useRef<HTMLButtonElement>(null);
   const toggle = () => {
     if (playing) return pause();
     play();
@@ -468,6 +471,7 @@ export function Transport({
             when the transport folds. */}
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-3">
           <PlayButton
+            ref={playButton}
             playing={playing}
             loading={state === "loading"}
             count={count}
@@ -535,6 +539,7 @@ export function Transport({
                 }
               >
                 <IconButton
+                  ref={loopButton}
                   label={section ? `Loop ${barsOf(bars, section)}` : "Loop"}
                   caption={section ? barsCaption(bars, section) : "Loop"}
                   aria-pressed={loop}
@@ -564,6 +569,25 @@ export function Transport({
       {/* A touch screen shows no tip on Loop. There the playbar says how to loop some bars, while Loop is on and no
           bars are marked (transport.css). */}
       {loop && !section && !noScore && <p data-slot="loop-hint">Drag across bars to loop them</p>}
+      {/* The section, on a tag over the playbar where the hint stands: a phone has no Escape key, and the score may
+          have scrolled its box out of view. */}
+      {section && (
+        <button
+          data-slot="section-tag"
+          aria-label={`Clear ${barsOf(bars, section)}`}
+          aria-keyshortcuts="Escape"
+          onClick={() => {
+            // The tag goes with the section: the focus goes to Loop, whose state the section was, or to Play in a
+            // folded playbar, which hides Loop.
+            const loop = loopButton.current;
+            (loop?.getClientRects().length ? loop : playButton.current)?.focus();
+            transport.setSection(null);
+          }}
+        >
+          <span>{barsOf(bars, section)}</span>
+          <XIcon aria-hidden />
+        </button>
+      )}
       {/* A section made with the keys has nothing else that says so to a screen reader. */}
       <p role="status" className="sr-only">
         {section && `Section: ${barsOf(bars, section)}`}

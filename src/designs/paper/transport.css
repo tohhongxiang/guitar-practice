@@ -165,6 +165,65 @@
     }
   }
 
+  /* The section on a tag over the rules of the playbar, at the side of Loop: its bars, in the pencil box of the
+     section in the score, and a cross that clears it. It stands where the hint stands, which shows only with no
+     section. It is a short tag over the score: a band over and under it makes the target as tall as a phone needs. */
+  [data-slot="transport"] > [data-slot="section-tag"] {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + var(--space-2));
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: var(--control-xs);
+    padding-inline: var(--space-2) var(--space-1-5);
+    border: var(--hairline) solid transparent;
+    border-radius: var(--box-radius);
+    border-image: var(--box-ink);
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-type);
+    font-size: var(--type-xs);
+    line-height: 1;
+    white-space: nowrap;
+    text-transform: capitalize;
+    animation: page-in-still var(--fast) var(--ease);
+
+    /* The line box of the words is their capitals: the type face has more room over them than under them, so the
+       words would sit higher than the cross. */
+    span {
+      text-box: trim-both cap alphabetic;
+    }
+    svg {
+      width: 0.875rem;
+      height: 0.875rem;
+      stroke-width: 2;
+    }
+    &::after {
+      content: "";
+      position: absolute;
+      inset: calc((var(--control-xs) - var(--target)) / 2 - var(--hairline)) 0; /* from the padding box */
+    }
+    /* Its key stands before it: after it, the key would leave the sheet. */
+    &::before {
+      top: 50%;
+      right: calc(100% + var(--space-1));
+      left: auto;
+      translate: 0 -50%;
+    }
+    &:active {
+      background: linear-gradient(var(--wash-strong), var(--wash-strong)) var(--paper);
+    }
+    @media (hover: hover) {
+      &:hover {
+        background: var(--paper-tint);
+      }
+      &:hover::before {
+        opacity: 1;
+      }
+    }
+  }
+
   /* A volume: its slider opens beside the button, on a wash, while the pointer or the keys are on it. The always-open
      slider of a part in the parts menu has a wash only while the keys are on it: a printed tint, on the slip. */
   [data-slot="volume"]:has(:focus-visible) {

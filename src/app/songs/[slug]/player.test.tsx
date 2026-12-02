@@ -130,6 +130,12 @@ test("the keys of the playbar play, mute, loop and mark a section, and each tool
   expect(screen.getByRole("status").textContent).toBe("Section: bar 1");
   press("Escape");
   expect(screen.getByRole("button", { name: "Loop" })).toBeTruthy();
+  // The tag over the playbar shows the section, and clears it.
+  expect(screen.queryByRole("button", { name: "Clear bar 1" })).toBeNull();
+  press("]");
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Clear bar 1" })));
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Loop" }));
+  expect(screen.queryByRole("button", { name: "Clear bar 1" })).toBeNull();
 
   // A held key acts once, and its repeats do not scroll the page.
   const held = audio.playHits.mock.calls.length;

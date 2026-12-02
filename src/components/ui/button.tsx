@@ -62,6 +62,7 @@ function PlayButton({
   disabled = false,
   className,
   onClick,
+  ref,
 }: {
   playing: boolean;
   loading?: boolean;
@@ -72,10 +73,12 @@ function PlayButton({
   disabled?: boolean;
   className?: string;
   onClick: () => void;
+  ref?: React.Ref<HTMLButtonElement>;
 }) {
   return (
     <Tip label={playing ? "Pause" : tip}>
       <Button
+        ref={ref}
         aria-label={playing ? "Pause" : "Play"}
         aria-keyshortcuts={keys}
         onClick={onClick}
