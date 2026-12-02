@@ -607,8 +607,8 @@ export function playOrder(bars: Bar[]): number[] {
     order.push(i);
     if (jump?.endsWith("Fine") && bar.fine) break;
     if (jump?.endsWith("Coda") && bar.toCoda) {
-      i = bars.findIndex((b) => b.coda) - 1;
-      if (i < -1) break; // no coda: navigationProblems reports it
+      i = bars.findIndex((b, j) => j > i && b.coda) - 1;
+      if (i < -1) break; // no coda after it: navigationProblems reports it
       continue;
     }
     if (closes(bar) && !jump) {
@@ -637,6 +637,8 @@ function navigationProblems(bars: Bar[]) {
   if (jump?.startsWith("D.S.") && !has("segno")) problems.push(`has "${jump}" but no bar with "segno"`);
   if (jump?.endsWith("Coda") && !(has("toCoda") && has("coda")))
     problems.push(`has "${jump}" but not both a "toCoda" bar and a "coda" bar`);
+  else if (jump?.endsWith("Coda") && !bars.some((b, i) => b.coda && i > bars.findIndex((t) => t.toCoda)))
+    problems.push(`has its "coda" bar before its "toCoda" bar`);
   if (jump?.endsWith("Fine") && !has("fine")) problems.push(`has "${jump}" but no bar with "fine"`);
   return problems;
 }

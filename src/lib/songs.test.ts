@@ -521,6 +521,10 @@ test("playOrder takes repeats once, chooses endings, and follows D.S. and D.C. j
       bar({ jump: "D.C. al Fine" }),
     ]),
   ).toEqual([0, 1, 0, 2, 3, 0, 2]);
+  // A coda before its "To Coda" (or on the same bar) is never jumped back to: the order ends.
+  const early = [bar({ segno: true }), bar({ coda: true }), bar({ toCoda: true }), bar({ jump: "D.S. al Coda" })];
+  expect(playOrder(early)).toEqual([0, 1, 2, 3, 0, 1, 2]);
+  expect(playOrder([bar({ toCoda: true, coda: true }), bar({ jump: "D.C. al Coda" })])).toEqual([0, 1, 0]);
 });
 
 test("a song plays its bars in playing order and checks its jumps", () => {
@@ -535,6 +539,14 @@ test("a song plays its bars in playing order and checks its jumps", () => {
   expect(song.parts[0].played.map((b) => b.events[0].notes[0].fret)).toEqual([0, 1, 0, 3]);
   expect(schedule(song, 0, 1, false).hits.map((h) => h.at)).toEqual([0, 16, 32, 48]);
   expect(() => loadSong(file([{ notes: "e0:16", jump: "D.S. al Coda" }]))).toThrow(/no bar with .*segno/);
+  expect(() =>
+    loadSong(
+      file([
+        { notes: "e0:16", coda: true },
+        { notes: "e0:16", toCoda: true, jump: "D.C. al Coda" },
+      ]),
+    ),
+  ).toThrow(/coda.. bar before its ..toCoda/);
 });
 
 test("a section plays from where its first bar first plays to where its last bar next ends", () => {
