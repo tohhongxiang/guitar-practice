@@ -258,6 +258,34 @@ test("the last stroke of a tremolo slides off within itself, and a note that sta
   ]);
 });
 
+test("the nodes of a note are made a few seconds before it, a batch each second, until a stop", async () => {
+  const timers: (() => void)[] = [];
+  const timeout = spyOn(globalThis, "setTimeout").mockImplementation(((f: () => void) => {
+    timers.push(f);
+    return 0;
+  }) as unknown as typeof setTimeout);
+  try {
+    await playHits(
+      [0, 5, 10, 20].map((at) => ({ midi: 64, at })),
+      [0, 10].map((at) => ({ at, accent: false })),
+    );
+    const oscillators = () => nodes.filter((n) => n instanceof FakeOscillator).length;
+    expect([sampled().length, oscillators()]).toEqual([2, 1]);
+    const context = FakeContext.last as FakeContext;
+    context.currentTime = 15;
+    timers.shift()?.();
+    expect([sampled().length, oscillators()]).toEqual([3, 2]);
+    stopAll();
+    context.currentTime = 30;
+    timers.shift()?.();
+    expect(sampled()).toHaveLength(3);
+    expect(timers).toHaveLength(0);
+  } finally {
+    timeout.mockRestore();
+    (FakeContext.last as FakeContext).currentTime = 10;
+  }
+});
+
 test("playing resumes audio that the system suspended", async () => {
   await strum([52]);
   expect(FakeContext.last?.state).toBe("running");

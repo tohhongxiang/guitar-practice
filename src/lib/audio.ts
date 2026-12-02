@@ -255,6 +255,11 @@ export function stopAll() {
 
 export const audioTime = () => engine?.ctx.currentTime ?? 0;
 
+// How far ahead of the audio clock the nodes of the notes are made, and how often, in seconds. A page that plays
+// sound is not slowed down in the background, so a batch each second is in time.
+const AHEAD = 6;
+const BATCH = 1;
+
 export async function playHits(hits: Hit[], clicks: Click[] = []): Promise<number | null> {
   const run = ++generation;
   const current = getEngine();
@@ -272,15 +277,27 @@ export async function playHits(hits: Hit[], clicks: Click[] = []): Promise<numbe
   if (run !== generation) return null;
   fadeOut();
   const t0 = ctx.currentTime + 0.03;
-  loaded.forEach((buffer, i) => {
-    const hit = hits[i];
-    const start = t0 + hit.at;
-    const dest = route(hit.part);
-    if (hit.muted) deadNote(ctx, buffer, hit.midi, start, hit.gain ?? 1, dest);
-    else if (hit.scrape) pickScrape(ctx, start, hit.length ?? 1, hit.gain ?? 1, dest);
-    else ringNote(ctx, buffer, hit, start, dest);
-  });
-  for (const c of clicks) click(ctx, t0 + c.at, c.accent, route(c.bus));
+  // The nodes of a note are made a little ahead of it, a batch at a time: those of a whole song at once blocked a phone
+  // for 0.6 s.
+  const notes = hits.map((hit, i) => ({ hit, buffer: loaded[i] })).sort((a, b) => a.hit.at - b.hit.at);
+  const beats = clicks.toSorted((a, b) => a.at - b.at);
+  let [n, c] = [0, 0];
+  const batch = () => {
+    if (run !== generation) return;
+    const until = ctx.currentTime - t0 + AHEAD;
+    for (; n < notes.length && notes[n].hit.at < until; n++) {
+      const { hit, buffer } = notes[n];
+      const start = t0 + hit.at;
+      const dest = route(hit.part);
+      if (hit.muted) deadNote(ctx, buffer, hit.midi, start, hit.gain ?? 1, dest);
+      else if (hit.scrape) pickScrape(ctx, start, hit.length ?? 1, hit.gain ?? 1, dest);
+      else ringNote(ctx, buffer, hit, start, dest);
+    }
+    for (; c < beats.length && beats[c].at < until; c++)
+      click(ctx, t0 + beats[c].at, beats[c].accent, route(beats[c].bus));
+    if (n < notes.length || c < beats.length) setTimeout(batch, BATCH * 1000);
+  };
+  batch();
   return t0;
 }
 
