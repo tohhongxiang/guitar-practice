@@ -319,7 +319,8 @@ function PartsMenu({
                 aria-pressed={i === part}
                 className="flex min-w-0 flex-1 items-center rounded-md px-3 py-2 text-left text-sm"
               >
-                <span data-slot="part-name" className="truncate">
+                {/* Two lines: names that differ at their end ("Rhythm Guitar 1", "Rhythm Guitar 2") still read apart. */}
+                <span data-slot="part-name" className="line-clamp-2 wrap-anywhere">
                   {p.name}
                 </span>
               </button>

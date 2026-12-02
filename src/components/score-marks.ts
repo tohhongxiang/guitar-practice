@@ -167,8 +167,13 @@ export function drawName(ctx: Context, name: string, x: number, y: number) {
 }
 
 /** The last resort for the chord names of a row, in order: a name that would still run into the next name, or past
- * `right`, moves left off its note, and so do the names before it. */
+ * `right`, moves left off its note, and so do the names before it. Names that are longer together than the row, as
+ * four long names over the one bar of a row on a phone, are drawn smaller until they fit: none starts before 0. */
 export function fitNames(names: SVGTextElement[], right: number) {
+  const room = right - NAME_GAP * (names.length - 1);
+  const total = names.reduce((sum, name) => sum + name.getComputedTextLength(), 0);
+  if (total > room)
+    for (const name of names) name.style.fontSize = `${(parseFloat(getComputedStyle(name).fontSize) * room) / total}px`;
   let limit = right;
   for (const name of names.reverse()) {
     const x = Math.min(Number(name.getAttribute("x")), limit - name.getComputedTextLength());
@@ -294,8 +299,9 @@ export function drawNavigation(
     if (typeof sign === "number") top.setRepetitionType(sign, sign === R.SEGNO_LEFT ? lift : lift - 14);
 }
 
-/** The section letter and the instructions over a bar, in the band over the chord names. */
-export function drawHeadings(ctx: Context, bar: Bar, x: number, width: number) {
+/** The section letter and the instructions over a bar, in the band over the chord names. Instructions longer than the
+ * room left in the row, up to `right`, are drawn smaller until they fit. */
+export function drawHeadings(ctx: Context, bar: Bar, x: number, width: number, right: number) {
   ctx.save();
   ctx.setFont("sans-serif", 11, "bold");
   let textX = x + 2;
@@ -308,7 +314,14 @@ export function drawHeadings(ctx: Context, bar: Bar, x: number, width: number) {
     textX = x + w + 8;
   }
   ctx.setFont("sans-serif", 11, "normal", "italic");
-  if (bar.text) ctx.fillText(bar.text, textX, 14);
+  if (bar.text) {
+    ctx.fillText(bar.text, textX, 14);
+    // The score draws in SVG: the text is the last element drawn. Its font is the design's, measured as drawn.
+    const text = (ctx as VexFlow.SVGContext).parent.lastElementChild as SVGTextElement;
+    const length = text.getComputedTextLength();
+    if (textX + length > right)
+      text.style.fontSize = `${(parseFloat(getComputedStyle(text).fontSize) * (right - textX)) / length}px`;
+  }
   if (bar.times) {
     const label = `Play ${bar.times} times`;
     ctx.fillText(label, x + width - ctx.measureText(label).width - 4, 14);

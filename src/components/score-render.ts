@@ -509,7 +509,7 @@ export function* render(
         for (const link of staveLinks) drawStaveLink(VF, ctx, link);
         ctx.closeGroup();
       }
-      drawHeadings(ctx, bar, x, w);
+      drawHeadings(ctx, bar, x, w, width);
       /** The one-bar repeat sign, in the middle of the notes' room. */
       const drawSimile = (y: number) => {
         ctx.save().setFont("Bravura", 30);
