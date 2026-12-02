@@ -461,6 +461,8 @@ export function unwarp(song: Song, time: number) {
 export function schedule(song: Song, from: number, sixteenth: number, counted: boolean, until = Infinity) {
   const bars = song.parts[0].played;
   const starts = barStarts(bars);
+  // A pickup starts on a beat in the middle of its bar: its first click is not a downbeat.
+  const downbeats = starts.filter((_, b) => !bars[b]?.pickup);
   const beats = bars.flatMap((bar, b) =>
     Array.from({ length: barLength(bar) / beatLength(bar) }, (_, i) => starts[b] + i * beatLength(bar)),
   );
@@ -491,7 +493,7 @@ export function schedule(song: Song, from: number, sixteenth: number, counted: b
   for (let at = count.from, i = 0; counted && at < from - 1e-6; at += count.beat, i++)
     clicks.push({ at: (at - count.from) * countSixteenth, accent: i === 0 });
   for (const b of beats.filter((b) => b >= from && b < until))
-    clicks.push({ at: lead + after(b), accent: starts.includes(b), bus: "metronome" });
+    clicks.push({ at: lead + after(b), accent: downbeats.includes(b), bus: "metronome" });
   return { hits, clicks, lead };
 }
 
@@ -568,7 +570,7 @@ function barProblems(bar: Bar, dynamics: Mark[]) {
   const total = eventsLength(events);
   if (!bar.pickup && total !== length) problems.push(`adds up to ${total} sixteenths, not ${length}`);
   // Whole beats, so the count-in, the metronome and the swing stay on the beat.
-  if (bar.pickup && (total > fullLength(bar) || total % BEAT !== 0))
+  if (bar.pickup && (total > fullLength(bar) || total % beatLength(bar) !== 0))
     problems.push(`is a pickup of ${total} sixteenths, not whole beats of at most one bar`);
   if (bar.times && bar.repeat !== "end" && bar.repeat !== "both") problems.push('has "times" but ends no repeat');
   const odd = events.find((e) => !DRAWABLE.includes(e.length));

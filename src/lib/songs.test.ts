@@ -621,6 +621,23 @@ test("a pickup is as short as its notes and takes no bar number", () => {
   expect([0, 1].map((i) => barNumber(bars, i))).toEqual([0, 1]);
   expect(() => loadSong(file([{ notes: "r:2", pickup: true }, "e0:16"]))).toThrow("not whole beats");
   expect(() => loadSong(file(["e0:16", { notes: "r:4", pickup: true }]))).toThrow("only the first bar");
+  // The beat of the meter: a dotted quarter in 6/8.
+  const sixEight = (notes: string) =>
+    file([
+      { notes, pickup: true, time: "6/8" },
+      { notes: "e0:12", time: "6/8" },
+    ]);
+  expect(() => loadSong(sixEight("e0:6"))).not.toThrow();
+  expect(() => loadSong(sixEight("e0:4"))).toThrow("not whole beats");
+  // The metronome accents the first full bar, not the pickup.
+  const song = loadSong(file([{ notes: "r:4", pickup: true }, "e0:16"]));
+  expect(schedule(song, 0, 1, false).clicks.map((c) => [c.at, c.accent])).toEqual([
+    [0, false],
+    [4, true],
+    [8, false],
+    [12, false],
+    [16, false],
+  ]);
 });
 
 test("a repeat plays as often as it says", () => {
