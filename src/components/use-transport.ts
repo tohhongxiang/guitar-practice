@@ -159,6 +159,14 @@ export function useTransport(written: Song, looped?: Song) {
     );
   };
 
+  // A button that clears the section goes with it: the focus on it goes to Play, which is always in view. Elsewhere
+  // the focus stays.
+  const [playButton, setPlayButton] = useState<HTMLButtonElement | null>(null);
+  const clearSection = () => {
+    if (document.activeElement?.matches('[data-slot="section-tag"], [data-slot="section-clear"]')) playButton?.focus();
+    changeSection(null);
+  };
+
   /** Moves one end of the section to the bar of the playhead. The other end stays. With no section yet, or where the
    * two ends would cross, the other end is the end of the song on its side: a start that is marked while the song
    * plays lets it play on, to where the end is marked. */
@@ -236,6 +244,8 @@ export function useTransport(written: Song, looped?: Song) {
     setLoop: changeLoop,
     section,
     setSection: changeSection,
+    clearSection,
+    setPlayButton,
     markSection,
     barAt,
     volumes,

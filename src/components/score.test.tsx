@@ -8,7 +8,7 @@ import { stubMeasurements } from "../../test/score";
 
 stubMeasurements();
 
-const noSection = { section: null, onSection: () => {} };
+const noSection = { section: null, onSection: () => {}, onClear: () => {} };
 const song = SONGS.find((s) => s.slug === "on-broadway") ?? SONGS[0];
 const bars = song.parts[0].bars;
 
@@ -45,7 +45,8 @@ test("draws the part in rows, marks the playing note and seeks to the note click
   expect(onSeek).toHaveBeenCalledWith(0);
 
   // A drag across bars marks a section, and does not move the playhead.
-  const onSection = mock<(section: Section | null) => void>(() => {});
+  const onSection = mock<(section: Section) => void>(() => {});
+  const onClear = mock(() => {});
   const withSection = (section: Section | null) => (
     <Score
       song={song}
@@ -56,6 +57,7 @@ test("draws the part in rows, marks the playing note and seeks to the note click
       onSeek={onSeek}
       section={section}
       onSection={onSection}
+      onClear={onClear}
     />
   );
   rerender(withSection(null));
@@ -93,6 +95,7 @@ test("draws the part in rows, marks the playing note and seeks to the note click
       onSeek={onSeek}
       section={null}
       onSection={onSection}
+      onClear={() => {}}
     />
   );
   fireEvent.pointerDown(row, { ...pointer, clientX: 0 });
@@ -141,7 +144,7 @@ test("draws the part in rows, marks the playing note and seeks to the note click
   const rows = container.querySelectorAll("[data-row]").length;
   expect(container.querySelectorAll("[data-slot=section]")).toHaveLength(rows);
   fireEvent.click(container.querySelector("[data-slot=section-clear]") as Element);
-  expect(onSection).toHaveBeenLastCalledWith(null);
+  expect(onClear).toHaveBeenCalledTimes(1);
 
   // A new section brings the row of its playhead into view, also when the playhead did not move. A cleared section
   // leaves the page where it is. Here every row is under the view.

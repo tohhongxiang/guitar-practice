@@ -275,6 +275,7 @@ export default function ScalesPage() {
               follow={state === "playing"}
               section={transport.section}
               onSection={transport.setSection}
+              onClear={transport.clearSection}
               onSeek={(i) => {
                 // A click moves the playhead there and stops: Play starts from it.
                 pause();

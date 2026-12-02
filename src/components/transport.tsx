@@ -435,13 +435,12 @@ export function Transport({
   /** A speed menu, for a page with no tempo control of its own. */
   speedMenu?: boolean;
 }) {
-  const { count, state, playing, loop, setLoop, section, play, pause, restart, volumes, metronome } = transport;
+  const { count, state, playing, loop, setLoop, section, play, pause, restart, volumes, metronome, setPlayButton } =
+    transport;
   const { bars } = transport.song.parts[0];
   // A folded transport shows as folded only where it can fold: on a narrow or a short screen (transport.css).
   const [folded, setFolded] = useState(false);
   const controls = useOpenControl();
-  const loopButton = useRef<HTMLButtonElement>(null);
-  const playButton = useRef<HTMLButtonElement>(null);
   const toggle = () => {
     if (playing) return pause();
     play();
@@ -458,7 +457,7 @@ export function Transport({
     N: !noScore && (() => onNotation(!notation)),
     "[": () => transport.markSection("from"),
     "]": () => transport.markSection("to"),
-    Escape: section && (() => transport.setSection(null)),
+    Escape: section && transport.clearSection,
   });
 
   return (
@@ -471,7 +470,7 @@ export function Transport({
             when the transport folds. */}
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-3">
           <PlayButton
-            ref={playButton}
+            ref={setPlayButton}
             playing={playing}
             loading={state === "loading"}
             count={count}
@@ -539,7 +538,6 @@ export function Transport({
                 }
               >
                 <IconButton
-                  ref={loopButton}
                   label={section ? `Loop ${barsOf(bars, section)}` : "Loop"}
                   caption={section ? barsCaption(bars, section) : "Loop"}
                   aria-pressed={loop}
@@ -576,13 +574,7 @@ export function Transport({
           data-slot="section-tag"
           aria-label={`Clear ${barsOf(bars, section)}`}
           aria-keyshortcuts="Escape"
-          onClick={() => {
-            // The tag goes with the section: the focus goes to Loop, whose state the section was, or to Play in a
-            // folded playbar, which hides Loop.
-            const loop = loopButton.current;
-            (loop?.getClientRects().length ? loop : playButton.current)?.focus();
-            transport.setSection(null);
-          }}
+          onClick={transport.clearSection}
         >
           <span>{barsOf(bars, section)}</span>
           <XIcon aria-hidden />

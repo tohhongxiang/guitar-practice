@@ -75,6 +75,7 @@ export async function drawBars(bars: BarEntry[], { notation = true, key = "C" } 
       onSeek={() => {}}
       section={null}
       onSection={() => {}}
+      onClear={() => {}}
     />,
   );
   // A boolean: a failed check that prints the whole skeleton, on every change of the page, never ends.

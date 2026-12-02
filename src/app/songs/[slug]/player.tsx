@@ -84,6 +84,7 @@ export function Player({ slug, version }: { slug: string; version?: string }) {
           follow={state === "playing"}
           section={transport.section}
           onSection={transport.setSection}
+          onClear={transport.clearSection}
           onSeek={(i) => {
             // A repeated event plays more than once: go to the time it plays nearest to now.
             const times = events.filter((e) => e.event === written[i]?.event).map((e) => e.start);

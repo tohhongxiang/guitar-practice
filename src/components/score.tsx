@@ -100,6 +100,7 @@ export function Score({
   onSeek,
   section,
   onSection,
+  onClear,
   barMin = BAR_MIN,
   tempo = true,
 }: {
@@ -112,7 +113,9 @@ export function Score({
   /** The bars to practise: the score draws a box around them, with a button that clears them. */
   section: Section | null;
   /** A drag across bars marks a section. */
-  onSection: (section: Section | null) => void;
+  onSection: (section: Section) => void;
+  /** The button of the section clears it. */
+  onClear: () => void;
   /** The least width of a bar. A row holds as many bars as fit at this width. */
   barMin?: number;
   /** Shows the tempo and style above the first row. */
@@ -289,7 +292,7 @@ export function Score({
           data-slot="section-clear"
           className="absolute"
           style={{ top: boxed[0].top + boxed[0].height, left: boxed[0].left + boxed[0].width }}
-          onClick={() => onSection(null)}
+          onClick={onClear}
         >
           <XIcon />
         </IconButton>
