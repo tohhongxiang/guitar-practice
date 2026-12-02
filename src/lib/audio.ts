@@ -22,6 +22,10 @@ export type Hit = {
   slideOff?: "down" | "up";
   /** When vibrato starts, after the start of the note. */
   vibratoFrom?: number;
+  /** A stroke that picks a string again partway through its note: how long after the start of the note it comes. The
+   * stroke starts at the pitch the note has there, and `from`, `bend`, `glides` and `vibratoFrom` count from the
+   * start of the note. */
+  into?: number;
   harmonic?: boolean;
   muted?: boolean;
   palmMute?: boolean;
@@ -150,6 +154,7 @@ function pickScrape(ctx: AudioContext, start: number, length: number, level: num
 
 function ringNote(ctx: AudioContext, buffer: AudioBuffer, hit: Hit, start: number, dest: AudioNode) {
   const { midi, length, gain: level = 1, from, glides = [], bend, slideOff, vibratoFrom, harmonic, palmMute } = hit;
+  const origin = start - (hit.into ?? 0);
   const sample = sampleMidi(midi);
   const src = new AudioBufferSourceNode(ctx, { buffer });
   const gain = new GainNode(ctx, { gain: SAMPLE_GAIN * level });
@@ -166,18 +171,18 @@ function ringNote(ctx: AudioContext, buffer: AudioBuffer, hit: Hit, start: numbe
 
   const end = start + (length ?? 4);
   const pitchAt = src.playbackRate;
-  pitchAt.setValueAtTime(rate(from ?? midi, sample), start);
-  if (from !== undefined) pitchAt.exponentialRampToValueAtTime(rate(midi, sample), start + 0.08);
+  pitchAt.setValueAtTime(rate(from ?? midi, sample), origin);
+  if (from !== undefined) pitchAt.exponentialRampToValueAtTime(rate(midi, sample), origin + 0.08);
   let pitch = midi;
-  let settled = from === undefined ? start : start + 0.08;
+  let settled = from === undefined ? origin : origin + 0.08;
   if (bend) {
-    pitchAt.setValueAtTime(rate(midi, sample), start + 0.04);
+    pitchAt.setValueAtTime(rate(midi, sample), origin + 0.04);
     pitch = midi + bend;
-    settled = start + 0.2;
+    settled = origin + 0.2;
     pitchAt.linearRampToValueAtTime(rate(pitch, sample), settled);
   }
   for (const glide of glides) {
-    const arrive = start + glide.at;
+    const arrive = origin + glide.at;
     if (glide.step) {
       // A hammer-on or pull-off changes the ringing string's pitch at once, without a new pluck.
       pitch = glide.midi;
@@ -198,7 +203,7 @@ function ringNote(ctx: AudioContext, buffer: AudioBuffer, hit: Hit, start: numbe
     const lfo = new OscillatorNode(ctx, { frequency: 5.5 });
     const depth = new GainNode(ctx, { gain: VIBRATO_CENTS });
     lfo.connect(depth).connect(src.detune);
-    lfo.start(start + vibratoFrom + 0.15);
+    lfo.start(Math.max(start, origin + vibratoFrom + 0.15));
     lfo.stop(end);
     playing.push({ src: lfo, gain: depth });
   }

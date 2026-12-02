@@ -464,6 +464,29 @@ test("tremolo picking strikes every 32nd note, and a tie holds the last stroke",
   ]);
 });
 
+test("a bend or a slide off goes on across the strokes of a tremolo", () => {
+  const hits = (notes: string) => songHits([{ chords: [], events: parseBar(notes) }], 0, 1);
+  expect(hits("G5zb:2").map(({ at, bend, into }) => [at, bend, into])).toEqual([
+    [0, 2, undefined],
+    [0.5, 2, 0.5],
+    [1, 2, 1],
+    [1.5, 2, 1.5],
+  ]);
+  expect(hits("G5z>:1").map((h) => h.slideOff)).toEqual([undefined, "down"]);
+  // A slide into a tied note counts from the start of the tremolo, not from its last stroke.
+  expect(hits("G5z:2 G7s:2").at(-1)?.glides).toEqual([{ at: 2, midi: 62 }]);
+});
+
+test("schedule times the strokes of a tremolo from the start of the note", () => {
+  const song = loadSong(file(["G5zb:2 r:2 r:4 r:8"]));
+  expect(schedule(song, 0, 0.25, false).hits.map((h) => [h.at, h.into])).toEqual([
+    [0, undefined],
+    [0.125, 0.125],
+    [0.25, 0.25],
+    [0.375, 0.375],
+  ]);
+});
+
 const bar = (extra = {}) => ({ chords: [], events: [], ...extra });
 
 test("playOrder takes repeats once, chooses endings, and follows D.S. and D.C. jumps", () => {

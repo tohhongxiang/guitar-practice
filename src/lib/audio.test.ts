@@ -220,6 +220,22 @@ test("muted notes thump and scrapes rasp instead of ringing the sample", async (
   ]);
 });
 
+test("a stroke partway into a note picks up its pitch curve where it has got to", async () => {
+  await playHits([{ midi: 64, at: 1, length: 0.5, bend: 2, into: 0.1, vibratoFrom: 0 }]);
+  const [note] = sampled();
+  expect(note.startedAt).toBeCloseTo(11.03);
+  // The bend starts 0.04 s and ends 0.2 s after the note, which started 0.1 s before this stroke.
+  expect(note.playbackRate.events.map(([kind, , t]) => [kind, t])).toEqual(
+    [
+      ["set", 10.93],
+      ["set", 10.97],
+      ["linear", 11.13],
+    ].map(([kind, t]) => [kind, expect.closeTo(t as number, 6)]),
+  );
+  const lfo = nodes.find((n): n is FakeOscillator => n instanceof FakeOscillator);
+  expect(lfo?.startedAt).toBeCloseTo(11.08);
+});
+
 test("playing resumes audio that the system suspended", async () => {
   await strum([52]);
   expect(FakeContext.last?.state).toBe("running");

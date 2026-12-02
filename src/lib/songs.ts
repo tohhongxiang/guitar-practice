@@ -299,11 +299,13 @@ export function songHits(bars: Bar[], from: number, sixteenth: number, feel = st
       if (prev && (n.tie || n.release || glide)) {
         prev.length = at + length - prev.at;
         const midi = noteMidi(n, event.notes, capo);
+        // Glides and vibrato count from the start of the note, before the stroke of a tremolo that still sounds.
+        const since = at - prev.at + (prev.into ?? 0);
         // A tied note keeps the pitch, unless it bends in steps: the string is picked first and bent at the tied note.
         if (!n.tie || stepBend(n))
-          (prev.glides ??= []).push({ at: at - prev.at, midi, ...(legato && !n.slide && { step: true }) });
+          (prev.glides ??= []).push({ at: since, midi, ...(legato && !n.slide && { step: true }) });
         // Vibrato that starts on a note the string already sounds.
-        if (n.vibrato) prev.vibratoFrom ??= at - prev.at;
+        if (n.vibrato) prev.vibratoFrom ??= since;
         prev.slideOff = slideOff(n) ?? prev.slideOff;
         continue;
       }
@@ -353,10 +355,16 @@ export function songHits(bars: Bar[], from: number, sixteenth: number, feel = st
         const stroke = TREMOLO * sixteenth;
         const start = h.at;
         const stop = start + (h.length ?? 0);
-        // shortcut: a bend on a tremolo note bends again on every stroke, hold it across them if a song needs both.
+        // Each stroke picks the string again at the pitch the note has got to: a bend or a slide goes on across them.
+        const { slideOff: off, ...picked } = h;
         for (let t = start + stroke; t < stop - 1e-6; t += stroke)
-          hits.push((end = { ...h, at: t, length: Math.min(stroke, stop - t), from: undefined }));
+          hits.push((end = { ...picked, at: t, length: Math.min(stroke, stop - t), into: t - start }));
         h.length = Math.min(stroke, stop - start);
+        // Only the last stroke slides off.
+        if (off && end !== h) {
+          end.slideOff = off;
+          delete h.slideOff;
+        }
       }
       last[n.string] = end;
       delete ringing[n.string];
@@ -449,15 +457,18 @@ export function schedule(song: Song, from: number, sixteenth: number, counted: b
   const count = countIn(bars, from);
   const lead = counted ? (from - count.from) * countSixteenth : 0;
   const after = (pos: number) => (warp(song, pos) - warp(song, from)) * sixteenth;
-  const timed = ({ at, length = 0, glides, vibratoFrom, ...hit }: Hit): Hit => {
+  const timed = ({ at, length = 0, glides, vibratoFrom, into, ...hit }: Hit): Hit => {
     const start = after(from + at);
-    const since = (offset: number) => after(from + at + offset) - start;
+    // Glides and vibrato count from the start of the note, which is `into` before a later stroke of a tremolo.
+    const origin = after(from + at - (into ?? 0));
+    const since = (offset: number) => after(from + at - (into ?? 0) + offset) - origin;
     return {
       ...hit,
       at: lead + start,
-      length: since(length),
+      length: after(from + at + length) - start,
       ...(glides && { glides: glides.map((g) => ({ ...g, at: since(g.at) })) }),
       ...(vibratoFrom !== undefined && { vibratoFrom: since(vibratoFrom) }),
+      ...(into !== undefined && { into: start - origin }),
     };
   };
   const hits = song.parts.flatMap((p, part) =>
