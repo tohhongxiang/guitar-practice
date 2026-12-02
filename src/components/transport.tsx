@@ -467,7 +467,8 @@ export function Transport({
   return (
     <footer data-slot="transport" data-folded={folded || undefined} className="@container shrink-0 pt-4">
       {/* On a wide playbar the design puts the parts menu and the tools in one cell (transport.css). */}
-      <div className="grid gap-3 @5xl:items-end">
+      {/* One column, as wide as the playbar: a long name of a part is cut short, not the playbar made wider. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 @5xl:items-end">
         {onPart && <PartsMenu transport={transport} part={part} onPart={onPart} />}
         {/* One grid: the seek row, the tools under it, and Play in the middle of the tools. Folded, or on a very small
             phone, the design puts Play beside the seek row (transport.css). Play is one element, so it keeps the focus

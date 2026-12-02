@@ -1,5 +1,8 @@
 export { cn } from "cn";
 
+/** A count and its noun, which takes an s for any count but 1: "1 bar", "43 bars". */
+export const counted = (n: number, noun: string, space = " ") => `${n}${space}${noun}${n === 1 ? "" : "s"}`;
+
 /** Words with a capital first letter, as at the start of a sentence. */
 export const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 

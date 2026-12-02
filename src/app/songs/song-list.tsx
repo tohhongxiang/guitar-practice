@@ -12,7 +12,7 @@ import { Select, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { byTitle, findSongs, type SongCard, sourceMatches } from "@/lib/song-cards";
 import { bpmText } from "@/lib/songs";
-import { replaceQuery } from "@/lib/utils";
+import { counted, replaceQuery } from "@/lib/utils";
 
 const SORTS = [
   { value: "title", label: "Title", compare: byTitle },
@@ -197,7 +197,7 @@ export function SongList({ songs: all }: { songs: SongCard[] }) {
                 <span data-slot="song-meta" className="flex text-sm sm:contents">
                   <span className="max-sm:empty:hidden sm:text-right">{s.parts > 1 && `${s.parts} parts`}</span>
                   <span className="sm:text-right">{bpmText(s.tempo)}</span>
-                  <span className="sm:text-right">{s.bars} bars</span>
+                  <span className="sm:text-right">{counted(s.bars, "bar")}</span>
                 </span>
               </Link>
             </li>

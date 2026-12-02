@@ -425,15 +425,14 @@
    that row, in the room left of the tools. */
 @container (min-width: 64rem) {
   :root [data-slot="transport"] > div {
-    grid-template-columns: minmax(0, 1fr);
-
     > * {
       grid-area: 1 / 1;
     }
     > [data-slot="parts-button"] {
       z-index: 1;
       align-self: end;
-      max-width: calc((100% - 36rem) / 2 - var(--space-4));
+      /* The room left of the row of tools, which is 42rem wide. */
+      max-width: calc((100% - 42rem) / 2 - var(--space-4));
     }
   }
 }

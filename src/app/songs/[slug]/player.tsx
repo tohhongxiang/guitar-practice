@@ -8,7 +8,7 @@ import { Transport } from "@/components/transport";
 import { useTransport } from "@/components/use-transport";
 import type { SongCard } from "@/lib/song-cards";
 import { barCount, barName, feelOf, loadVersions, type Song, type SongFiles, tempoRange, timeline } from "@/lib/songs";
-import { capital, replaceQuery } from "@/lib/utils";
+import { capital, counted, replaceQuery } from "@/lib/utils";
 import { SongSearch } from "./song-search";
 
 /** Links between a song's versions, the first being the default; nothing for a song with only one. */
@@ -72,7 +72,7 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
           {/* Under a wide sheet the design puts the numbers on a line of their own, without the separator before them. */}
           <span data-slot="page-lede-numbers">
             <span> · </span>
-            {`${tempoRange(song).replace(" ", "\u00a0").replace("\u2013", "\u2060\u2013\u2060")}${song.capo ? ` · Capo\u00a0${song.capo}` : ""} · ${barCount(bars)}\u00a0bars`}
+            {`${tempoRange(song).replace(" ", "\u00a0").replace("\u2013", "\u2060\u2013\u2060")}${song.capo ? ` · Capo\u00a0${song.capo}` : ""} · ${counted(barCount(bars), "bar", "\u00a0")}`}
           </span>
         </p>
         <VersionSwitch versions={versions} current={song} />
@@ -100,7 +100,7 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
       <Transport
         transport={transport}
         label="Song position"
-        valueText={(v) => `${capital(barName(bars, transport.barAt(v)))} of ${barCount(bars)} bars`}
+        valueText={(v) => `${capital(barName(bars, transport.barAt(v)))} of ${counted(barCount(bars), "bar")}`}
         part={part}
         notation={notation}
         onNotation={setNotation}

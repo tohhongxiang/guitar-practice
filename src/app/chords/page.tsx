@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { strum } from "@/lib/audio";
 import { CHORDS, positionMidi, pretty, QUALITIES, ROOT_OPTIONS, suffixLabel } from "@/lib/music";
-import { cn } from "@/lib/utils";
+import { cn, counted } from "@/lib/utils";
 
 const ANY = { value: "any", label: "Any" };
 const ANY_ROOT = { ...ANY, wide: true };
@@ -103,7 +103,7 @@ export default function ChordsPage() {
           />
         </div>
         <div className="flex items-center justify-between">
-          <p data-slot="count">{chords.length} chords</p>
+          <p data-slot="count">{counted(chords.length, "chord")}</p>
           {filtered && (
             <Button variant="ghost" size="sm" onClick={clearFilters}>
               Clear filters

@@ -218,10 +218,11 @@
     [data-slot="song-bar"] ~ [data-slot="page-title"] {
       font-size: var(--text-xl);
     }
-    /* The meta at the left, the versions beside it at the right. */
+    /* The meta at the left, the versions beside it at the right. The names of the versions wrap before they take more
+       than 40% of the row from the credit. */
     main[data-slot="page"][data-page="song"] {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr) fit-content(40%);
       align-content: start;
       column-gap: var(--space-3);
 
