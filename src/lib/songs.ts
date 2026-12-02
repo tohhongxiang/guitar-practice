@@ -3,8 +3,7 @@ import type { Click, Hit } from "./audio";
 import { STRING_NAMES, TUNING } from "./music";
 
 const BAR = 16;
-export const BEAT = 4;
-const COUNT_IN = BAR;
+const BEAT = 4;
 export const TRIPLET = 4 / 3;
 /** Triplet eighths and triplet quarters. Each comes in threes of one length. */
 export const TRIPLETS = [TRIPLET, TRIPLET * 2];
@@ -381,7 +380,21 @@ export const tempoRange = (song: Song) => bpmText(bpmRange(song));
 
 export const secondsPerSixteenth = (bpm: number, speed: number) => 60 / bpm / 4 / speed;
 
-export const countInFrom = (from: number) => Math.ceil(from / BEAT) * BEAT - COUNT_IN;
+/** The count-in before `from`: one bar of the beats of the bar that plays there. It ends on the first beat at or
+ * after `from`, so it runs straight into the metronome. */
+export function countIn(bars: Bar[], from: number) {
+  const starts = barStarts(bars);
+  const b = Math.max(
+    0,
+    Math.min(
+      bars.length - 1,
+      starts.findLastIndex((s) => s <= from),
+    ),
+  );
+  const beat = beatLength(bars[b]);
+  const onBeat = starts[b] + Math.ceil((from - starts[b]) / beat - 1e-6) * beat;
+  return { from: onBeat - fullLength(bars[b]), beat };
+}
 
 // Song time is counted in sixteenths of the opening tempo, so one seconds-per-sixteenth covers every tempo change.
 // Found once per song: schedule asks for it for every note.
@@ -426,14 +439,15 @@ export function unwarp(song: Song, time: number) {
 }
 
 /** The notes and the clicks from `from` on, up to `until`: a note that starts at `until` or later is left out. */
-export function schedule(song: Song, from: number, sixteenth: number, countIn: boolean, until = Infinity) {
+export function schedule(song: Song, from: number, sixteenth: number, counted: boolean, until = Infinity) {
   const bars = song.parts[0].played;
   const starts = barStarts(bars);
   const beats = bars.flatMap((bar, b) =>
     Array.from({ length: barLength(bar) / beatLength(bar) }, (_, i) => starts[b] + i * beatLength(bar)),
   );
   const countSixteenth = tempoScale(song, from) * sixteenth;
-  const lead = countIn ? (from - countInFrom(from)) * countSixteenth : 0;
+  const count = countIn(bars, from);
+  const lead = counted ? (from - count.from) * countSixteenth : 0;
   const after = (pos: number) => (warp(song, pos) - warp(song, from)) * sixteenth;
   const timed = ({ at, length = 0, glides, vibratoFrom, ...hit }: Hit): Hit => {
     const start = after(from + at);
@@ -451,8 +465,9 @@ export function schedule(song: Song, from: number, sixteenth: number, countIn: b
       .filter((h) => from + h.at < until - 1e-6)
       .map((h) => ({ ...timed(h), part })),
   );
-  // shortcut: the count-in is four quarter notes in every time signature, count the first bar's beats if that confuses.
-  const clicks: Click[] = countIn ? [0, 1, 2, 3].map((i) => ({ at: i * BEAT * countSixteenth, accent: i === 0 })) : [];
+  const clicks: Click[] = [];
+  for (let at = count.from, i = 0; counted && at < from - 1e-6; at += count.beat, i++)
+    clicks.push({ at: (at - count.from) * countSixteenth, accent: i === 0 });
   for (const b of beats.filter((b) => b >= from && b < until))
     clicks.push({ at: lead + after(b), accent: starts.includes(b), bus: "metronome" });
   return { hits, clicks, lead };

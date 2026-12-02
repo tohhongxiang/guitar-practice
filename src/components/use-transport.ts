@@ -1,9 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { audioTime, playHits, setVolume, stopAll } from "@/lib/audio";
 import {
-  BEAT,
   barStarts,
-  countInFrom,
+  countIn,
   type Section,
   type Song,
   schedule,
@@ -193,7 +192,8 @@ export function useTransport(written: Song, looped?: Song) {
     if (!c || c.t0 === null) return;
     const p = positionAt(song, c);
     if (p < (span?.end ?? total)) {
-      setCount(c.countIn && p < c.from ? Math.floor((p - countInFrom(c.from)) / BEAT) + 1 : null);
+      const count = c.countIn && p < c.from ? countIn(song.parts[0].played, c.from) : null;
+      setCount(count && Math.floor((p - count.from) / count.beat) + 1);
       setPos(Math.max(c.from, p));
       return;
     }

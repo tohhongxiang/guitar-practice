@@ -7,7 +7,7 @@ import {
   barLabel,
   barNumber,
   barStarts,
-  countInFrom,
+  countIn,
   loadSong,
   loadVersions,
   noteMidi,
@@ -268,9 +268,25 @@ test("starting off the beat counts in on the beat, so the count-in runs straight
   const song = loadSong(file(["e0:16", "e0:16"]));
   const { clicks, lead } = schedule(song, 2, 1, true);
   expect(lead).toBe(14);
-  expect(countInFrom(2)).toBe(-12);
+  expect(countIn(song.parts[0].played, 2)).toEqual({ from: -12, beat: 4 });
   const beats = clicks.map((c) => c.at);
   expect(beats.slice(0, 6)).toEqual([0, 4, 8, 12, 16, 20]);
+});
+
+test("the count-in is one bar of the beats of the bar it leads into", () => {
+  const counted = (bars: unknown[], from = 0) => {
+    const { clicks, lead } = schedule(loadSong(file(bars)), from, 1, true);
+    return { lead, beats: clicks.filter((c) => !c.bus).map((c) => c.at) };
+  };
+  expect(counted([{ notes: "e0:12", time: "3/4" }])).toEqual({ lead: 12, beats: [0, 4, 8] });
+  expect(counted([{ notes: "e0:12", time: "6/8" }])).toEqual({ lead: 12, beats: [0, 6] });
+  expect(counted([{ notes: "e0:8", time: "2/4" }])).toEqual({ lead: 8, beats: [0, 4] });
+  // Into the second bar, in 3/4 after a bar of 4/4.
+  expect(counted(["e0:16", { notes: "e0:12", time: "3/4" }], 16)).toEqual({ lead: 12, beats: [0, 4, 8] });
+  // Off the beat in 6/8: it counts in to the next dotted quarter.
+  expect(counted([{ notes: "e0:12", time: "6/8" }], 2)).toEqual({ lead: 8, beats: [0, 6] });
+  // A pickup gets the count of a whole bar.
+  expect(counted([{ notes: "e0:4", pickup: true }, "e0:16"])).toEqual({ lead: 16, beats: [0, 4, 8, 12] });
 });
 
 test("triplets must come in consecutive threes", () => {

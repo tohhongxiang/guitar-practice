@@ -474,7 +474,7 @@ export function Transport({
             playing={playing}
             loading={state === "loading"}
             count={count}
-            tip="Play (after a four-beat count-in)"
+            tip="Play (after a one-bar count-in)"
             aria-keyshortcuts="Space"
             className="z-1 col-span-full row-start-2 justify-self-center"
             onClick={toggle}
