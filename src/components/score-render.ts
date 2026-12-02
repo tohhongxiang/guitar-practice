@@ -385,8 +385,8 @@ export function* render(
           if (n.scrape) tn.addModifier(new VF.Annotation("P.S."), ti);
           if (n.trill !== undefined) sn.addModifier(new VF.Ornament("tr"), si);
           const label = [
-            n.artificial && `AH ${(n.fret ?? 0) + 12}`,
-            n.pinch && "PH",
+            n.artificial && `AH ${n.touch ?? (n.fret ?? 0) + 12}`,
+            n.pinch && (n.touch === undefined ? "PH" : `PH ${n.touch}`),
             n.trill !== undefined && "tr",
             stepBend(n) && "BU",
             n.release && prev?.bent && "BD",

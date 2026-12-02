@@ -451,6 +451,10 @@ test("quarter and pre-bends, repicked slides, taps, trills and artificial and pi
     [66, true],
     [79, true],
   ]);
+  // A touch fret says where the harmonic is caught: 7 frets up sounds 19 up, 12 sounds 12, 5 sounds 24.
+  expect(hits("D4N11:4 G5P17:4 G5P10:4").map((h) => h.midi)).toEqual([73, 72, 84]);
+  expect(() => parseBar("G5v17:4")).toThrow("a touch fret needs N or P");
+  expect(() => parseBar("G5P11:4")).toThrow("no harmonic 6 frets above the fret");
   expect(() => parseBar("G5-:4")).toThrow();
 });
 

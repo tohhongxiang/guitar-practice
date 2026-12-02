@@ -223,6 +223,11 @@ test("a bend has an arrow on the tab, with how far it goes", async () => {
   expect(frets(score).map((f) => f.text)).toEqual(["7"]);
 });
 
+test("an artificial or pinched harmonic prints the fret it touches", async () => {
+  const score = await drawBars(["D4N:4 D4N11:4 G5P:4 G5P17:4"]);
+  expect(texts(score).filter((t) => /^[AP]H/.test(t ?? ""))).toEqual(["AH 16", "AH 11", "PH", "PH 17"]);
+});
+
 test("a bend in steps prints the frets it sounds at, and its notes on the notation", async () => {
   const score = await drawBars(["G9:4 G9~b:4 G9r:8"]);
   expect(frets(score).map((f) => f.text)).toEqual(["9", "(11)", "(9)"]);

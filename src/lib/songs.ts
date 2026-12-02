@@ -57,6 +57,8 @@ export type SongNote = {
   grace?: number;
   graceSlide?: boolean;
   trill?: number;
+  /** Where an artificial or pinched harmonic touches the string: a fret above the fretted one, printed `AH 16`. */
+  touch?: number;
   scrape?: boolean;
 } & Record<Technique, boolean>;
 /** A slash is a beat of rhythm with no pitch (an improvised solo): drawn, silent. */
@@ -124,7 +126,7 @@ const sixteenths = (s: string) => {
 const NOTE = new RegExp(
   String.raw`^([EADGBe])(?:\((\d+)(s)?\))?(\d+|x)(?:-(\d+))?([${Object.values(MARKS)
     .join("")
-    .replace(/[\\\]^-]/g, "\\$&")}]*)$`,
+    .replace(/[\\\]^-]/g, "\\$&")}]*)(\d+)?$`,
 );
 const techniques = (marks = "") =>
   Object.fromEntries(
@@ -138,7 +140,7 @@ const STRUM = 0.012;
 // An upstroke usually catches fewer strings, less firmly.
 const UPSTROKE = 0.85;
 const HARMONICS: Record<number, number> = { 3: 31, 4: 28, 5: 24, 7: 19, 9: 28, 12: 12, 16: 28, 19: 19, 24: 24 };
-// shortcut: a pinched harmonic sounds an octave and a fifth up here; the real overtone depends on where the thumb catches the string.
+// A pinched harmonic with no touch fret sounds an octave and a fifth up, where the thumb most often catches the string.
 const PINCH = 19;
 // A trill alternates its two frets every 32nd note.
 const TRILL = 1 / 2;
@@ -160,13 +162,17 @@ function parseNotes(notes: string, src: string): SongNote[] {
   return notes.split("+").map((n) => {
     const m = n.match(NOTE);
     if (!m) throw new Error(`Bad note "${n}" in "${src}"`);
-    const [, string, grace, graceSlide, fret, trill, mk] = m;
+    const [, string, grace, graceSlide, fret, trill, mk = "", touch] = m;
+    if (touch && !/[NP]/.test(mk)) throw new Error(`Bad note "${n}" in "${src}": a touch fret needs N or P`);
+    if (touch && !HARMONICS[Number(touch) - Number(fret)])
+      throw new Error(`Bad note "${n}" in "${src}": no harmonic ${Number(touch) - Number(fret)} frets above the fret`);
     return {
       string: STRING_NAMES.indexOf(string),
       fret: fret === "x" ? null : Number(fret),
       ...(grace && { grace: Number(grace) }),
       ...(graceSlide && { graceSlide: true }),
       ...(trill && { trill: Number(trill) }),
+      ...(touch && { touch: Number(touch) }),
       ...techniques(mk),
     };
   });
@@ -207,7 +213,11 @@ export const noteMidi = (n: SongNote, chord: SongNote[], capo = 0) =>
     ? (chord.find((c) => c.fret !== null)?.fret ?? 5)
     : n.harmonic
       ? HARMONICS[n.fret]
-      : n.fret + (n.artificial ? 12 : n.pinch ? PINCH : 0) + (stepBend(n) ? bendAmount(n) : 0));
+      : n.fret + overtone(n) + (stepBend(n) ? bendAmount(n) : 0));
+
+/** How far above the fretted note an artificial or pinched harmonic sounds. */
+const overtone = (n: SongNote) =>
+  n.touch !== undefined ? HARMONICS[n.touch - (n.fret ?? 0)] : n.artificial ? 12 : n.pinch ? PINCH : 0;
 
 const meter = (bar: Bar) => (bar.time ?? "4/4").split("/").map(Number);
 

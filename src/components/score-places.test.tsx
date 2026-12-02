@@ -37,6 +37,7 @@ const SAMPLES: Record<NoteMark, [string, string]> = {
   harmonic: ["G12n:4", "G12:4"],
   artificial: ["G7N:4", "G7:4"],
   pinch: ["G7P:4", "G7:4"],
+  touch: ["G7P12:4", "G7P:4"],
 };
 
 const NUMBER = /-?\d+(\.\d+)?(e-?\d+)?/g;

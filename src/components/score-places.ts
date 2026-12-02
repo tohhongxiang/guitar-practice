@@ -47,4 +47,6 @@ export const PLACES: Record<NoteMark, "notation" | "tab" | "both"> = {
   harmonic: "both",
   artificial: "both",
   pinch: "both",
+  // The fret a harmonic touches: printed on the tab, and it moves the head of the notation.
+  touch: "both",
 };
