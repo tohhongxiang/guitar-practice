@@ -50,8 +50,9 @@ export function stubMeasurements() {
     });
     Object.defineProperty(svgText, "getComputedTextLength", {
       configurable: true,
+      // happy-dom gives every text 16px: a text that the score draws smaller is narrower.
       value(this: SVGElement) {
-        return textWidth(this.textContent);
+        return (textWidth(this.textContent) * parseFloat(getComputedStyle(this).fontSize)) / 16;
       },
     });
     Object.defineProperty(svgText, "getSubStringLength", {

@@ -166,19 +166,31 @@ export function drawName(ctx: Context, name: string, x: number, y: number) {
   ctx.restore();
 }
 
+// The least size a name or an instruction is drawn at, in px: smaller is hard to read.
+const LEAST_SIZE = 11;
+/** Draws a text smaller, by `scale`, but not smaller than LEAST_SIZE. */
+const shrink = (text: SVGTextElement, scale: number) =>
+  (text.style.fontSize = `${Math.max(LEAST_SIZE, parseFloat(getComputedStyle(text).fontSize) * scale)}px`);
+
 /** The last resort for the chord names of a row, in order: a name that would still run into the next name, or past
  * `right`, moves left off its note, and so do the names before it. Names that are longer together than the row, as
- * four long names over the one bar of a row on a phone, are drawn smaller until they fit: none starts before 0. */
+ * four long names over the one bar of a row on a phone, are drawn smaller until they fit, down to the least size. */
 export function fitNames(names: SVGTextElement[], right: number) {
   const room = right - NAME_GAP * (names.length - 1);
   const total = names.reduce((sum, name) => sum + name.getComputedTextLength(), 0);
-  if (total > room)
-    for (const name of names) name.style.fontSize = `${(parseFloat(getComputedStyle(name).fontSize) * room) / total}px`;
+  if (total > room) for (const name of names) shrink(name, room / total);
   let limit = right;
-  for (const name of names.reverse()) {
+  for (const name of names.toReversed()) {
     const x = Math.min(Number(name.getAttribute("x")), limit - name.getComputedTextLength());
     name.setAttribute("x", String(x));
     limit = x - NAME_GAP;
+  }
+  // A name that stays at its note leaves room after it: the names before it then move right again, from 0.
+  let start = 0;
+  for (const name of names) {
+    const x = Math.max(Number(name.getAttribute("x")), start);
+    name.setAttribute("x", String(x));
+    start = x + name.getComputedTextLength() + NAME_GAP;
   }
 }
 
@@ -300,7 +312,7 @@ export function drawNavigation(
 }
 
 /** The section letter and the instructions over a bar, in the band over the chord names. Instructions longer than the
- * room left in the row, up to `right`, are drawn smaller until they fit. */
+ * room left in the row, up to `right`, are drawn smaller until they fit, or cut short at the least size. */
 export function drawHeadings(ctx: Context, bar: Bar, x: number, width: number, right: number) {
   ctx.save();
   ctx.setFont("sans-serif", 11, "bold");
@@ -314,17 +326,28 @@ export function drawHeadings(ctx: Context, bar: Bar, x: number, width: number, r
     textX = x + w + 8;
   }
   ctx.setFont("sans-serif", 11, "normal", "italic");
+  const times = bar.times && `Play ${bar.times} times`;
+  const timesX = times ? x + width - ctx.measureText(times).width - 4 : right;
   if (bar.text) {
     ctx.fillText(bar.text, textX, 14);
     // The score draws in SVG: the text is the last element drawn. Its font is the design's, measured as drawn.
     const text = (ctx as VexFlow.SVGContext).parent.lastElementChild as SVGTextElement;
-    const length = text.getComputedTextLength();
-    if (textX + length > right)
-      text.style.fontSize = `${(parseFloat(getComputedStyle(text).fontSize) * (right - textX)) / length}px`;
+    // It ends before "Play 3 times" on its bar, or at the end of the row.
+    const room = Math.min(right, timesX - 8) - textX;
+    if (text.getComputedTextLength() > room) shrink(text, room / text.getComputedTextLength());
+    // Still too long at the least size: it ends with an ellipsis after its last whole word, and keeps all of it as
+    // its title.
+    if (text.getComputedTextLength() > room) {
+      const words = bar.text.split(" ");
+      while (words.length > 1 && text.getComputedTextLength() > room) {
+        words.pop();
+        text.textContent = `${words.join(" ")}…`;
+      }
+      const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+      title.textContent = bar.text;
+      text.append(title);
+    }
   }
-  if (bar.times) {
-    const label = `Play ${bar.times} times`;
-    ctx.fillText(label, x + width - ctx.measureText(label).width - 4, 14);
-  }
+  if (times) ctx.fillText(times, timesX, 14);
   ctx.restore();
 }

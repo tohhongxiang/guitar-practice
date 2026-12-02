@@ -423,3 +423,33 @@ test("a pickup is beamed in the groups of the bar it ends: a flag on the and of 
     ]),
   ).toEqual(["flag", "beam", "beam", "beam"]);
 });
+
+test("chord names longer together than their row are drawn smaller to fit it, down to 11px", async () => {
+  const names = (score: HTMLElement) => all(score, `${OVER} text[font-size="12pt"]`) as SVGTextElement[];
+  const chords = (name: string) => Array.from({ length: 16 }, (_, i) => `${name}@${i}`).join(" ");
+  const crowded = await drawBars([{ chords: chords("Bbmaj9(#11)/Ab"), notes: "e0:1*16" }]);
+  const svg = crowded.querySelector("[data-row] svg") as SVGSVGElement;
+  const right = num(svg, "width") + 12;
+  for (const name of names(crowded)) {
+    expect(parseFloat(name.style.fontSize)).toBeGreaterThanOrEqual(11);
+    expect(num(name, "x")).toBeGreaterThanOrEqual(-0.5);
+    expect(num(name, "x") + name.getComputedTextLength()).toBeLessThanOrEqual(right + 0.5);
+  }
+  const least = await drawBars([{ chords: chords("Bbmaj9(#11)(b13)(add2)/Ab"), notes: "e0:1*16" }]);
+  expect(new Set(names(least).map((n) => n.style.fontSize))).toEqual(new Set(["11px"]));
+  // A row with room keeps the size of the design.
+  expect(names(await drawBars([{ chords: "C G@8", notes: "e0:16" }])).map((n) => n.style.fontSize)).toEqual(["", ""]);
+});
+
+test("instructions too long for their row are drawn smaller, then cut short with the whole text as their title", async () => {
+  const words = Array.from({ length: 60 }, (_, i) => `word${i}`).join(" ");
+  const score = await drawBars([{ text: words, times: 3, repeat: "end", notes: "e0:1*16" }]);
+  const text = all(score, `${OVER} text`).find((t) => t.textContent?.startsWith("word0")) as SVGTextElement;
+  const times = all(score, `${OVER} text`).find((t) => t.textContent === "Play 3 times") as SVGTextElement;
+  expect(text.style.fontSize).toBe("11px");
+  expect(text.querySelector("title")?.textContent).toBe(words);
+  expect(text.firstChild?.textContent?.endsWith("…")).toBe(true);
+  // The title is not drawn: the stub of the measure, which counts every letter, is given the drawn words alone.
+  const drawn = ((text.firstChild?.textContent ?? "").length * 6 * 11) / 16;
+  expect(num(text, "x") + drawn).toBeLessThanOrEqual(num(times, "x") - 8 + 0.5);
+});
