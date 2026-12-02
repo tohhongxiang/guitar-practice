@@ -142,8 +142,8 @@ export function Score({
   const dragging = draft !== null;
   // Bars of the first drawing that are on the page already: the skeleton stands for the rest.
   const [barsDrawn, setBarsDrawn] = useState(0);
-  // VexFlow did not load: the score offers to load it again, which counts up `tries`.
-  const [failed, setFailed] = useState(false);
+  // The load of VexFlow that failed, if one did: the score offers to load it again, which counts up `tries`.
+  const [failed, setFailed] = useState<number | null>(null);
   const [tries, setTries] = useState(0);
   // The width of the drawing in view: 0 before the first one.
   const drawnWidth = useRef(0);
@@ -168,7 +168,7 @@ export function Score({
         if (cancelled) return;
         // A load after one that failed: the message goes, and the focus on its button goes to the score.
         if (score.querySelector("[data-slot=empty]")?.contains(document.activeElement)) score.focus();
-        setFailed(false);
+        setFailed(null);
         // A drawing goes a few rows a task, so the page stays live. The first one goes onto the page, so the rows in view
         // show at once. A redraw (another part, the notation, a new width) goes out of sight, and takes the place of the
         // old score when it is whole: the page never shows half a score in place of one.
@@ -211,7 +211,7 @@ export function Score({
       () => {
         if (cancelled) return;
         score.removeAttribute("aria-busy");
-        setFailed(true);
+        setFailed(tries);
       },
     );
     return () => {
@@ -311,12 +311,19 @@ export function Score({
           <XIcon />
         </IconButton>
       )}
-      {failed ? (
+      {failed !== null ? (
         <EmptyState icon={CloudOffIcon}>
-          <p role="alert">The score did not load.</p>
+          {/* A new alert for each load that fails, so a screen reader says it again. */}
+          <p role="alert" key={failed}>
+            The score did not load.
+          </p>
           {/* The message stays while the next load runs, so the focus stays on the button. */}
-          <Button variant="outline" onClick={() => setTries(tries + 1)}>
-            Try again
+          <Button
+            variant="outline"
+            aria-disabled={failed !== tries || undefined}
+            onClick={() => failed === tries && setTries(tries + 1)}
+          >
+            {failed === tries ? "Try again" : "Loading…"}
           </Button>
         </EmptyState>
       ) : (

@@ -44,6 +44,28 @@ type Carry = { strings: Held[]; slash?: Anchor<VexFlow.StaveNote> };
 const SIMILE = "\uE500";
 
 const LEAD = { notation: 100, tab: 40 };
+
+/** The beams of a bar, in the groups of its meter. A pickup is the end of a bar: its groups count from where that bar
+ * would start, so a pickup of three eighths has a flag on the "and" of 3 and a beam over beat 4. */
+function beamsOf(VF: VF, notes: VexFlow.StemmableNote[], bar: Bar, time: string) {
+  const groups = VF.Beam.getDefaultBeamGroups(time);
+  const [count, unit] = time.split("/").map(Number);
+  const full = (count * 16) / unit;
+  const offset = full - bar.events.reduce((sum, e) => sum + e.length, 0);
+  if (!bar.pickup || offset < 1e-6) return VF.Beam.generateBeams(notes, { groups });
+  // Where each group starts in the whole bar, and the notes that start in each.
+  const starts = [0];
+  for (let i = 0, at = 0; at < full; i++) {
+    const { numerator, denominator } = groups[i % groups.length];
+    starts.push((at += (16 * numerator) / denominator));
+  }
+  const runs = new Map<number, VexFlow.StemmableNote[]>();
+  bar.events.forEach((e, k) => {
+    const group = starts.findLastIndex((g) => g <= offset + e.at + 1e-6);
+    runs.set(group, [...(runs.get(group) ?? []), notes[k]]);
+  });
+  return [...runs.values()].flatMap((run) => VF.Beam.generateBeams(run, { groups: [new VF.Fraction(full, 16)] }));
+}
 const BEND_TEXT: Record<number, string> = { 2: "full", 1: "½", 0.5: "¼" };
 const HOLLOW: Record<string, number> = { w: 0, h: 1 };
 
@@ -450,10 +472,7 @@ export function* render(
       const [numBeats, beatValue] = time.split("/").map(Number);
       const tv = new VF.Voice({ numBeats, beatValue }).setMode(VF.Voice.Mode.SOFT).addTickables(tabNotes);
       const sv = new VF.Voice({ numBeats, beatValue }).setMode(VF.Voice.Mode.SOFT).addTickables(staveNotes);
-      const beams =
-        notation && !bar.simile
-          ? VF.Beam.generateBeams(staveNotes, { groups: VF.Beam.getDefaultBeamGroups(time) })
-          : [];
+      const beams = notation && !bar.simile ? beamsOf(VF, staveNotes, bar, time) : [];
       // Over the notes, as printed: beaming moves a bracket to the stem's side.
       for (const t of triplets) t.setTupletLocation(VF.Tuplet.LOCATION_TOP);
       for (const add of articulations) add();

@@ -163,16 +163,23 @@ test("draws the part in rows, marks the playing note and seeks to the note click
 }, 30_000);
 
 test("a score whose VexFlow did not load says so, and draws after Try again, with the focus on the score", async () => {
-  const load = spyOn(vexflow, "loadVexFlow").mockRejectedValueOnce(new Error("offline"));
+  const load = spyOn(vexflow, "loadVexFlow")
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockRejectedValueOnce(new Error("offline"));
   try {
     const { container, findByRole } = render(
       <Score song={song} bars={bars} notation active={-1} follow={false} onSeek={() => {}} {...noSection} />,
     );
-    expect((await findByRole("alert")).textContent).toBe("The score did not load.");
+    const alert = await findByRole("alert");
+    expect(alert.textContent).toBe("The score did not load.");
     expect(container.querySelector("[aria-busy]") === null).toBe(true);
+    // A try that fails again says so again: a new alert.
+    fireEvent.click(await findByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(container.querySelector("[role=alert]") !== alert).toBe(true));
     const retry = await findByRole("button", { name: "Try again" });
     retry.focus();
     fireEvent.click(retry);
+    expect(retry.textContent).toBe("Loading…");
     await waitFor(() => expect(container.querySelector("[data-row] svg") !== null).toBe(true), { timeout: 10_000 });
     expect(container.querySelector("[role=alert]")).toBeNull();
     expect(document.activeElement?.getAttribute("data-slot")).toBe("score");

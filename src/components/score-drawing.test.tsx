@@ -408,3 +408,18 @@ test("a triplet has a 3 over its notes, with a bracket where no beam joins them"
   expect(count(eighths, "rect[x]")).toBe(0);
   expect(count(quarters, "rect[x]")).toBe(4);
 });
+
+test("a pickup is beamed in the groups of the bar it ends: a flag on the and of 3, a beam over beat 4", async () => {
+  const flags = async (bars: unknown[]) => {
+    const score = await drawBars(bars as never);
+    const [pickup] = all(score, NOTATION);
+    return all(pickup, ".vf-stavenote").map((n) => (n.querySelector(".vf-flag") ? "flag" : "beam"));
+  };
+  expect(await flags([{ notes: "e5:2 e7:2 e8:2", pickup: true }, "e5:16"])).toEqual(["flag", "beam", "beam"]);
+  expect(
+    await flags([
+      { notes: "e5:2*4", pickup: true, time: "6/8" },
+      { notes: "e5:12", time: "6/8" },
+    ]),
+  ).toEqual(["flag", "beam", "beam", "beam"]);
+});
