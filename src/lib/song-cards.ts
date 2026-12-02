@@ -1,4 +1,4 @@
-import { bpmRange, type Song } from "./songs";
+import { barCount, bpmRange, type Song } from "./songs";
 import { queryWords } from "./utils";
 
 /** What the lists of songs show of a song, without its notes: a song page loads only its own notes. */
@@ -16,7 +16,7 @@ export const cardOf = (song: Song): SongCard => ({
   ...(song.source && { source: song.source }),
   tempo: bpmRange(song),
   parts: song.parts.length,
-  bars: song.parts[0].bars.length,
+  bars: barCount(song.parts[0].bars),
 });
 
 /** The order of the songs index. */
