@@ -480,9 +480,13 @@ export function schedule(song: Song, from: number, sixteenth: number, counted: b
   const starts = barStarts(bars);
   // A pickup starts on a beat in the middle of its bar: its first click is not a downbeat.
   const downbeats = starts.filter((_, b) => !bars[b]?.pickup);
-  const beats = bars.flatMap((bar, b) =>
-    Array.from({ length: barLength(bar) / beatLength(bar) }, (_, i) => starts[b] + i * beatLength(bar)),
-  );
+  const beats = bars.flatMap((bar, b) => {
+    const beat = beatLength(bar);
+    // A pickup's beats count back from its end, where the bar after it starts on a downbeat.
+    const count = Math.floor(barLength(bar) / beat + 1e-6);
+    const first = bar.pickup ? starts[b + 1] - count * beat : starts[b];
+    return Array.from({ length: count }, (_, i) => first + i * beat);
+  });
   const countSixteenth = tempoScale(song, from) * sixteenth;
   const count = countIn(bars, from);
   const lead = counted ? (from - count.from) * countSixteenth : 0;
@@ -580,15 +584,16 @@ function tripletsInThrees(events: SongEvent[]) {
   return true;
 }
 
-function barProblems(bar: Bar, dynamics: Mark[]) {
+function barProblems(bar: Bar, dynamics: Mark[], swing: boolean) {
   const { events, chords, capo = 0 } = bar;
   const length = barLength(bar);
   const problems: string[] = [];
   const total = eventsLength(events);
   if (!bar.pickup && total !== length) problems.push(`adds up to ${total} sixteenths, not ${length}`);
-  // Whole beats, so the count-in, the metronome and the swing stay on the beat.
-  if (bar.pickup && (total > fullLength(bar) || total % beatLength(bar) !== 0))
-    problems.push(`is a pickup of ${total} sixteenths, not whole beats of at most one bar`);
+  if (bar.pickup && total > fullLength(bar)) problems.push(`is a pickup of ${total} sixteenths, more than one bar`);
+  // Swing counts its eighths from the start of the song.
+  if (bar.pickup && swing && total % BEAT !== 0)
+    problems.push(`is a pickup of ${total} sixteenths in a swung song, not whole quarter notes`);
   if (bar.times && bar.repeat !== "end" && bar.repeat !== "both") problems.push('has "times" but ends no repeat');
   const odd = events.find((e) => !DRAWABLE.includes(e.length));
   if (odd) problems.push(`has a note ${odd.length} sixteenths long, which the score can't draw`);
@@ -715,7 +720,7 @@ export const loadSong = (json: unknown): Song =>
               ...(capo > 0 && { capo }),
               ...(time !== "4/4" && { time }),
             };
-            for (const problem of barProblems(bar, dynamicMarks))
+            for (const problem of barProblems(bar, dynamicMarks, !!file.swing))
               fail(where, `${name} bar ${b + 1} ${problem}: "${played}"`);
             return bar;
           } catch (e) {

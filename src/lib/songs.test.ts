@@ -326,6 +326,12 @@ test("the count-in is one bar of the beats of the bar it leads into", () => {
     { notes: "e0:12", time: "6/8" },
   ];
   expect(counted(sixEight)).toEqual({ lead: 18, beats: [0, 6, 12] });
+  // Two eighths before a bar of 6/8: the count reaches the pickup partway through the second beat of its bar.
+  const eighths = [
+    { notes: "e0:2 e0:2", pickup: true, time: "6/8" },
+    { notes: "e0:12", time: "6/8" },
+  ];
+  expect(counted(eighths)).toEqual({ lead: 20, beats: [0, 6, 12, 18] });
   // From inside a pickup, and from a pickup of a whole bar.
   expect(counted([{ notes: "e0:8", pickup: true }, "e0:16"], 2)).toEqual({ lead: 26, beats: sevenBeats });
   expect(counted([{ notes: "e0:16", pickup: true }, "e0:16"])).toEqual({ lead: 16, beats: [0, 4, 8, 12] });
@@ -646,16 +652,24 @@ test("a pickup is as short as its notes and takes no bar number", () => {
   const [{ bars }] = loadSong(file([{ notes: "r:4", pickup: true }, "e0:16"])).parts;
   expect(barStarts(bars)).toEqual([0, 4, 20]);
   expect([0, 1].map((i) => barNumber(bars, i))).toEqual([0, 1]);
-  expect(() => loadSong(file([{ notes: "r:2", pickup: true }, "e0:16"]))).toThrow("not whole beats");
+  expect(() => loadSong(file([{ notes: "r:16 r:4", pickup: true }, "e0:16"]))).toThrow("more than one bar");
+  // A swung song counts its eighths from its start: its pickup is whole quarter notes.
+  expect(() => loadSong(file([{ notes: "r:2", pickup: true }, "e0:16"]))).not.toThrow();
+  expect(() => loadSong(file([{ notes: "r:2", pickup: true }, "e0:16"], { swing: true }))).toThrow(
+    "not whole quarter notes",
+  );
   expect(() => loadSong(file(["e0:16", { notes: "r:4", pickup: true }]))).toThrow("only the first bar");
-  // The beat of the meter: a dotted quarter in 6/8.
-  const sixEight = (notes: string) =>
+  // Two eighths before a bar of 6/8: the metronome counts the pickup's beats back from its end, none here.
+  const sixEight = loadSong(
     file([
-      { notes, pickup: true, time: "6/8" },
+      { notes: "e0:2 e0:2", pickup: true, time: "6/8" },
       { notes: "e0:12", time: "6/8" },
-    ]);
-  expect(() => loadSong(sixEight("e0:6"))).not.toThrow();
-  expect(() => loadSong(sixEight("e0:4"))).toThrow("not whole beats");
+    ]),
+  );
+  expect(schedule(sixEight, 0, 1, false).clicks.map((c) => [c.at, c.accent])).toEqual([
+    [4, true],
+    [10, false],
+  ]);
   // The metronome accents the first full bar, not the pickup.
   const song = loadSong(file([{ notes: "r:4", pickup: true }, "e0:16"]));
   expect(schedule(song, 0, 1, false).clicks.map((c) => [c.at, c.accent])).toEqual([

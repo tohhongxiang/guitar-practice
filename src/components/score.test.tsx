@@ -3,6 +3,7 @@ import { act, createEvent, fireEvent, render, waitFor } from "@testing-library/r
 import { SONGS } from "@/lib/library";
 import { loadSong, type Section, timeline } from "@/lib/songs";
 import { Score } from "./score";
+import * as vexflow from "./score-vexflow";
 import { fitWidths } from "./score-render";
 import { stubMeasurements } from "../../test/score";
 
@@ -160,6 +161,25 @@ test("draws the part in rows, marks the playing note and seeks to the note click
   expect(scrolled).toHaveBeenCalledTimes(1);
   placed.mockRestore();
 }, 30_000);
+
+test("a score whose VexFlow did not load says so, and draws after Try again, with the focus on the score", async () => {
+  const load = spyOn(vexflow, "loadVexFlow").mockRejectedValueOnce(new Error("offline"));
+  try {
+    const { container, findByRole } = render(
+      <Score song={song} bars={bars} notation active={-1} follow={false} onSeek={() => {}} {...noSection} />,
+    );
+    expect((await findByRole("alert")).textContent).toBe("The score did not load.");
+    expect(container.querySelector("[aria-busy]") === null).toBe(true);
+    const retry = await findByRole("button", { name: "Try again" });
+    retry.focus();
+    fireEvent.click(retry);
+    await waitFor(() => expect(container.querySelector("[data-row] svg") !== null).toBe(true), { timeout: 10_000 });
+    expect(container.querySelector("[role=alert]")).toBeNull();
+    expect(document.activeElement?.getAttribute("data-slot")).toBe("score");
+  } finally {
+    load.mockRestore();
+  }
+});
 
 test("a grace note's slur joins the chord note on its own string", async () => {
   const graced = loadSong({

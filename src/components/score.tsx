@@ -166,6 +166,9 @@ export function Score({
     loadVexFlow().then(
       (VF) => {
         if (cancelled) return;
+        // A load after one that failed: the message goes, and the focus on its button goes to the score.
+        if (score.querySelector("[data-slot=empty]")?.contains(document.activeElement)) score.focus();
+        setFailed(false);
         // A drawing goes a few rows a task, so the page stays live. The first one goes onto the page, so the rows in view
         // show at once. A redraw (another part, the notation, a new width) goes out of sight, and takes the place of the
         // old score when it is whole: the page never shows half a score in place of one.
@@ -267,7 +270,7 @@ export function Score({
   const boxed = marked ? segments(boxes, marked) : [];
 
   return (
-    <div ref={wrap} data-slot="score" className="relative data-narrower:overflow-x-clip">
+    <div ref={wrap} data-slot="score" tabIndex={-1} className="relative outline-none data-narrower:overflow-x-clip">
       {/* A section letter or a text on the first bar needs the room that a short tempo mark moves down into. */}
       {tempo && (
         <p data-slot="score-tempo" data-headed={headed(bars[0]) ? "" : undefined} className="ml-10">
@@ -310,14 +313,9 @@ export function Score({
       )}
       {failed ? (
         <EmptyState icon={CloudOffIcon}>
-          <p>The score did not load.</p>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setFailed(false);
-              setTries(tries + 1);
-            }}
-          >
+          <p role="alert">The score did not load.</p>
+          {/* The message stays while the next load runs, so the focus stays on the button. */}
+          <Button variant="outline" onClick={() => setTries(tries + 1)}>
             Try again
           </Button>
         </EmptyState>
