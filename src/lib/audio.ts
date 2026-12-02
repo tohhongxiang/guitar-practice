@@ -154,7 +154,10 @@ function pickScrape(ctx: AudioContext, start: number, length: number, level: num
 
 function ringNote(ctx: AudioContext, buffer: AudioBuffer, hit: Hit, start: number, dest: AudioNode) {
   const { midi, length, gain: level = 1, from, glides = [], bend, slideOff, vibratoFrom, harmonic, palmMute } = hit;
+  // When the note started: before this stroke, for a later stroke of a tremolo. A restart partway into a long note
+  // can put that before the audio clock's 0, where an AudioParam throws. Any time in the past sets the same value.
   const origin = start - (hit.into ?? 0);
+  const since = (offset: number) => Math.max(0, origin + offset);
   const sample = sampleMidi(midi);
   const src = new AudioBufferSourceNode(ctx, { buffer });
   const gain = new GainNode(ctx, { gain: SAMPLE_GAIN * level });
@@ -171,18 +174,18 @@ function ringNote(ctx: AudioContext, buffer: AudioBuffer, hit: Hit, start: numbe
 
   const end = start + (length ?? 4);
   const pitchAt = src.playbackRate;
-  pitchAt.setValueAtTime(rate(from ?? midi, sample), origin);
-  if (from !== undefined) pitchAt.exponentialRampToValueAtTime(rate(midi, sample), origin + 0.08);
+  pitchAt.setValueAtTime(rate(from ?? midi, sample), since(0));
+  if (from !== undefined) pitchAt.exponentialRampToValueAtTime(rate(midi, sample), since(0.08));
   let pitch = midi;
-  let settled = from === undefined ? origin : origin + 0.08;
+  let settled = since(from === undefined ? 0 : 0.08);
   if (bend) {
-    pitchAt.setValueAtTime(rate(midi, sample), origin + 0.04);
+    pitchAt.setValueAtTime(rate(midi, sample), since(0.04));
     pitch = midi + bend;
-    settled = origin + 0.2;
+    settled = since(0.2);
     pitchAt.linearRampToValueAtTime(rate(pitch, sample), settled);
   }
   for (const glide of glides) {
-    const arrive = origin + glide.at;
+    const arrive = since(glide.at);
     if (glide.step) {
       // A hammer-on or pull-off changes the ringing string's pitch at once, without a new pluck.
       pitch = glide.midi;
@@ -196,14 +199,15 @@ function ringNote(ctx: AudioContext, buffer: AudioBuffer, hit: Hit, start: numbe
     pitchAt.exponentialRampToValueAtTime(rate(pitch, sample), settled);
   }
   if (slideOff) {
-    pitchAt.setValueAtTime(rate(pitch, sample), (settled + end) / 2);
+    // Not before the stroke: the last stroke of a tremolo has a pitch curve that started with its note.
+    pitchAt.setValueAtTime(rate(pitch, sample), Math.max(start, (settled + end) / 2));
     pitchAt.exponentialRampToValueAtTime(rate(pitch + (slideOff === "up" ? 5 : -7), sample), end);
   }
   if (vibratoFrom !== undefined) {
     const lfo = new OscillatorNode(ctx, { frequency: 5.5 });
     const depth = new GainNode(ctx, { gain: VIBRATO_CENTS });
     lfo.connect(depth).connect(src.detune);
-    lfo.start(Math.max(start, origin + vibratoFrom + 0.15));
+    lfo.start(Math.max(start, since(vibratoFrom + 0.15)));
     lfo.stop(end);
     playing.push({ src: lfo, gain: depth });
   }

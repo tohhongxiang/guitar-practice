@@ -124,9 +124,9 @@ const sixteenths = (s: string) => {
 };
 
 const NOTE = new RegExp(
-  String.raw`^([EADGBe])(?:\((\d+)(s)?\))?(\d+|x)(?:-(\d+))?([${Object.values(MARKS)
+  String.raw`^([EADGBe])(?:\((\d+)(s)?\))?(\d+|x)(?:-(\d+))?((?:[${Object.values(MARKS)
     .join("")
-    .replace(/[\\\]^-]/g, "\\$&")}]*)(\d+)?$`,
+    .replace(/[\\\]^-]/g, "\\$&")}]|[NP]\d+)*)$`,
 );
 const techniques = (marks = "") =>
   Object.fromEntries(
@@ -162,8 +162,10 @@ function parseNotes(notes: string, src: string): SongNote[] {
   return notes.split("+").map((n) => {
     const m = n.match(NOTE);
     if (!m) throw new Error(`Bad note "${n}" in "${src}"`);
-    const [, string, grace, graceSlide, fret, trill, mk = "", touch] = m;
-    if (touch && !/[NP]/.test(mk)) throw new Error(`Bad note "${n}" in "${src}": a touch fret needs N or P`);
+    const [, string, grace, graceSlide, fret, trill, mk] = m;
+    // The fret a harmonic touches comes right after its N or P.
+    const [touch, more] = mk.match(/\d+/g) ?? [];
+    if (more) throw new Error(`Bad note "${n}" in "${src}": more than one touch fret`);
     if (touch && !HARMONICS[Number(touch) - Number(fret)])
       throw new Error(`Bad note "${n}" in "${src}": no harmonic ${Number(touch) - Number(fret)} frets above the fret`);
     return {
@@ -399,21 +401,36 @@ export const tempoRange = (song: Song) => bpmText(bpmRange(song));
 
 export const secondsPerSixteenth = (bpm: number, speed: number) => 60 / bpm / 4 / speed;
 
-/** The count-in before `from`: one bar of the beats of the bar that plays there. It ends on the first beat at or
- * after `from`, so it runs straight into the metronome. */
-export function countIn(bars: Bar[], from: number) {
-  const starts = barStarts(bars);
-  const b = Math.max(
+/** The bar that plays at a position, counted from 0 in `bars`. */
+export const barIndexAt = (bars: Bar[], pos: number) =>
+  Math.max(
     0,
     Math.min(
       bars.length - 1,
-      starts.findLastIndex((s) => s <= from),
+      barStarts(bars).findLastIndex((s) => s <= pos),
     ),
   );
-  const beat = beatLength(bars[b]);
-  const onBeat = starts[b] + Math.ceil((from - starts[b]) / beat - 1e-6) * beat;
-  return { from: onBeat - fullLength(bars[b]), beat };
+
+/** The count-in before `from`, in the beats of the bar that plays there: its "1" falls where that bar's does. It ends
+ * on the first beat at or after `from`. It is one bar long, or, before a pickup, the beats of the bar the pickup
+ * ends. `first` is the beat of the bar that it starts on, of `beats`. */
+export function countIn(bars: Bar[], from: number) {
+  const starts = barStarts(bars);
+  const b = barIndexAt(bars, from);
+  // A pickup has the meter of the bar after it, and ends where that bar starts.
+  const { pickup } = bars[b];
+  const meter = (pickup && bars[b + 1]) || bars[b];
+  const [length, beat] = [fullLength(meter), beatLength(meter)];
+  const downbeat = pickup ? starts[b + 1] - length : starts[b];
+  const onBeat = downbeat + Math.ceil((from - downbeat) / beat - 1e-6) * beat;
+  const start = !pickup ? onBeat - length : downbeat < from - 1e-6 ? downbeat : downbeat - length;
+  const beats = Math.round(length / beat);
+  return { from: start, beat, beats, first: (((Math.round((start - downbeat) / beat) % beats) + beats) % beats) + 1 };
 }
+
+/** The beat of the bar that the count-in counts at a position before its end: 1 for the first beat of a bar. */
+export const countBeat = (count: ReturnType<typeof countIn>, pos: number) =>
+  ((count.first - 1 + Math.floor((pos - count.from) / count.beat + 1e-6)) % count.beats) + 1;
 
 // Song time is counted in sixteenths of the opening tempo, so one seconds-per-sixteenth covers every tempo change.
 // Found once per song: schedule asks for it for every note.
@@ -490,8 +507,8 @@ export function schedule(song: Song, from: number, sixteenth: number, counted: b
       .map((h) => ({ ...timed(h), part })),
   );
   const clicks: Click[] = [];
-  for (let at = count.from, i = 0; counted && at < from - 1e-6; at += count.beat, i++)
-    clicks.push({ at: (at - count.from) * countSixteenth, accent: i === 0 });
+  for (let at = count.from; counted && at < from - 1e-6; at += count.beat)
+    clicks.push({ at: (at - count.from) * countSixteenth, accent: countBeat(count, at) === 1 });
   for (const b of beats.filter((b) => b >= from && b < until))
     clicks.push({ at: lead + after(b), accent: downbeats.includes(b), bus: "metronome" });
   return { hits, clicks, lead };

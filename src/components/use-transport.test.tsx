@@ -57,6 +57,20 @@ test("a section turns Loop on, stops at its first bar, and each of its passes ha
   expect(result.current.playing).toBe(true);
 });
 
+test("Play counts the beats of the count-in: two dotted quarters in 6/8", async () => {
+  const sixEight = loadSong({ ...source, parts: [{ name: "Guitar", bars: [{ notes: "e0:12", time: "6/8" }] }] });
+  const { result } = renderHook(() => useTransport(sixEight));
+  await act(async () => result.current.play());
+  // A dotted quarter is 0.375 s, so the music starts at 0.75 s.
+  const counts = [];
+  for (const time of [0.1, 0.3, 0.4, 0.7, 0.8]) {
+    audio.audioTime.mockReturnValue(time);
+    await frames();
+    counts.push(result.current.count);
+  }
+  expect(counts).toEqual([1, 1, 2, 2, null]);
+});
+
 test("a whole song loops in time: its next pass has no count-in", async () => {
   const { result } = renderHook(() => useTransport(song));
   act(() => result.current.setLoop(true));

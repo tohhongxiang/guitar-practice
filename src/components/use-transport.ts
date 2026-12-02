@@ -2,6 +2,8 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { audioTime, playHits, setVolume, stopAll } from "@/lib/audio";
 import {
   barStarts,
+  barIndexAt,
+  countBeat,
   countIn,
   type Section,
   type Song,
@@ -148,14 +150,7 @@ export function useTransport(written: Song, looped?: Song) {
   /** The printed bar that plays at a position, counted from 0. */
   const barAt = (p: number) => {
     const { bars, played } = song.parts[0];
-    return bars.indexOf(
-      played[
-        Math.min(
-          played.length - 1,
-          barStarts(played).findLastIndex((s) => s <= p),
-        )
-      ],
-    );
+    return bars.indexOf(played[barIndexAt(played, p)]);
   };
 
   // A button that clears the section goes with it: the focus on it goes to Play, which is always in view. Elsewhere
@@ -192,8 +187,7 @@ export function useTransport(written: Song, looped?: Song) {
     if (!c || c.t0 === null) return;
     const p = positionAt(song, c);
     if (p < (span?.end ?? total)) {
-      const count = c.countIn && p < c.from ? countIn(song.parts[0].played, c.from) : null;
-      setCount(count && Math.floor((p - count.from) / count.beat) + 1);
+      setCount(c.countIn && p < c.from ? countBeat(countIn(song.parts[0].played, c.from), p) : null);
       setPos(Math.max(c.from, p));
       return;
     }

@@ -109,7 +109,7 @@ is written an octave above where it sounds, so a written C4 is C3, fret 3 on the
 | `p`                   | pre-bend (printed `PB`): bent before it is struck; a whole step, or `pu` half, `pq` quarter | `G7p:8 G7r:8`   |
 | `N`                   | artificial harmonic (printed `AH 16` over fret 4): sounds 12 frets up                       | `D4N:4`         |
 | `P`                   | pinched harmonic (printed `PH`, or a fret in a triangle): sounds 19 frets up                | `G5P:4`         |
-| `n` (after `N`, `P`)  | the fret a harmonic touches, when the sheet prints it (`AH 11` over fret 4, `PH 17`)        | `D4N11:4`       |
+| `N<fret>`, `P<fret>`  | the fret a harmonic touches (`AH 11` over 4, `PH 17`): 3 4 5 7 9 12 16 19 24 frets above it | `D4N11v:4`      |
 | `t`                   | pick-hand tap (a circled fret)                                                              | `B7t:2 B2h:2`   |
 | `T`                   | fret-hand tap (a fret in a square): plays like a hammer-on                                  | `B9T:2 B5h:2`   |
 | `-n` (after the fret) | trill to fret n (printed `tr~~~` and `(5-7)`)                                               | `G5-7:16`       |

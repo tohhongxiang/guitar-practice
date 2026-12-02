@@ -6,17 +6,22 @@ type Automation = [kind: string, value: number, time: number];
 class FakeParam {
   events: Automation[] = [];
   constructor(public value = 0) {}
+  add(event: Automation) {
+    // As a browser does.
+    if (event[2] < 0) throw new RangeError(`${event[0]} at ${event[2]}`);
+    this.events.push(event);
+  }
   setValueAtTime(v: number, t: number) {
-    this.events.push(["set", v, t]);
+    this.add(["set", v, t]);
   }
   linearRampToValueAtTime(v: number, t: number) {
-    this.events.push(["linear", v, t]);
+    this.add(["linear", v, t]);
   }
   exponentialRampToValueAtTime(v: number, t: number) {
-    this.events.push(["exp", v, t]);
+    this.add(["exp", v, t]);
   }
   setTargetAtTime(v: number, t: number) {
-    this.events.push(["target", v, t]);
+    this.add(["target", v, t]);
   }
 }
 
@@ -234,6 +239,23 @@ test("a stroke partway into a note picks up its pitch curve where it has got to"
   );
   const lfo = nodes.find((n): n is FakeOscillator => n instanceof FakeOscillator);
   expect(lfo?.startedAt).toBeCloseTo(11.08);
+});
+
+test("the last stroke of a tremolo slides off within itself, and a note that started before the clock's 0 plays", async () => {
+  await playHits([{ midi: 64, at: 0, length: 0.1, into: 0.5, slideOff: "down" }]);
+  const [last] = sampled();
+  expect(last.playbackRate.events.at(-2)?.[2]).toBeCloseTo(10.03);
+  // The clock is at 10: this stroke comes 20 s into its note.
+  await playHits([{ midi: 64, at: 0, length: 0.5, bend: 2, into: 20 }]);
+  expect(
+    sampled()
+      .at(-1)
+      ?.playbackRate.events.map(([kind, , t]) => [kind, t]),
+  ).toEqual([
+    ["set", 0],
+    ["set", 0],
+    ["linear", 0],
+  ]);
 });
 
 test("playing resumes audio that the system suspended", async () => {

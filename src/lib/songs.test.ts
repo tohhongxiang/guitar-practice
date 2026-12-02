@@ -7,6 +7,7 @@ import {
   barLabel,
   barNumber,
   barStarts,
+  countBeat,
   countIn,
   loadSong,
   loadVersions,
@@ -291,9 +292,18 @@ test("starting off the beat counts in on the beat, so the count-in runs straight
   const song = loadSong(file(["e0:16", "e0:16"]));
   const { clicks, lead } = schedule(song, 2, 1, true);
   expect(lead).toBe(14);
-  expect(countIn(song.parts[0].played, 2)).toEqual({ from: -12, beat: 4 });
-  const beats = clicks.map((c) => c.at);
-  expect(beats.slice(0, 6)).toEqual([0, 4, 8, 12, 16, 20]);
+  const count = countIn(song.parts[0].played, 2);
+  expect(count).toEqual({ from: -12, beat: 4, beats: 4, first: 2 });
+  // It counts the beats of the bar, 2 3 4 1: its accent falls on the downbeat.
+  expect(clicks.slice(0, 6).map((c) => [c.at, c.accent])).toEqual([
+    [0, false],
+    [4, false],
+    [8, false],
+    [12, true],
+    [16, false],
+    [20, false],
+  ]);
+  expect([-12, -9, -8, -1, 0].map((pos) => countBeat(count, pos))).toEqual([2, 2, 3, 4, 1]);
 });
 
 test("the count-in is one bar of the beats of the bar it leads into", () => {
@@ -308,8 +318,20 @@ test("the count-in is one bar of the beats of the bar it leads into", () => {
   expect(counted(["e0:16", { notes: "e0:12", time: "3/4" }], 16)).toEqual({ lead: 12, beats: [0, 4, 8] });
   // Off the beat in 6/8: it counts in to the next dotted quarter.
   expect(counted([{ notes: "e0:12", time: "6/8" }], 2)).toEqual({ lead: 8, beats: [0, 6] });
-  // A pickup gets the count of a whole bar.
-  expect(counted([{ notes: "e0:4", pickup: true }, "e0:16"])).toEqual({ lead: 16, beats: [0, 4, 8, 12] });
+  // A pickup takes the last beats of the bar the count-in starts: 1 2 3, and the pickup on 4.
+  expect(counted([{ notes: "e0:4", pickup: true }, "e0:16"])).toEqual({ lead: 12, beats: [0, 4, 8] });
+  expect(
+    counted([
+      { notes: "e0:6", pickup: true, time: "6/8" },
+      { notes: "e0:12", time: "6/8" },
+    ]),
+  ).toEqual({
+    lead: 6,
+    beats: [0],
+  });
+  // From inside a pickup, and from a pickup of a whole bar, which leaves no beat before it.
+  expect(counted([{ notes: "e0:8", pickup: true }, "e0:16"], 2)).toEqual({ lead: 10, beats: [0, 4, 8] });
+  expect(counted([{ notes: "e0:16", pickup: true }, "e0:16"])).toEqual({ lead: 16, beats: [0, 4, 8, 12] });
 });
 
 test("triplets must come in consecutive threes", () => {
@@ -476,7 +498,10 @@ test("quarter and pre-bends, repicked slides, taps, trills and artificial and pi
   ]);
   // A touch fret says where the harmonic is caught: 7 frets up sounds 19 up, 12 sounds 12, 5 sounds 24.
   expect(hits("D4N11:4 G5P17:4 G5P10:4").map((h) => h.midi)).toEqual([73, 72, 84]);
-  expect(() => parseBar("G5v17:4")).toThrow("a touch fret needs N or P");
+  // It comes right after N or P, among the other marks in any order.
+  expect(hits("D4N11v:4 G5~P17:4 G5P17l:4").map((h) => h.midi)).toEqual([73, 72, 72]);
+  expect(() => parseBar("G5v17:4")).toThrow('Bad note "G5v17"');
+  expect(() => parseBar("G5N12P17:4")).toThrow("more than one touch fret");
   expect(() => parseBar("G5P11:4")).toThrow("no harmonic 6 frets above the fret");
   expect(() => parseBar("G5-:4")).toThrow();
 });
@@ -500,6 +525,11 @@ test("a bend or a slide off goes on across the strokes of a tremolo", () => {
     [1.5, 2, 1.5],
   ]);
   expect(hits("G5z>:1").map((h) => h.slideOff)).toEqual([undefined, "down"]);
+  // Each stroke of a slide in starts where the slide has got to, not 4 frets down again.
+  expect(hits("G5/z:1").map(({ from, into }) => [from, into])).toEqual([
+    [56, undefined],
+    [56, 0.5],
+  ]);
   // A slide into a tied note counts from the start of the tremolo, not from its last stroke.
   expect(hits("G5z:2 G7s:2").at(-1)?.glides).toEqual([{ at: 2, midi: 62 }]);
 });
