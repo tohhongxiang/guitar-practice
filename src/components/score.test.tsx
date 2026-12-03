@@ -162,6 +162,37 @@ test("draws the part in rows, marks the playing note and seeks to the note click
   placed.mockRestore();
 }, 30_000);
 
+test("the rows of the first drawing work while the rows under them still draw", async () => {
+  const long = SONGS.find((s) => s.slug === "welcome-to-the-black-parade");
+  if (!long) throw new Error("the test needs a long song");
+  const longBars = long.parts[0].bars;
+  const onSeek = mock<(index: number) => void>(() => {});
+  const score = (active: number) => (
+    <Score song={long} bars={longBars} notation active={active} follow={false} onSeek={onSeek} {...noSection} />
+  );
+  const { container, rerender } = render(score(-1));
+  await waitFor(
+    () => {
+      expect(container.querySelector("[data-row]") === null).toBe(false);
+      expect(container.querySelector("[data-slot=score-skeleton]") === null).toBe(false);
+    },
+    { timeout: 10_000 },
+  );
+  const row = container.querySelector("[data-row]") as Element;
+  const pointer = { isPrimary: true, button: 0, pointerId: 1, clientX: 0, clientY: 0 };
+  fireEvent.pointerDown(row, pointer);
+  fireEvent.pointerUp(row, pointer);
+  expect(onSeek).toHaveBeenCalledWith(0);
+  rerender(score(0));
+  expect(container.querySelector("[data-slot=playhead]")?.hasAttribute("hidden")).toBe(false);
+  // Still drawing, and the skeleton still stands for the rows to come.
+  expect(container.querySelector("[aria-busy]") === null).toBe(false);
+  expect(container.querySelector("[data-slot=score-skeleton]") === null).toBe(false);
+  await waitFor(() => expect(container.querySelector("[data-slot=score-skeleton]") === null).toBe(true), {
+    timeout: 10_000,
+  });
+}, 30_000);
+
 test("a score whose VexFlow did not load says so, and draws after Try again, with the focus on the score", async () => {
   const load = spyOn(vexflow, "loadVexFlow")
     .mockRejectedValueOnce(new Error("offline"))

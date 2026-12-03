@@ -35,6 +35,8 @@ export { loadVexFlow } from "./score-vexflow";
 export type Drawn = { els: SVGElement[]; x: number; row: HTMLElement };
 /** Where a bar is drawn: its row, and its place in the row. */
 export type BarBox = { row: HTMLElement; x: number; width: number };
+/** The notes and the bars drawn so far, in the order they play. A row adds to them only once it is final. */
+export type Drawing = { notes: Drawn[]; bars: BarBox[] };
 type Anchor<N> = End<N> & { row: HTMLElement };
 /** What a string sounds: where it was last drawn, its fret, and whether it is bent in steps (`bent`: see tabText). */
 type Held = { stave?: Anchor<VexFlow.StaveNote>; tab?: Anchor<VexFlow.TabNote>; fret: number | null; bent?: boolean };
@@ -132,7 +134,7 @@ export function* render(
   notation: boolean,
   width: number,
   barMin: number,
-): Generator<number, { notes: Drawn[]; bars: BarBox[] }> {
+): Generator<Drawing, Drawing> {
   host.replaceChildren();
   const { lead, perRow, evenW } = rowLayout(width, notation, barMin, bars.length);
   /** The width that the bars of a full row share. */
@@ -641,7 +643,7 @@ export function* render(
     shares = undefined;
     tries = 0;
     kept = [];
-    yield first;
+    yield { notes: drawn, bars: boxes };
   }
   return { notes: drawn, bars: boxes };
 }

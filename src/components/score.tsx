@@ -7,7 +7,7 @@ import { Button, IconButton } from "@/components/ui/button";
 import { type Bar, noteMidi, type Section, type Song } from "@/lib/songs";
 import { cn, scroller } from "@/lib/utils";
 import { headed } from "./score-marks";
-import { BAR_NUMBER_ROOM, type BarBox, type Drawn, loadVexFlow, render, rowLayout } from "./score-render";
+import { BAR_NUMBER_ROOM, type BarBox, type Drawing, type Drawn, loadVexFlow, render, rowLayout } from "./score-render";
 import { useBarPress } from "./use-bar-press";
 
 const BAR_MIN = 240;
@@ -126,7 +126,8 @@ export function Score({
   const host = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLDivElement>(null);
   const drawn = useRef<Drawn[]>([]);
-  // The bars that `drawn` is the drawing of. Other bars (another part) have no drawing until the next one is done.
+  // The bars that `drawn` is the drawing of. The first drawing gives its rows as they show. A redraw for other bars
+  // (another part) gives none until it is whole.
   const drawnBars = useRef<Bar[]>(undefined);
   // The row that the page followed the playhead to, by its first bar: a redraw makes new rows.
   const followed = useRef<string>(undefined);
@@ -140,8 +141,8 @@ export function Score({
   };
   const { draft, handlers } = useBarPress(boxes, drawn, seekDrawn, onSection);
   const dragging = draft !== null;
-  // Bars of the first drawing that are on the page already: the skeleton stands for the rest.
-  const [barsDrawn, setBarsDrawn] = useState(0);
+  // Bars of the first drawing that are on the page already: the skeleton stands for the rest. None once it is whole.
+  const [barsDrawn, setBarsDrawn] = useState<number | null>(0);
   // The load of VexFlow that failed, if one did: the score offers to load it again, which counts up `tries`.
   const [failed, setFailed] = useState<number | null>(null);
   const [tries, setTries] = useState(0);
@@ -182,13 +183,23 @@ export function Score({
           score.toggleAttribute("data-narrower", width < drawnWidth.current);
         }
         const rows = render(VF, stage ?? target, song, bars, notation, width, barMin);
+        const take = (drawing: Drawing) => {
+          drawn.current = drawing.notes;
+          drawnBars.current = bars;
+          setBoxes(drawing.bars.map((box) => ({ ...box, top: box.row.offsetTop, height: box.row.offsetHeight })));
+        };
         const step = () => {
           if (cancelled) return;
           const end = performance.now() + 12;
           let next = rows.next();
           while (!next.done && performance.now() < end) next = rows.next();
           if (!next.done) {
-            if (first) setBarsDrawn(next.value);
+            // The rows of the first drawing work as soon as they show: the playhead, a click and a drag do not wait
+            // for the rows under them.
+            if (first) {
+              setBarsDrawn(next.value.bars.length);
+              take(next.value);
+            }
             setTimeout(step);
             return;
           }
@@ -200,11 +211,10 @@ export function Score({
           }
           score.removeAttribute("aria-busy");
           score.removeAttribute("data-narrower");
-          drawn.current = next.value.notes;
-          drawnBars.current = bars;
           drawnWidth.current = width;
           restoreTopRow(target, kept);
-          setBoxes(next.value.bars.map((box) => ({ ...box, top: box.row.offsetTop, height: box.row.offsetHeight })));
+          take(next.value);
+          setBarsDrawn(null);
         };
         step();
       },
@@ -327,7 +337,7 @@ export function Score({
           </Button>
         </EmptyState>
       ) : (
-        !boxes.length &&
+        barsDrawn !== null &&
         width > 0 && <ScoreSkeleton bars={bars} notation={notation} width={width} barMin={barMin} skip={barsDrawn} />
       )}
     </div>
