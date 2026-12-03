@@ -147,6 +147,13 @@
       border: var(--hairline) solid var(--rule-strong);
       border-radius: 50%;
       background: var(--paper);
+      transition:
+        opacity 150ms var(--ease),
+        scale 150ms var(--ease);
+      @starting-style {
+        opacity: 0;
+        scale: 0.9;
+      }
     }
     &:active {
       background: none;
@@ -264,6 +271,17 @@
   [data-slot="scroller"] [data-slot="fretboard"] {
     padding: var(--space-2) 0;
     border: 0;
+  }
+  /* A score or a fretboard that its toggle shows rises in. A starting style is only for an element new in the page, so
+     the part that was already shown stays still. */
+  [data-slot="scroller"][data-toggled] > :is([data-slot="score"], [data-slot="fretboard"]) {
+    transition:
+      opacity var(--slow) var(--ease),
+      translate var(--slow) var(--ease);
+    @starting-style {
+      opacity: 0;
+      translate: 0 8px;
+    }
   }
 }
 

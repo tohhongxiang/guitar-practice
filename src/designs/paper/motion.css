@@ -17,6 +17,12 @@
     :is([data-slot="drawer"], [data-slot="sheet"]) {
       transition-property: opacity;
     }
+    /* The ring that clears a section, and a part that a toggle of a scale shows, fade in: they do not grow or rise.
+       The selectors are those of score.css: a less specific one loses to its transition. */
+    [data-slot="score"] [data-slot="section-clear"] svg,
+    [data-slot="scroller"][data-toggled] > :is([data-slot="score"], [data-slot="fretboard"]) {
+      transition-property: opacity;
+    }
     :is([data-slot="drawer"], [data-slot="sheet"]):is([data-starting-style], [data-ending-style]) {
       transform: none;
       opacity: 0;

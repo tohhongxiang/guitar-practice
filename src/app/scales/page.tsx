@@ -110,6 +110,8 @@ export default function ScalesPage() {
   // The fretboard shows first: the score is one click away.
   const [showScore, setShowScore] = useState(false);
   const [showBoard, setShowBoard] = useState(true);
+  // A part shown by its toggle rises in. On the first load the page transition does that already.
+  const [toggled, setToggled] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const written = useMemo(() => scaleSong(root, scale, position), [root, scale, position]);
   const looped = useMemo(() => scaleSong(root, scale, position, true), [root, scale, position]);
@@ -252,7 +254,15 @@ export default function ScalesPage() {
                 ] as const
               ).map(([label, Icon, on, set]) => (
                 <Tip key={label} label={`${on ? "Hide" : "Show"} ${label.toLowerCase()}`}>
-                  <IconButton label={label} aria-pressed={on} className="border" onClick={() => set(!on)}>
+                  <IconButton
+                    label={label}
+                    aria-pressed={on}
+                    className="border"
+                    onClick={() => {
+                      setToggled(true);
+                      set(!on);
+                    }}
+                  >
                     <Icon />
                   </IconButton>
                 </Tip>
@@ -263,6 +273,7 @@ export default function ScalesPage() {
         <div
           ref={scroller}
           data-slot="scroller"
+          data-toggled={toggled || undefined}
           className="flex min-h-0 flex-1 flex-col overflow-y-auto px-(--margin) pb-2"
         >
           {/* Four quarter notes need less room than a bar of a song, so the whole scale fits one row on a wide screen. */}
