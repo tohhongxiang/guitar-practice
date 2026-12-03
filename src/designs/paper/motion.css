@@ -7,9 +7,10 @@
     [data-slot="song-title"] {
       transition-duration: 0.01ms;
     }
-    /* A button does not shrink when it is pressed: the darker wash of a press is the feedback. */
+    /* A button does not shrink when it is pressed: the darker wash of a press, or the sound of a chord, is the feedback. */
     [data-variant]:active,
-    [data-slot="play-button"]:is(:active, :hover) {
+    [data-slot="play-button"]:is(:active, :hover),
+    [data-slot="chord-card"]:active {
       scale: none;
     }
     /* The drawer, the sheets and the slips fade in place: they do not slide or grow. */

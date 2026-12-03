@@ -44,7 +44,9 @@
     max-width: var(--diagram);
     padding: var(--space-2);
     border-radius: var(--radius);
-    transition: color var(--fast) var(--ease);
+    transition:
+      color var(--fast) var(--ease),
+      scale 160ms var(--ease);
     @media (hover: hover) {
       &:hover {
         color: var(--spot);
