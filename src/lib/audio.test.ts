@@ -229,20 +229,84 @@ test("a note longer than its sample loops the end of it, and fades on from where
   // The silent fake sample lines up the same anywhere: the loop ends at the first end it tries, 20 ms early.
   expect([note.loop, note.loopStart, note.loopEnd]).toEqual([true, 2.25, 3.73]);
   const gain = note.outputs[0] as FakeGain;
+  const sustain = gain.outputs[0] as FakeGain;
   // Its string does not fade in the fake sample, so the note fades at the slowest rate, 0.5 a second at the pitch of
   // the sample. Eb4 plays E4 a semitone faster.
   const speed = 2 ** (1 / 12);
-  expect(gain.gain.events[0]).toEqual(["target", 0, expect.closeTo(10.03 + 2.25 / speed, 6)]);
-  expect(gain.gain.timeConstants[0]).toBeCloseTo(1 / (0.5 * speed), 6);
+  expect(sustain.gain.events[0]).toEqual(["target", 0, expect.closeTo(10.03 + 2.25 / speed, 6)]);
+  expect(sustain.gain.timeConstants[0]).toBeCloseTo(1 / (0.5 * speed), 6);
+  // The gain of the note keeps only its release, and Stop fades that gain: the slow fade of the loop cannot take
+  // their place.
+  expect(gain.gain.events).toEqual([["target", 0, expect.closeTo(14.03, 6)]]);
+});
+
+test("a note gets to its loop as its bends and slides play the sample faster or slower", async () => {
+  await playHits([
+    { midi: 64, at: 0, length: 6, bend: 2 },
+    {
+      midi: 64,
+      at: 0,
+      length: 6,
+      bend: 2,
+      glides: [
+        { at: 0.5, midi: 66 },
+        { at: 1, midi: 62 },
+      ],
+    },
+    { midi: 64, at: 0, length: 6, glides: [{ at: 3, midi: 69 }] },
+  ]);
+  const loopStarts = sampled().map((n) => ((n.outputs[0] as FakeGain).outputs[0] as FakeGain).gain.events[0][2]);
+  // The speed of a note against its Eb4 sample, a number of semitones up.
+  const speed = (semitones: number) => 2 ** (semitones / 12);
+  expect(loopStarts).toEqual(
+    [
+      // E4 for 0.2 s while it bends, then F#4.
+      10.03 + 0.2 + (2.25 - 0.2 * speed(1)) / speed(3),
+      // E4 for 0.2 s, F#4 to 1 s, then D4.
+      10.03 + 1 + (2.25 - 0.2 * speed(1) - 0.8 * speed(3)) / speed(-1),
+      // E4 up to the loop: the slide comes after it.
+      10.03 + 2.25 / speed(1),
+    ].map((t) => expect.closeTo(t, 6)),
+  );
+});
+
+test("the loop of a fading string is level, has no seam, and fades the note at the rate the string faded", async () => {
+  const decode = spyOn(FakeContext.prototype, "decodeAudioData").mockImplementation(() => {
+    const buffer = Object.assign(new FakeBuffer(4000), { sampleRate: 1000 });
+    buffer.data.forEach((_, i) => {
+      buffer.data[i] = Math.exp(-2 * (i / 1000)) * Math.sin(2 * Math.PI * 50 * (i / 1000));
+    });
+    return Promise.resolve(buffer);
+  });
+  try {
+    await strum([72]);
+  } finally {
+    decode.mockRestore();
+  }
+  const note = nodes.find((n): n is FakeBufferSource => n instanceof FakeBufferSource) as FakeBufferSource;
+  const x = note.buffer.data;
+  const [from, end] = [note.loopStart * 1000, Math.round(note.loopEnd * 1000)];
+  const level = (i: number) => Math.max(...x.subarray(i, i + 20).map(Math.abs));
+  // Level from its start to the crossfade, the last 100 ms, and in the middle of the crossfade.
+  expect([level(end - 120), level(end - 60)].map((l) => l / level(from))).toEqual(
+    [1, 1].map((r) => expect.closeTo(r, 1)),
+  );
+  // At the seam the wave steps no more than it does between two samples next to it.
+  const step = Math.max(...[1, 2, 3, 4, 5].map((k) => Math.abs(x[from + k] - x[from + k - 1])));
+  expect(Math.abs(x[from] - x[end - 1])).toBeLessThanOrEqual(step * 1.1);
+  // The string fades by a factor of e in 0.5 s, and C5 plays at the pitch of its sample.
+  const sustain = (note.outputs[0] as FakeGain).outputs[0] as FakeGain;
+  expect(sustain.gain.timeConstants[0]).toBeCloseTo(0.5, 2);
 });
 
 test("song parts play through their own buses into the amp, at the squared volume, and the metronome skips the amp", async () => {
   setVolume(0.5, 3);
   await playHits([{ midi: 64, at: 0, part: 3 }], [{ at: 0, accent: true, bus: "metronome" }]);
-  // Each source feeds its own gain, and that gain feeds the bus.
-  const busOf = (source: FakeNode) => (source.outputs[0] as FakeNode).outputs[0] as FakeGain;
-  const part = busOf(sampled()[0]);
-  const metronome = busOf(nodes.find((n) => n instanceof FakeOscillator) as FakeNode);
+  // A note feeds its gain, then the gain of its loop, then the bus. A click feeds its gain, then the bus.
+  const after = (node: FakeNode, steps: number): FakeNode =>
+    steps ? after(node.outputs[0] as FakeNode, steps - 1) : node;
+  const part = after(sampled()[0], 3) as FakeGain;
+  const metronome = after(nodes.find((n) => n instanceof FakeOscillator) as FakeNode, 2) as FakeGain;
   expect([part.gain.value, metronome.gain.value]).toEqual([0.25, 1]);
   expect((part.outputs[0] as FakeNode).outputs[0]).toBeInstanceOf(FakeWaveShaper);
   expect(metronome.outputs[0]).toBeInstanceOf(FakeCompressor);

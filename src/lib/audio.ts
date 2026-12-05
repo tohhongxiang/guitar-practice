@@ -108,9 +108,10 @@ function loopable(buffer: AudioBuffer) {
   let [end, best] = [latest, -Infinity];
   for (let e = latest - search; e <= latest; e++) {
     let [dot, norm] = [0, 1e-12];
-    for (let i = 0; i < fade; i++) {
-      dot += x0[e - fade + i] * x0[from - fade + i];
-      norm += x0[e - fade + i] ** 2;
+    // 20 ms of wave is enough to line up the phase: 100 ms took about 26 ms a sample on a slow phone.
+    for (let i = 0; i < search; i++) {
+      dot += x0[e - search + i] * x0[from - search + i];
+      norm += x0[e - search + i] ** 2;
     }
     if (dot / Math.sqrt(norm) > best) [best, end] = [dot / Math.sqrt(norm), e];
   }
@@ -221,6 +222,21 @@ function pickScrape(ctx: AudioContext, start: number, length: number, level: num
   playing.push({ src, gain }, { src: ratchet, gain: depth });
 }
 
+/** When a note gets to the loop of its sample, and how fast it plays the sample there: a bend or a slide plays the
+ * sample faster or slower. `steps` are the times the pitch of the note changes, with the new pitch, in order. */
+function loopEntry(steps: [number, number][], start: number, sample: number) {
+  let [time, played, speed] = [start, 0, rate(steps[0][1], sample)];
+  for (const [at, pitch] of steps) {
+    if (at > time) {
+      if (played + (at - time) * speed >= LOOP_FROM) break;
+      played += (at - time) * speed;
+      time = at;
+    }
+    speed = rate(pitch, sample);
+  }
+  return { at: time + (LOOP_FROM - played) / speed, speed };
+}
+
 function ringNote(ctx: AudioContext, buffer: AudioBuffer, hit: Hit, start: number, dest: AudioNode) {
   const { midi, length, gain: level = 1, from, glides = [], bend, slideOff, vibratoFrom, harmonic, palmMute } = hit;
   // When the note started: before this stroke, for a later stroke of a tremolo. A restart partway into a long note
@@ -243,7 +259,10 @@ function ringNote(ctx: AudioContext, buffer: AudioBuffer, hit: Hit, start: numbe
     src.connect(new BiquadFilterNode(ctx, { type: "lowpass", frequency: overtone * 1.5, Q: 0.7 })).connect(gain);
     gain.gain.value = FILTERED_SAMPLE_GAIN * level;
   } else src.connect(gain);
-  gain.connect(dest);
+  // The loop fades on a gain of its own: on the gain of the note, its slow fade would take the place of the release of
+  // the note and of the fade of Stop.
+  const sustain = new GainNode(ctx);
+  gain.connect(sustain).connect(dest);
 
   const end = start + (length ?? 4);
   const pitchAt = src.playbackRate;
@@ -251,11 +270,16 @@ function ringNote(ctx: AudioContext, buffer: AudioBuffer, hit: Hit, start: numbe
   if (from !== undefined) pitchAt.exponentialRampToValueAtTime(rate(midi, sample), since(0.08));
   let pitch = midi;
   let settled = since(from === undefined ? 0 : 0.08);
+  const steps: [number, number][] = [
+    [since(0), from ?? midi],
+    [settled, midi],
+  ];
   if (bend) {
     pitchAt.setValueAtTime(rate(midi, sample), since(0.04));
     pitch = midi + bend;
     settled = since(0.2);
     pitchAt.linearRampToValueAtTime(rate(pitch, sample), settled);
+    steps.push([settled, pitch]);
   }
   for (const glide of glides) {
     const arrive = since(glide.at);
@@ -264,12 +288,14 @@ function ringNote(ctx: AudioContext, buffer: AudioBuffer, hit: Hit, start: numbe
       pitch = glide.midi;
       settled = arrive;
       pitchAt.setValueAtTime(rate(pitch, sample), arrive);
+      steps.push([arrive, pitch]);
       continue;
     }
     pitchAt.setValueAtTime(rate(pitch, sample), Math.max(settled, arrive - Math.min(0.05, (arrive - settled) / 4)));
     pitch = glide.midi;
     settled = arrive;
     pitchAt.exponentialRampToValueAtTime(rate(pitch, sample), settled);
+    steps.push([arrive, pitch]);
   }
   if (slideOff) {
     // Not before the stroke: the last stroke of a tremolo has a pitch curve that started with its note.
@@ -288,9 +314,9 @@ function ringNote(ctx: AudioContext, buffer: AudioBuffer, hit: Hit, start: numbe
   src.loopStart = LOOP_FROM;
   const loop = loops.get(buffer) ?? { end: LOOP_TO, decay: 1 };
   src.loopEnd = loop.end;
-  // From the loop on, the note fades as its string did there. The time counts at the pitch the note starts with.
-  const speed = rate(from ?? midi, sample);
-  gain.gain.setTargetAtTime(0, start + LOOP_FROM / speed, 1 / (loop.decay * speed));
+  // From the loop on, the note fades as its string did there, at the speed it plays the sample there.
+  const entry = loopEntry(steps, start, sample);
+  sustain.gain.setTargetAtTime(0, entry.at, 1 / (loop.decay * entry.speed));
   src.start(start);
   gain.gain.setTargetAtTime(0, end, length ? 0.05 : 0.5);
   src.stop(end + (length ? 0.4 : 3));
