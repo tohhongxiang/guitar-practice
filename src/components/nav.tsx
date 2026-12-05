@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { SlidingPill } from "@/components/sliding-pill";
 import { PAGES } from "@/lib/pages";
+// The running head is on every page: it loads the fix for the extra clicks of a touch in Firefox once, for all of them.
+import "@/lib/touch-clicks";
 
 function toggleTheme() {
   const dark = document.documentElement.classList.toggle("dark");
