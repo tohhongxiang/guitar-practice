@@ -1,11 +1,11 @@
 /* 9. Chord finder */
 :root {
-  /* The fretboard is a figure on the sheet, in a hairline frame. */
+  /* The fretboard is drawn on the sheet, with no frame, as wide as the sheet. With no frame it needs little room above
+     and below. */
   [data-slot="fretboard"] {
     position: relative;
     margin-top: var(--space-6);
-    border-color: var(--rule);
-    border-radius: var(--radius);
+    padding-block: var(--space-2);
 
     /* The inlay dots: a soft tint, so that a dot never reads as a placed note, but plain to see. */
     [data-slot="inlay"] {
@@ -170,7 +170,6 @@
     [data-slot="fretboard"] {
       width: 100%;
       margin-top: var(--space-4);
-      padding: var(--space-2);
 
       > [data-slot="string-labels"] {
         display: none;
@@ -199,13 +198,33 @@
         linear-gradient(#000 0 0) top / 100% calc(100% - 1.75rem) no-repeat,
         linear-gradient(to right, #000 calc(100% - var(--fade)), transparent) bottom / 100% 1.75rem no-repeat;
     }
+    /* The page fits a phone under its browser bars, about 700px high, with no scroll: less room between the parts,
+       smaller buttons, and the "?" as large as the name of a chord. */
     [data-slot="finder-actions"] {
-      margin-top: var(--space-10);
+      margin-top: var(--space-8);
+
+      :is([data-slot="play-button"], .icon-button) {
+        width: 3.75rem;
+        height: 3.75rem;
+      }
+    }
+    [data-slot="finder-result"] {
+      margin-top: var(--space-4);
+
+      ol {
+        margin-top: var(--space-2);
+      }
+    }
+    [data-slot="finder-result"][data-empty] > [data-slot="chord-symbol"] {
+      font-size: var(--text-5xl);
+    }
+    [data-slot="finder-hint"] {
+      margin-top: var(--space-2);
     }
   }
 }
 
-/* From a tablet up, the frame spans the sheet, and the neck grows to fill it (to 1.6 times its size).
+/* From a tablet up, the board spans the sheet, and the neck grows to fill it (to 1.6 times its size).
    The names and the board are two drawings: one height for the two keeps them in line.
    --board-ratio is the height of the drawings over their joined width. Where the neck does not fit, it scrolls. */
 @media (min-width: 48rem) {

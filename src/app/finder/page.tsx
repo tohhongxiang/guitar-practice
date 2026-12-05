@@ -23,7 +23,7 @@ export default function FinderPage() {
   return (
     <main data-slot="page" className="min-h-0 flex-1 overflow-y-auto">
       {/* The page uses the width of the sheet, so the neck is drawn as large as the sheet allows. */}
-      <div className="flex min-h-full flex-col px-(--margin) pt-4 pb-10 md:pt-8">
+      <div className="flex min-h-full flex-col px-(--margin) pt-4 pb-2 md:pt-8 md:pb-10">
         <h1 data-slot="page-title">Chord finder</h1>
 
         <Fretboard label="Fretboard">
@@ -113,12 +113,13 @@ export default function FinderPage() {
           </span>
         </div>
 
-        {/* The result keeps its size with no chord, so the page does not jump. It is centred in the space left under the buttons. */}
+        {/* The result fills the room left under the buttons. From a tablet up it keeps room for the tallest result, so a
+            chord that shows does not move the page. A phone has no room to spare. */}
         <div
           data-slot="finder-result"
           data-empty={names.length === 0 || undefined}
           aria-live="polite"
-          className="flex min-h-64 flex-1 flex-col items-center text-center"
+          className="flex flex-1 flex-col items-center text-center md:min-h-64"
         >
           {names.length > 0 ? (
             <>
