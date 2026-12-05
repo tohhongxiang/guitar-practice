@@ -218,5 +218,5 @@ To transcribe a tab, sheet or video with Claude Code, use the [`transcribe-song`
 
 ## Credits
 
-- The guitar samples come from the FluidR3_GM soundfont (MIT licence). See [`public/samples/guitar/README.md`](public/samples/guitar/README.md).
+- The guitar samples are electric guitar recordings by Karoryfer Samples (CC BY 3.0), as edited by tonejs-instruments. See [`public/samples/guitar/README.md`](public/samples/guitar/README.md).
 - The fonts Excalifont and Courier Prime are under the SIL Open Font License 1.1. The sharp and flat font is drawn from Excalifont, under the same licence.

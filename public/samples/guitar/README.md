@@ -1,4 +1,5 @@
-Steel-string acoustic guitar samples, MIDI 40 (E2) to 88 (E6).
+Electric guitar samples: 17 notes, Db2 to C6, a minor third apart from A2 up. The app repitches the nearest sample.
 
-From the FluidR3_GM soundfont (Frank Wen, MIT licence), as rendered to MP3 by
-https://github.com/gleitz/midi-js-soundfonts (`FluidR3_GM/acoustic_guitar_steel-mp3`).
+Recorded by Karoryfer Samples, as edited by https://github.com/nbrosowsky/tonejs-instruments
+(`samples/guitar-electric`, renamed from sharps to flats, re-encoded as mono 96 kbps MP3). Licence: CC BY 3.0
+(https://creativecommons.org/licenses/by/3.0/).
