@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "bun:test";
 import { act, renderHook } from "@testing-library/react";
 import { loadSong } from "@/lib/songs";
 import { type AudioStub, stubAudio } from "../../test/audio";
-import { useTransport } from "./use-transport";
+import { usePosition, useTransport } from "./use-transport";
 
 let audio: AudioStub;
 beforeEach(() => {
@@ -37,7 +37,8 @@ test("unmuting something that started muted turns it fully up", () => {
 test("a section turns Loop on, stops at its first bar, and each of its passes has a count-in", async () => {
   const { result } = renderHook(() => useTransport(song));
   act(() => result.current.setSection(section));
-  expect(result.current).toMatchObject({ section, loop: true, pos: 16, playing: false });
+  expect(result.current).toMatchObject({ section, loop: true, playing: false });
+  expect(result.current.getPos()).toBe(16);
 
   await act(async () => result.current.play());
   const [hits, clicks = []] = audio.playHits.mock.calls[0];
@@ -94,7 +95,8 @@ test("with Loop off a section plays once, and the playhead goes back to its star
   audio.audioTime.mockReturnValue(3.1);
   await frames();
   expect(audio.playHits.mock.calls).toHaveLength(1);
-  expect(result.current).toMatchObject({ playing: false, pos: 16 });
+  expect(result.current).toMatchObject({ playing: false });
+  expect(result.current.getPos()).toBe(16);
 });
 
 test("nothing plays after the end of a section: from there, Play starts at its first bar", async () => {
@@ -102,7 +104,7 @@ test("nothing plays after the end of a section: from there, Play starts at its f
   act(() => result.current.setSection({ from: 0, to: 1 }));
   act(() => result.current.setPos(40));
   await act(async () => result.current.play());
-  expect(result.current.pos).toBe(0);
+  expect(result.current.getPos()).toBe(0);
   expect(audio.playHits.mock.calls[0][0].map((h) => h.at * 16)).toEqual([16, 32]);
 });
 
@@ -133,7 +135,7 @@ test("a seek to the end of a song that plays starts it again from the top, after
   const { result } = renderHook(() => useTransport(song));
   await act(async () => result.current.play());
   await act(async () => result.current.start(64));
-  expect(result.current.pos).toBe(0);
+  expect(result.current.getPos()).toBe(0);
   const [hits, clicks = []] = audio.playHits.mock.calls[1];
   expect(hits).toHaveLength(4);
   expect(clicks.filter((c) => !c.bus)).toHaveLength(4);
@@ -146,7 +148,8 @@ test("notes that do not load at the wrap of a song that loops leave the playhead
   audio.audioTime.mockReturnValue(5.1);
   audio.playHits.mockRejectedValueOnce(new Error("offline"));
   await frames();
-  expect(result.current).toMatchObject({ playing: false, pos: 0 });
+  expect(result.current).toMatchObject({ playing: false });
+  expect(result.current.getPos()).toBe(0);
 });
 
 test("a cleared section lets a song that plays go on, with the bars after it", async () => {
@@ -167,7 +170,8 @@ test("the keys mark the two ends of a section at the bar of the playhead", () =>
   // With no section yet, the other end is the end of the song on its side.
   act(() => result.current.setPos(40));
   act(() => result.current.markSection("to"));
-  expect(result.current).toMatchObject({ section: { from: 0, to: 2 }, pos: 0 });
+  expect(result.current).toMatchObject({ section: { from: 0, to: 2 } });
+  expect(result.current.getPos()).toBe(0);
   act(() => result.current.setPos(20));
   act(() => result.current.markSection("from"));
   expect(result.current.section).toEqual({ from: 1, to: 2 });
@@ -244,7 +248,8 @@ test("notes that do not load stop the song that plays: no sound or clock stays b
   const stops = audio.stopAll.mock.calls.length;
   await act(async () => result.current.setSection(null));
   expect(audio.stopAll.mock.calls.length).toBe(stops + 1);
-  expect(result.current).toMatchObject({ playing: false, pos: 8 });
+  expect(result.current).toMatchObject({ playing: false });
+  expect(result.current.getPos()).toBe(8);
   // The playhead is where the song stopped, in bar 1, however long ago.
   audio.audioTime.mockReturnValue(9);
   act(() => result.current.markSection("from"));
@@ -257,7 +262,8 @@ test("a section that is marked away from the playhead of a song that plays start
   audio.audioTime.mockReturnValue(1.5);
   audio.playHits.mockResolvedValue(1.5);
   await act(async () => result.current.setSection({ from: 2, to: 3 }));
-  expect(result.current).toMatchObject({ pos: 32, playing: true });
+  expect(result.current).toMatchObject({ playing: true });
+  expect(result.current.getPos()).toBe(32);
   const [hits, clicks = []] = audio.playHits.mock.calls[1];
   expect(hits.map((h) => h.at * 16)).toEqual([16, 32]);
   expect(clicks.filter((c) => !c.bus)).toHaveLength(4);
@@ -288,10 +294,40 @@ test("Restart stops at the start of the song, or of its section", async () => {
   const { result } = renderHook(() => useTransport(song));
   act(() => result.current.setPos(40));
   act(() => result.current.restart());
-  expect(result.current).toMatchObject({ pos: 0, playing: false });
+  expect(result.current).toMatchObject({ playing: false });
+  expect(result.current.getPos()).toBe(0);
   act(() => result.current.setSection(section));
   await act(async () => result.current.play());
   audio.audioTime.mockReturnValue(1.5);
   act(() => result.current.restart());
-  expect(result.current).toMatchObject({ pos: 16, playing: false });
+  expect(result.current).toMatchObject({ playing: false });
+  expect(result.current.getPos()).toBe(16);
+});
+
+test("usePosition follows the playhead and renders again only when its number changes", async () => {
+  let renders = 0;
+  const { result } = renderHook(() => {
+    renders++;
+    const transport = useTransport(song);
+    return { transport, bar: usePosition(transport, (p) => Math.floor(p / 16)) };
+  });
+  await act(async () => result.current.transport.play());
+  // After the count-in of one second, half of the first bar.
+  audio.audioTime.mockReturnValue(1.5);
+  await frames();
+  expect(result.current.bar).toBe(0);
+  const before = renders;
+  // Frames that move the playhead inside the bar render nothing.
+  audio.audioTime.mockReturnValue(1.8);
+  await frames();
+  expect(renders).toBe(before);
+  audio.audioTime.mockReturnValue(2.1);
+  await frames();
+  expect(result.current.bar).toBe(1);
+  expect(result.current.transport.getPos()).toBeCloseTo(17.6);
+});
+
+test("the samples of the song's notes load when the page opens, not at Play", () => {
+  renderHook(() => useTransport(song));
+  expect(audio.preload).toHaveBeenCalledWith([64, 65, 66, 67]);
 });

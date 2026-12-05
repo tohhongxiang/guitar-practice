@@ -106,8 +106,6 @@
   --notehead-w: 0.875rem; /* the thumb of a slider */
   --notehead-h: 0.6875rem;
   --sup-shift: -0.65em; /* the raised part of a chord name */
-  --tempo: 38.5rem; /* the tempo of a scale at its widest: its mark, a 24rem slider (60 to 300 bpm, 1.6px to a beat a minute) and its two toggles */
-  --tempo-slider-min: 18.75rem; /* 300px: a shorter slider puts the tempo on a line of its own */
   --fade: 1.5rem; /* the fade of a scroll box into the paper */
   --mark-x: 4px; /* how far the marker pen stays inside a box */
   --mark-y: 6px;

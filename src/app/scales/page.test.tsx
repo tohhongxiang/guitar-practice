@@ -140,16 +140,26 @@ test("All positions comes back down the neck to its first note, so a loop leaves
   expect(again).toEqual(played);
 });
 
-test("the tempo slider sets how fast the scale plays, even while it plays", async () => {
+/** The slider of the tempo menu of the playbar, which opens it first. */
+const tempoSlider = async () => {
+  const slider = () => screen.queryByLabelText("Tempo", { selector: "input" });
+  if (!slider()) await press("Tempo");
+  return slider()!;
+};
+const tempoCaption = () => screen.getByRole("button", { name: "Tempo" }).getAttribute("data-caption");
+
+test("the tempo menu of the playbar sets how fast the scale plays, in bpm, even while it plays", async () => {
   await renderSettled(<ScalesPage />);
-  fireEvent.change(screen.getByLabelText("Tempo"), { target: { value: "60" } });
-  expect(screen.getByText("60")).toBeTruthy();
+  expect(tempoCaption()).toBe("120 bpm");
+  fireEvent.change(await tempoSlider(), { target: { value: "60" } });
+  expect(tempoCaption()).toBe("60 bpm");
   await press("Play");
   // Half the written tempo: a quarter note lasts one second, after four seconds of count-in.
   expect(audio.playHits.mock.calls[0][0].slice(0, 2).map((h) => h.at)).toEqual([4, 5]);
 
   // Twice the tempo while it plays: it starts again from where it is, at half a second a note.
-  await act(async () => fireEvent.change(screen.getByLabelText("Tempo"), { target: { value: "120" } }));
+  const slider = await tempoSlider();
+  await act(async () => fireEvent.change(slider, { target: { value: "120" } }));
   const [hits] = audio.playHits.mock.calls.at(-1)!;
   expect(hits[1].at - hits[0].at).toBe(0.5);
 });
@@ -261,10 +271,19 @@ test("the key, the scale and the position are in the URL, so a reload keeps them
 
 test("the keys of the speed move the tempo in steps, inside the tempos of the slider", async () => {
   await renderSettled(<ScalesPage />);
-  const tempo = () => screen.getByLabelText("Tempo").getAttribute("aria-valuenow");
   fireEvent.keyDown(document.body, { key: ">" });
   fireEvent.keyDown(document.body, { key: "." });
-  expect(tempo()).toBe("130");
+  expect(tempoCaption()).toBe("130 bpm");
   for (let i = 0; i < 20; i++) fireEvent.keyDown(document.body, { key: "<" });
-  expect(tempo()).toBe("60");
+  expect(tempoCaption()).toBe("60 bpm");
+});
+
+test("two clicks on a view toggle before the page renders again are two toggles", async () => {
+  await renderSettled(<ScalesPage />);
+  const board = () => screen.getByRole("button", { name: "Fretboard" });
+  await act(async () => {
+    fireEvent.click(board());
+    fireEvent.click(board());
+  });
+  expect(board().getAttribute("aria-pressed")).toBe("true");
 });

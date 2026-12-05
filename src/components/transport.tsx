@@ -26,7 +26,7 @@ import { Slider } from "@/components/ui/slider";
 import { Tip } from "@/components/ui/tooltip";
 import { capital, cn } from "@/lib/utils";
 import { speedKeys, useHotkeys } from "./use-hotkeys";
-import type { TransportControls } from "./use-transport";
+import { type TransportControls, usePosition } from "./use-transport";
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2];
 const SPEED_MIN = SPEEDS[0];
@@ -35,7 +35,17 @@ const SPEED_STEP = 0.05;
 
 /** A speed as it is written everywhere: "1×", "0.75×". */
 const times = (s: number) => `${Number(s.toFixed(2))}×`;
-const clampSpeed = (s: number) => Math.round(Math.min(SPEED_MAX, Math.max(SPEED_MIN, s)) * 100) / 100;
+/** The two units of the speed menu: a factor of the speed (a song), or a tempo in bpm (a scale). `step` is how far a
+ * key or a button moves it, `slide` how far the slider does. */
+const FACTOR = {
+  name: "Playback speed",
+  min: SPEED_MIN,
+  max: SPEED_MAX,
+  step: SPEED_STEP,
+  slide: SPEED_STEP,
+  show: times,
+};
+const TEMPO = { name: "Tempo", min: 60, max: 300, step: 5, slide: 1, show: (bpm: number) => `${bpm} bpm` };
 
 /** The bars of a section in words, numbered as the score numbers them: "bar 9", "bars 9–12", "pickup to bar 4". */
 const barsOf = (bars: Bar[], { from, to }: Section) =>
@@ -57,7 +67,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 
 /** The position slider, with the time played on its left and the time left on its right. */
 function SeekBar({
-  transport: { song, pos, total, elapsed, remaining, playing, pause, setPos, start },
+  transport,
   label,
   valueText,
 }: {
@@ -65,6 +75,10 @@ function SeekBar({
   label: string;
   valueText: (pos: number) => string;
 }) {
+  const { song, total, seconds, playing, pause, getPos, setPos, start } = transport;
+  // The seek bar moves in steps of a quarter of a sixteenth: less than a pixel on a song, and a few renders a beat, not
+  // one at each frame.
+  const pos = usePosition(transport, (p) => Math.floor(p * 4) / 4);
   // A drag that began during playback starts again from where it ended.
   const wasPlaying = useRef(false);
   const seek = (v: number) => {
@@ -85,6 +99,7 @@ function SeekBar({
     // Base UI leaves a key that is already handled.
     e.preventDefault();
     const starts = barStarts(song.parts[0].played);
+    const pos = getPos();
     const to =
       direction > 0 ? (starts.find((s) => s > pos + 1e-6) ?? total) : (starts.findLast((s) => s < pos - 1e-6) ?? 0);
     seek(to);
@@ -92,7 +107,7 @@ function SeekBar({
   };
   return (
     <div data-slot="seek" className="flex items-center gap-3 text-xs">
-      <span className="text-right">{clock(elapsed)}</span>
+      <span className="text-right">{clock(seconds(pos))}</span>
       <Slider
         className="flex-1"
         min={0}
@@ -105,7 +120,7 @@ function SeekBar({
         onValueChange={seek}
         onValueCommitted={commit}
       />
-      <span>−{clock(remaining)}</span>
+      <span>−{clock(seconds(total) - seconds(pos))}</span>
     </div>
   );
 }
@@ -339,70 +354,84 @@ function PartsMenu({
   );
 }
 
-function SpeedMenu({ transport: { speed, setSpeed, changeSpeed } }: { transport: TransportControls }) {
-  const change = (s: number) => changeSpeed(clampSpeed(s));
-  const slower = () => change(speed - SPEED_STEP);
-  const faster = () => change(speed + SPEED_STEP);
+/** The speed of the playbar. With `bpm`, the tempo the music is written at, it sets the tempo in bpm (a scale): else
+ * the speed as a factor, with its presets (a song). */
+function SpeedMenu({
+  transport: { speed, setSpeed, changeSpeed },
+  bpm,
+}: {
+  transport: TransportControls;
+  bpm?: number;
+}) {
+  const { name, min, max, step, slide, show } = bpm ? TEMPO : FACTOR;
+  // The speed is a factor: a tempo is that factor of the tempo the music is written at.
+  const per = bpm ?? 1;
+  const value = Math.round(speed * per * 100) / 100;
+  const change = (v: number) => changeSpeed(Math.round(Math.min(max, Math.max(min, v)) * 100) / 100 / per);
+  const slower = () => change(value - step);
+  const faster = () => change(value + step);
   const keys = speedKeys(slower, faster);
   useHotkeys(keys);
   // The keys of the page do not act in a dialog. The slip and the sheet of the speed take their own two keys.
   const onKeyDown = (e: React.KeyboardEvent) => !e.repeat && keys[e.key]?.();
   const sheet = useSheet();
   const trigger = (
-    <IconButton label="Playback speed" caption={times(speed)} aria-pressed={speed !== 1} aria-keyshortcuts="< >">
+    <IconButton label={name} caption={show(value)} aria-pressed={speed !== 1} aria-keyshortcuts="< >">
       <GaugeIcon />
     </IconButton>
   );
   const panel = (
     <>
       <p data-slot="speed-value" className="text-center tabular-nums">
-        {times(speed)}
+        {show(value)}
       </p>
       <div className="flex items-center gap-3">
         <Button variant="secondary" size="icon" aria-label="Slower" onClick={slower}>
           <MinusIcon />
         </Button>
         <Slider
-          min={SPEED_MIN}
-          max={SPEED_MAX}
-          step={SPEED_STEP}
-          value={speed}
-          label="Playback speed"
-          valueText={(v) => `${v.toFixed(2)} times`}
-          onValueChange={setSpeed}
+          min={min}
+          max={max}
+          step={slide}
+          value={value}
+          label={name}
+          valueText={(v) => (bpm ? show(v) : `${v.toFixed(2)} times`)}
+          onValueChange={(v) => setSpeed(v / per)}
           onValueCommitted={change}
         />
         <Button variant="secondary" size="icon" aria-label="Faster" onClick={faster}>
           <PlusIcon />
         </Button>
       </div>
-      <div data-slot="speed-presets" className="grid grid-cols-6">
-        {SPEEDS.map((s) => (
-          <button
-            key={s}
-            onClick={() => change(s)}
-            aria-pressed={speed === s}
-            className="flex flex-col items-center py-1.5 text-xs transition-colors"
-          >
-            {times(s)}
-          </button>
-        ))}
-      </div>
+      {!bpm && (
+        <div data-slot="speed-presets" className="grid grid-cols-6">
+          {SPEEDS.map((s) => (
+            <button
+              key={s}
+              onClick={() => change(s)}
+              aria-pressed={speed === s}
+              className="flex flex-col items-center py-1.5 text-xs transition-colors"
+            >
+              {times(s)}
+            </button>
+          ))}
+        </div>
+      )}
     </>
   );
   if (sheet)
     return (
-      <Sheet title="Playback speed" trigger={trigger} onKeyDown={onKeyDown}>
+      <Sheet title={name} trigger={trigger} onKeyDown={onKeyDown}>
         {panel}
       </Sheet>
     );
   return (
     <Popover>
-      <Tip label={`Playback speed (${times(speed)})`}>
+      <Tip label={`${name} (${show(value)})`}>
         <PopoverTrigger render={trigger} />
       </Tip>
       <PopoverContent side="top" align="end" className="gap-4 p-4" onKeyDown={onKeyDown}>
-        <p className="text-sm">Playback speed</p>
+        <p className="text-sm">{name}</p>
         {panel}
       </PopoverContent>
     </Popover>
@@ -432,13 +461,14 @@ export function Transport({
   label: string;
   valueText: (pos: number) => string;
   notation: boolean;
-  onNotation: (notation: boolean) => void;
+  /** Sets the notation. A toggle passes an update of the current value: two clicks before a render are two toggles. */
+  onNotation: React.Dispatch<React.SetStateAction<boolean>>;
   /** The page hides its score: Notes has nothing to show or hide, so it is disabled. */
   noScore?: boolean;
   /** Picks the part on show: with it, a song with several parts has a parts menu. */
   onPart?: (part: number) => void;
-  /** A speed menu, for a page with no tempo control of its own. */
-  speedMenu?: boolean;
+  /** A speed menu: the speed as a factor (a song), or the tempo in bpm of music written at `bpm` (a scale). */
+  speedMenu?: boolean | { bpm: number };
 }) {
   const { count, state, playing, loop, setLoop, section, play, pause, restart, volumes, metronome, setPlayButton } =
     transport;
@@ -459,7 +489,7 @@ export function Transport({
     M: () => transport.toggleMute(part),
     C: () => transport.toggleMute("metronome"),
     L: () => setLoop(!loop),
-    N: !noScore && (() => onNotation(!notation)),
+    N: !noScore && (() => onNotation((on) => !on)),
     "[": () => transport.markSection("from"),
     "]": () => transport.markSection("to"),
     Escape: section && transport.clearSection,
@@ -496,7 +526,7 @@ export function Transport({
               aria-expanded={!folded}
               data-slot="fold-button"
               className="hidden folds:inline-flex"
-              onClick={() => setFolded(!folded)}
+              onClick={() => setFolded((on) => !on)}
             >
               {folded ? <ChevronUpIcon /> : <ChevronDownIcon />}
             </IconButton>
@@ -553,7 +583,7 @@ export function Transport({
                   <RepeatIcon />
                 </IconButton>
               </Tip>
-              {speedMenu && <SpeedMenu transport={transport} />}
+              {speedMenu && <SpeedMenu transport={transport} bpm={speedMenu === true ? undefined : speedMenu.bpm} />}
               <Tip label={notation ? "Hide notation" : "Show notation"}>
                 <IconButton
                   label="Show notation"
@@ -561,7 +591,7 @@ export function Transport({
                   aria-pressed={notation}
                   aria-keyshortcuts="N"
                   disabled={noScore}
-                  onClick={() => onNotation(!notation)}
+                  onClick={() => onNotation((on) => !on)}
                 >
                   <MusicIcon />
                 </IconButton>

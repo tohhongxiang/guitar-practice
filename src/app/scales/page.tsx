@@ -9,10 +9,8 @@ import { Score } from "@/components/score";
 import { Transport } from "@/components/transport";
 import { IconButton } from "@/components/ui/button";
 import { Select, SelectValue } from "@/components/ui/select";
-import { Slider } from "@/components/ui/slider";
 import { Tip } from "@/components/ui/tooltip";
-import { speedKeys, useHotkeys } from "@/components/use-hotkeys";
-import { useTransport } from "@/components/use-transport";
+import { usePosition, useTransport } from "@/components/use-transport";
 import {
   nameIn,
   noteNames,
@@ -34,10 +32,8 @@ import { replaceQuery } from "@/lib/utils";
 
 const STRINGS = "EADGBe";
 const PER_BAR = 4;
-// The tempo the scale is written at. The tempo slider plays it faster or slower: it is the one tempo control of the page.
+// The tempo the scale is written at. The tempo menu of the playbar plays it faster or slower, in bpm.
 const BPM = 120;
-// The tempos of the slider, and how far a key moves it.
-const TEMPO = { min: 60, max: 300, step: 5 };
 const SCALE_OPTIONS = SCALE_GROUPS.flatMap((g) =>
   g.scales.map((s) => ({ value: s.name, label: s.name, group: g.name })),
 );
@@ -120,7 +116,7 @@ export default function ScalesPage() {
   const { song } = transport;
   const { bars } = song.parts[0];
   const events = useMemo(() => timeline(bars), [bars]);
-  const { pos, total, state, pause, setPos } = transport;
+  const { total, state, pause, setPos } = transport;
   // The positions in the order they play, each with its box.
   const runs = useMemo(
     () => positionsOf(root, scale, position).map((n) => ({ n, notes: scalePosition(root.key, scale, n) })),
@@ -136,7 +132,8 @@ export default function ScalesPage() {
     [root, scale],
   );
   const tonic = song.key.replace(/m$/, "");
-  const active = events.findLastIndex((e) => e.start <= pos);
+  const noteAt = (pos: number) => events.findLastIndex((e) => e.start <= pos);
+  const active = usePosition(transport, noteAt);
   const playing = events[active]?.event.notes[0];
   // The position that plays: each plays its box up and back down, so it holds twice its notes, less one.
   const runEnds = runs.map((_, i) => runs.slice(0, i + 1).reduce((sum, r) => sum + 2 * r.notes.length - 1, 0));
@@ -145,16 +142,6 @@ export default function ScalesPage() {
   const focus = boxSpan((runs[playingRun] ?? runs[0]).notes.map((n) => n.fret));
   const rootLabel = pretty(root.label);
   const positionLabel = POSITION_ITEMS.find((p) => p.value === position)!.label;
-  // How fast the transport plays the scale, at a tempo.
-  const rate = (tempo: number) => tempo / BPM;
-  const bpm = Math.round(transport.speed * BPM);
-  const stepTempo = (by: number) => transport.changeSpeed(rate(Math.min(TEMPO.max, Math.max(TEMPO.min, bpm + by))));
-  useHotkeys(
-    speedKeys(
-      () => stepTempo(-TEMPO.step),
-      () => stepTempo(TEMPO.step),
-    ),
-  );
 
   // A new key, scale or position is stopped, at its first note, with the top of the score in view.
   const show = (change: () => void) => {
@@ -168,84 +155,63 @@ export default function ScalesPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <main data-slot="page" data-page="scales" className="flex min-h-0 flex-1 flex-col">
-        {/* The title, the notes and the tempo stay in place. Only the score and the fretboard scroll, under them. */}
+        {/* The title, the notes and the views stay in place. Only the score and the fretboard scroll, under them. */}
         <div data-slot="scale-head" className="shrink-0 px-(--margin) pt-4 pb-2">
-          {/* The title with its notes, then the tempo: beside the title on the line of its text where there is room,
-              else on a line of its own under the notes. The room left on the title's line goes after the title, so
-              the tempo stands at the right end of that line, and at the left of a line of its own. */}
-          <div className="flex flex-wrap items-baseline gap-x-5 gap-y-3">
-            <div data-slot="scale-title" className="mr-auto flex max-w-full flex-col gap-2">
-              {/* The title is three selects in one box: the key, the scale, then the position. */}
-              <h1 data-slot="page-title" className="max-w-full">
-                <span data-slot="title-picker" className="inline-flex max-w-full border">
-                  <Select
-                    aria-label="Key"
-                    data-field="key"
-                    options={ROOT_OPTIONS}
-                    value={root.key}
-                    onChange={(k) => show(() => setRoot(ROOTS.find((r) => r.key === k)!))}
-                    inTitle
-                  >
-                    {/* As wide as the widest key, so the title does not move when the key changes. The other keys are
+          {/* The title, the notes under it, and the two views: beside the title where the room allows, else at the
+              end of the line of the notes (score.css). */}
+          <div data-slot="scale-title" className="grid items-center gap-x-5 gap-y-2">
+            {/* The title is three selects in one box: the key, the scale, then the position. */}
+            <h1 data-slot="page-title" className="max-w-full">
+              <span data-slot="title-picker" className="inline-flex max-w-full border">
+                <Select
+                  aria-label="Key"
+                  data-field="key"
+                  options={ROOT_OPTIONS}
+                  value={root.key}
+                  onChange={(k) => show(() => setRoot(ROOTS.find((r) => r.key === k)!))}
+                  inTitle
+                >
+                  {/* As wide as the widest key, so the title does not move when the key changes. The other keys are
                         drawn by CSS, invisible, in the same cell: no screen reader or text query reads them. A phone
                         has no width to spare: there the key is as wide as its name. */}
-                    <span className="grid">
-                      {ROOT_OPTIONS.map((k) => (
-                        <span
-                          key={k.value}
-                          aria-hidden
-                          data-label={k.label}
-                          className="invisible col-start-1 row-start-1 before:content-[attr(data-label)] max-md:hidden"
-                        />
-                      ))}
-                      <SelectValue className="col-start-1 row-start-1" />
-                    </span>
-                  </Select>{" "}
-                  <Select
-                    aria-label="Scale"
-                    data-field="scale"
-                    options={SCALE_OPTIONS}
-                    value={scale.name}
-                    onChange={(n) => show(() => setScale(SCALES.find((x) => x.name === n)!))}
-                    inTitle
-                  />{" "}
-                  <Select
-                    aria-label="Position"
-                    data-field="position"
-                    options={POSITION_ITEMS}
-                    value={position}
-                    onChange={(p) => show(() => setPosition(p))}
-                    inTitle
-                  />
-                </span>
-              </h1>
-              <ol className="flex flex-wrap gap-1.5" aria-label="Notes">
-                {noteNames(tonic, scale).map((n, i) => (
-                  <li key={n} data-slot="note-chip" data-root={i === 0 || undefined}>
-                    {n}
-                  </li>
-                ))}
-              </ol>
-            </div>
-            {/* The tempo is at the top right of the score, where a printed score has its tempo mark. */}
-            <div data-slot="tempo" className="w-80 max-sm:w-full">
-              <p className="leading-none">
-                <span className="text-2xl">{bpm}</span> <span className="text-xs">BPM</span>
-              </p>
-              <Slider
-                className="mt-1"
-                min={TEMPO.min}
-                max={TEMPO.max}
-                step={1}
-                value={bpm}
-                label="Tempo"
-                aria-keyshortcuts="< >"
-                valueText={(v) => `${v} bpm`}
-                onValueChange={(v) => {
-                  transport.setSpeed(rate(v));
-                }}
-                onValueCommitted={(v) => transport.changeSpeed(rate(v))}
-              />
+                  <span className="grid">
+                    {ROOT_OPTIONS.map((k) => (
+                      <span
+                        key={k.value}
+                        aria-hidden
+                        data-label={k.label}
+                        className="invisible col-start-1 row-start-1 before:content-[attr(data-label)] max-md:hidden"
+                      />
+                    ))}
+                    <SelectValue className="col-start-1 row-start-1" />
+                  </span>
+                </Select>{" "}
+                <Select
+                  aria-label="Scale"
+                  data-field="scale"
+                  options={SCALE_OPTIONS}
+                  value={scale.name}
+                  onChange={(n) => show(() => setScale(SCALES.find((x) => x.name === n)!))}
+                  inTitle
+                />{" "}
+                <Select
+                  aria-label="Position"
+                  data-field="position"
+                  options={POSITION_ITEMS}
+                  value={position}
+                  onChange={(p) => show(() => setPosition(p))}
+                  inTitle
+                />
+              </span>
+            </h1>
+            <ol className="flex flex-wrap gap-1.5" aria-label="Notes">
+              {noteNames(tonic, scale).map((n, i) => (
+                <li key={n} data-slot="note-chip" data-root={i === 0 || undefined}>
+                  {n}
+                </li>
+              ))}
+            </ol>
+            <div data-slot="scale-views" className="flex gap-2">
               {/* What the page shows: two toggles, as the toggles of the playbar. */}
               {(
                 [
@@ -260,7 +226,8 @@ export default function ScalesPage() {
                     className="border"
                     onClick={() => {
                       setToggled(true);
-                      set(!on);
+                      // An update of the current value: two quick clicks before a render are two toggles.
+                      set((shown) => !shown);
                     }}
                   >
                     <Icon />
@@ -282,7 +249,8 @@ export default function ScalesPage() {
               song={song}
               bars={bars}
               notation={notation}
-              active={active}
+              playhead={transport}
+              noteAt={noteAt}
               follow={state === "playing"}
               section={transport.section}
               onSection={transport.setSection}
@@ -343,6 +311,7 @@ export default function ScalesPage() {
         notation={notation}
         onNotation={setNotation}
         noScore={!showScore}
+        speedMenu={{ bpm: BPM }}
       />
     </div>
   );

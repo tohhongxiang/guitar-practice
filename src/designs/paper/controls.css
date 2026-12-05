@@ -238,9 +238,8 @@
 
   /* A key cap: the key that does what a control does, typed on a small key. The control names its key in
      aria-keyshortcuts, and the cap prints that name. A cap is not in view until its place shows it: the playbar
-     (transport.css), the box of a section and the tempo of a scale (score.css). A touch screen has no keys, and
-     shows none. */
-  :is([data-slot="transport"], [data-slot="score"], [data-slot="tempo"]) [aria-keyshortcuts]::before {
+     (transport.css) and the box of a section (score.css). A touch screen has no keys, and shows none. */
+  :is([data-slot="transport"], [data-slot="score"]) [aria-keyshortcuts]::before {
     content: attr(aria-keyshortcuts);
     position: absolute;
     z-index: 1;
@@ -379,8 +378,9 @@
       text-underline-offset: 0.25em;
     }
   }
+  /* A second line of notes starts under the typed "root" of the first. */
   ol:has(> [data-slot="note-chip"]) {
-    column-gap: var(--space-4);
+    gap: var(--space-5) var(--space-4);
     padding-bottom: var(--space-5);
   }
 }

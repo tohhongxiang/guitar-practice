@@ -1,5 +1,5 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { audioTime, playHits, setVolume, stopAll } from "@/lib/audio";
+import { useEffect, useEffectEvent, useReducer, useRef, useState } from "react";
+import { audioTime, playHits, preload, setVolume, stopAll } from "@/lib/audio";
 import {
   barStarts,
   barIndexAt,
@@ -32,6 +32,41 @@ const positionAt = (song: Song, c: Clock) => {
 /** Where a song ends, in sixteenths. */
 const lengthOf = (song: Song) => barStarts(song.parts[0].played).at(-1) ?? 0;
 
+/** The playhead, in sixteenths. It moves on each frame of a song that plays, so it is not React state: only what
+ * shows it subscribes (usePosition), and the page does not render again on each frame. */
+function playhead() {
+  let pos = 0;
+  const listeners = new Set<() => void>();
+  return {
+    getPos: () => pos,
+    setPos: (p: number) => {
+      if (p === pos) return;
+      pos = p;
+      for (const l of listeners) l();
+    },
+    subscribe: (l: () => void): (() => void) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+  };
+}
+
+/** What a component reads of the transport to follow the playhead. */
+export type Playhead = Pick<TransportControls, "getPos" | "subscribe">;
+
+/** What a component shows of the playhead. The component renders again only when that number changes, in a normal
+ * update: useSyncExternalStore would render the page inside the frame that moved the playhead, and the frame would
+ * come late. */
+export function usePosition({ getPos, subscribe }: Playhead, select: (pos: number) => number) {
+  const [, update] = useReducer((n: number) => n + 1, 0);
+  const value = select(getPos());
+  const onMove = useEffectEvent(() => {
+    if (select(getPos()) !== value) update();
+  });
+  useEffect(() => subscribe(onMove), [subscribe]);
+  return value;
+}
+
 /** `looped`: the song as it plays with Loop on, if it differs. A scale that ends on its first note leaves out its last
  * note, so that note plays once. */
 export function useTransport(written: Song, looped?: Song) {
@@ -56,7 +91,7 @@ export function useTransport(written: Song, looped?: Song) {
   const [metronome, setMetronome] = useState(0);
   // The level a channel had when it was muted: unmute brings it back.
   const audible = useRef(new Map<Channel, number>());
-  const [pos, setPos] = useState(0);
+  const [{ getPos, setPos, subscribe }] = useState(playhead);
   const [count, setCount] = useState<number | null>(null);
   const [state, setState] = useState<TransportState>("paused");
   const clock = useRef<Clock | null>(null);
@@ -65,7 +100,7 @@ export function useTransport(written: Song, looped?: Song) {
   /** Where a pass starts: at the section, or at the top of the song. */
   const origin = span?.start ?? 0;
 
-  const now = () => (clock.current ? Math.max(clock.current.from, positionAt(song, clock.current)) : pos);
+  const now = () => (clock.current ? Math.max(clock.current.from, positionAt(song, clock.current)) : getPos());
 
   const pause = () => {
     const p = now();
@@ -112,7 +147,7 @@ export function useTransport(written: Song, looped?: Song) {
   };
 
   /** Plays on from the playhead. */
-  const play = () => start(pos);
+  const play = () => start(getPos());
 
   /** Back to the start of a pass, stopped: Play starts it. */
   const restart = () => {
@@ -156,6 +191,11 @@ export function useTransport(written: Song, looped?: Song) {
   // A button that clears the section goes with it: the focus on it goes to Play, which is always in view. Elsewhere
   // the focus stays.
   const [playButton, setPlayButton] = useState<HTMLButtonElement | null>(null);
+  // Play folds the playbar: a control it hid gives its focus to Play, not to the page.
+  useEffect(() => {
+    const focused = document.activeElement;
+    if (playing && focused instanceof HTMLElement && focused.getClientRects().length === 0) playButton?.focus();
+  }, [playing, playButton]);
   const clearSection = () => {
     if (document.activeElement?.matches('[data-slot="section-tag"], [data-slot="section-clear"]')) playButton?.focus();
     changeSection(null);
@@ -211,6 +251,9 @@ export function useTransport(written: Song, looped?: Song) {
     return () => cancelAnimationFrame(raf);
   }, [state]);
 
+  // The samples load while the page is open, not at the tap on Play.
+  useEffect(() => preload(schedule(song, 0, 1, false).hits.map((h) => h.midi)), [song]);
+
   useEffect(() => volumes.forEach((v, i) => setVolume(v, i)), [volumes]);
   useEffect(() => setVolume(metronome, "metronome"), [metronome]);
 
@@ -226,8 +269,9 @@ export function useTransport(written: Song, looped?: Song) {
   );
 
   return {
-    pos,
+    getPos,
     setPos,
+    subscribe,
     total,
     count,
     state,
@@ -248,9 +292,8 @@ export function useTransport(written: Song, looped?: Song) {
     setMetronome,
     toggleMute,
     song,
-    /** Seconds played, and seconds left, at the speed set. */
-    elapsed: warp(song, pos) * secondsPerSixteenth(song.bpm, speed),
-    remaining: (warp(song, total) - warp(song, pos)) * secondsPerSixteenth(song.bpm, speed),
+    /** The seconds from the top of the song to a position, at the speed set. */
+    seconds: (p: number) => warp(song, p) * secondsPerSixteenth(song.bpm, speed),
     start,
     play,
     restart,

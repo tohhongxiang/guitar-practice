@@ -192,45 +192,28 @@
     mask-image: linear-gradient(to bottom, transparent, #000 var(--fade));
   }
 
-  /* The tempo of a scale is a pencilled tempo mark over a ruled slider. */
-  [data-slot="tempo"] {
-    p {
-      text-align: right;
-      color: var(--ink);
-    }
-    /* One width for every tempo (the hand has no even figures), so the slider beside it stays still while it counts. */
-    p span:first-child {
-      display: inline-block;
-      width: 3ch;
-      font-size: var(--text-xl); /* the size of the notes beside the title: the tempo reads at a glance while playing */
-      font-variant-numeric: tabular-nums;
-      font-weight: 400;
-      text-align: right;
-    }
-    p span:last-child {
-      color: var(--graphite);
-      font-size: var(--text-lg);
-      text-transform: lowercase; /* "bpm", as on the songs */
-    }
-  }
+  /* The title of a scale, its notes under it, and its two views: beside the title where the head has room for the
+     widest title and the views, else at the end of the line of the notes. */
+  [data-slot="scale-title"] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title title"
+      "notes views";
 
-  /* The keys of the tempo stand over the end of its slider, while the pointer or the keys are on the tempo. */
-  [data-slot="tempo"] [data-slot="slider"] {
-    position: relative;
-  }
-  [data-slot="tempo"] [aria-keyshortcuts]::before {
-    top: auto;
-    right: 0;
-    bottom: 100%;
-    left: auto;
-  }
-  [data-slot="tempo"]:has(:focus-visible) [aria-keyshortcuts]::before {
-    opacity: 1;
-  }
-  @media (hover: hover) {
-    [data-slot="tempo"]:hover [aria-keyshortcuts]::before {
-      opacity: 1;
-      transition-delay: 300ms;
+    > h1 {
+      grid-area: title;
+    }
+    > ol {
+      grid-area: notes;
+    }
+    /* On the line of the notes, the views are centred on its letters, not on the letters and the typed "root" under
+       them: they are one line of the notes high (its size and the line height it inherits). */
+    > [data-slot="scale-views"] {
+      grid-area: views;
+      align-self: start;
+      align-items: center;
+      height: 1lh;
+      font-size: var(--text-lg);
     }
   }
 
@@ -262,15 +245,9 @@
       border-left: var(--hairline) solid var(--rule-strong);
     }
   }
-  /* What a scale shows: round toggles beside the tempo, in a ruled ring. */
-  [data-slot="tempo"] .icon-button {
+  /* What a scale shows: round toggles in a ruled ring. */
+  [data-slot="scale-views"] .icon-button {
     border-color: var(--rule-strong);
-  }
-  /* The fretboard of a scale is drawn on the sheet, with no frame, as wide as the score. With no frame it needs little
-     room above and below: the page fits a desktop screen with no scroll. */
-  [data-slot="scroller"] [data-slot="fretboard"] {
-    padding: var(--space-2) 0;
-    border: 0;
   }
   /* A score or a fretboard that its toggle shows rises in. A starting style is only for an element new in the page, so
      the part that was already shown stays still. */
@@ -299,39 +276,12 @@
   }
 }
 
-/* The scales from a tablet up. */
-@media (min-width: 48rem) {
-  /* The tempo: the pencilled mark, its slider, then its toggles. It takes the room the title leaves on its line, up to
-     its full width, and stays beside the title while its slider is at least --tempo-slider-min long: with less room it
-     has a line of its own. */
-  :root [data-slot="tempo"] {
-    display: flex;
-    flex: 1 1 0;
-    align-items: center;
-    gap: var(--space-4);
-    width: auto;
-    max-width: var(--tempo);
-
-    p {
-      flex: none;
-      text-align: left;
-    }
-    [data-slot="slider"] {
-      flex: 1 1 auto;
-      min-width: var(--tempo-slider-min);
-      margin-top: 0;
-    }
-  }
-}
-
-/* A head narrower than the widest title is two lines in its box: the key and the position, then the scale under them
-   on a line of its own. The widest title, "A♯/B♭ Natural minor (Aeolian) All positions", is 1045px on one line (the hand
-   at --text-2xl). The title's lines are chosen by the room, not by the scale, so a new scale never reshapes the title. */
-@container scale-head (width < 66rem) {
+/* A head narrower than the widest title and the views beside it is two lines in its box: the key and the position, then
+   the scale under them on a line of its own. The widest title, "A♯/B♭ Natural minor (Aeolian) All positions", is 1045px
+   on one line (the hand at --text-2xl); a gap and the two square views as high as the title (70px) make 75rem. The
+   title's lines are chosen by the room, not by the scale, so a new scale never reshapes the title. */
+@container scale-head (width < 75rem) {
   :root {
-    [data-slot="scale-title"] {
-      flex-basis: 100%;
-    }
     [data-slot="title-picker"] {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr);
@@ -359,6 +309,53 @@
       /* A name too long for a phone narrower than 360px ends in an ellipsis, as the value of every select does. */
       [data-slot="select-value"] {
         overflow: hidden;
+      }
+    }
+  }
+}
+
+/* A head too narrow for the seven notes of F♯ major and the two views on one line (327px on a phone): the views go
+   under the notes, at the end of their own line. */
+@container scale-head (width < 20.5rem) {
+  :root [data-slot="scale-title"] {
+    grid-template-areas:
+      "title title"
+      "notes notes"
+      ". views";
+  }
+}
+
+/* A head with room for the title on one line and the views beside it (above). The views are then a second box beside
+   the title, as high as it, in its pencil: two square cells with a rule between them, and larger icons. */
+@container scale-head (width >= 75rem) {
+  :root [data-slot="scale-title"] {
+    grid-template-areas:
+      "title views"
+      "notes .";
+    column-gap: var(--space-3);
+
+    > [data-slot="scale-views"] {
+      align-self: stretch;
+      height: auto;
+      gap: 0;
+      border: var(--hairline) solid;
+      border-radius: var(--box-radius);
+      border-image: var(--box);
+
+      .icon-button {
+        width: auto;
+        height: 100%;
+        aspect-ratio: 1;
+        border: 0;
+        border-radius: 0;
+
+        svg {
+          width: 1.75rem;
+          height: 1.75rem;
+        }
+      }
+      .icon-button + .icon-button {
+        border-left: var(--hairline) solid var(--rule-strong);
       }
     }
   }

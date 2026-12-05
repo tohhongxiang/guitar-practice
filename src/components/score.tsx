@@ -9,6 +9,7 @@ import { cn, scroller } from "@/lib/utils";
 import { headed } from "./score-marks";
 import { BAR_NUMBER_ROOM, type BarBox, type Drawing, type Drawn, loadVexFlow, render, rowLayout } from "./score-render";
 import { useBarPress } from "./use-bar-press";
+import { type Playhead, usePosition } from "./use-transport";
 
 const BAR_MIN = 240;
 
@@ -96,7 +97,8 @@ export function Score({
   song,
   bars,
   notation,
-  active,
+  playhead,
+  noteAt,
   follow,
   onSeek,
   section,
@@ -108,7 +110,10 @@ export function Score({
   song: Song;
   bars: Bar[];
   notation: boolean;
-  active: number;
+  /** Where the song is. The score renders again only when the note that plays changes, not on each frame. */
+  playhead: Playhead;
+  /** The note that plays at a position: an index in the timeline of `bars`, or -1. */
+  noteAt: (pos: number) => number;
   follow: boolean;
   onSeek: (index: number) => void;
   /** The bars to practise: the score draws a box around them, with a button that clears them. */
@@ -125,6 +130,9 @@ export function Score({
   const wrap = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLDivElement>(null);
+  const active = usePosition(playhead, noteAt);
+  // The notes that the playhead marks: a new note clears only these, not the whole score.
+  const lit = useRef<SVGElement[]>([]);
   const drawn = useRef<Drawn[]>([]);
   // The bars that `drawn` is the drawing of. The first drawing gives its rows as they show. A redraw for other bars
   // (another part) gives none until it is whole.
@@ -233,21 +241,16 @@ export function Score({
 
   // The playhead: a stroke over the note that plays, in its row.
   useEffect(() => {
-    const playhead = head.current;
-    if (!host.current || !playhead) return;
-    for (const el of host.current.querySelectorAll(".vf-active")) el.classList.remove("vf-active");
+    const stroke = head.current;
+    if (!stroke) return;
     const d = drawnBars.current === bars ? drawn.current[active] : undefined;
-    if (!d) {
-      playhead.hidden = true;
-      return;
-    }
-    for (const el of d.els) el.classList.add("vf-active");
-    Object.assign(playhead.style, {
-      left: `${d.x - 11}px`,
-      top: `${d.row.offsetTop}px`,
-      height: `${d.row.offsetHeight}px`,
-    });
-    playhead.hidden = false;
+    // The row is measured before the marks change: a measure after a change waits for the style of the page.
+    const place = d && { left: `${d.x - 11}px`, top: `${d.row.offsetTop}px`, height: `${d.row.offsetHeight}px` };
+    for (const el of lit.current) el.classList.remove("vf-active");
+    lit.current = d?.els ?? [];
+    for (const el of lit.current) el.classList.add("vf-active");
+    if (place) Object.assign(stroke.style, place);
+    stroke.hidden = !place;
   }, [active, boxes, bars]);
 
   // The page goes with the playhead: to each new row of a song that plays, and to a playhead that a click or the end

@@ -64,6 +64,10 @@ export function stubMeasurements() {
   });
 }
 
+/** A playhead that stays on one note: the score marks `note`. */
+export const at = (note: number) => ({ playhead: still, noteAt: () => note });
+const still = { getPos: () => 0, subscribe: () => () => {} };
+
 export async function drawBars(bars: BarEntry[], { notation = true, key = "C" } = {}): Promise<HTMLElement> {
   const song = loadSong({ slug: "t", title: "T", artist: "A", bpm: 100, key, parts: [{ name: "Guitar", bars }] });
   const { container } = render(
@@ -71,7 +75,7 @@ export async function drawBars(bars: BarEntry[], { notation = true, key = "C" } 
       song={song}
       bars={song.parts[0].bars}
       notation={notation}
-      active={-1}
+      {...at(-1)}
       follow={false}
       onSeek={() => {}}
       section={null}

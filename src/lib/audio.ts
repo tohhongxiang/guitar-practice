@@ -253,6 +253,13 @@ export function stopAll() {
   fadeOut();
 }
 
+/** Makes the audio and loads the samples of these notes while the page is open, so Play does not wait for them. The
+ * audio stays suspended until Play resumes it: only a tap may start it. */
+export function preload(midis: number[]) {
+  const { ctx } = getEngine();
+  for (const midi of new Set(midis)) void load(ctx, midi);
+}
+
 export const audioTime = () => engine?.ctx.currentTime ?? 0;
 
 // How far ahead of the audio clock the nodes of the notes are made, and how often, in seconds. A page that plays

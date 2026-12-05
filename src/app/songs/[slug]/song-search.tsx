@@ -3,15 +3,17 @@
 import { Drawer } from "@base-ui/react/drawer";
 import { ChevronLeftIcon, SearchIcon, SearchXIcon, XIcon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { memo, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { Highlight, SearchInput } from "@/components/search-input";
 import { Button } from "@/components/ui/button";
 import { byTitle, findSongs, type SongCard, sourceMatches } from "@/lib/song-cards";
 import { cn } from "@/lib/utils";
 
-/** The row above a song: a link back to all songs, and a button that opens a drawer to search the songs. */
-export function SongSearch({ slug, songs: all }: { slug: string; songs: SongCard[] }) {
+/** The row above a song: a link back to all songs, and a button that opens a drawer to search the songs. Memo: the
+ * page renders again at each change of the transport (Play, each beat of the count-in), and this row never changes
+ * with it. */
+export const SongSearch = memo(function SongSearch({ slug, songs: all }: { slug: string; songs: SongCard[] }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   // The order of the songs index: by title.
@@ -92,4 +94,4 @@ export function SongSearch({ slug, songs: all }: { slug: string; songs: SongCard
       </Drawer.Root>
     </div>
   );
-}
+});

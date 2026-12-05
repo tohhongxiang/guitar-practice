@@ -45,8 +45,7 @@
 
   /* Pencil: what a player writes on the sheet. Counts, tempo marks and empty states. */
   [data-slot="count"],
-  [data-slot="score-tempo"],
-  [data-slot="tempo"] p {
+  [data-slot="score-tempo"] {
     color: var(--graphite);
     font-family: var(--font-hand);
     font-size: var(--text-pencil);

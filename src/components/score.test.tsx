@@ -5,7 +5,7 @@ import { loadSong, type Section, timeline } from "@/lib/songs";
 import { Score } from "./score";
 import * as vexflow from "./score-vexflow";
 import { fitWidths } from "./score-render";
-import { stubMeasurements } from "../../test/score";
+import { at, stubMeasurements } from "../../test/score";
 
 stubMeasurements();
 
@@ -16,7 +16,7 @@ const bars = song.parts[0].bars;
 test("draws the part in rows, marks the playing note and seeks to the note clicked", async () => {
   const onSeek = mock<(index: number) => void>(() => {});
   const { container, rerender } = render(
-    <Score song={song} bars={bars} notation active={-1} follow={false} onSeek={onSeek} {...noSection} />,
+    <Score song={song} bars={bars} notation {...at(-1)} follow={false} onSeek={onSeek} {...noSection} />,
   );
   // The first drawing goes row by row: it is whole when the skeleton is gone.
   await waitFor(
@@ -32,8 +32,16 @@ test("draws the part in rows, marks the playing note and seeks to the note click
 
   const notes = timeline(bars);
   const first = notes.findIndex(({ event }) => event.notes.length > 0);
-  rerender(<Score song={song} bars={bars} notation active={first} follow={false} onSeek={onSeek} {...noSection} />);
-  expect(container.querySelectorAll(".vf-active").length).toBeGreaterThan(0);
+  rerender(<Score song={song} bars={bars} notation {...at(first)} follow={false} onSeek={onSeek} {...noSection} />);
+  const firstMarks = [...container.querySelectorAll(".vf-active")];
+  expect(firstMarks.length).toBeGreaterThan(0);
+  // The next note takes the mark: the note before it is no longer marked.
+  const second = notes.findIndex(({ event }, i) => i > first && event.notes.length > 0);
+  rerender(<Score song={song} bars={bars} notation {...at(second)} follow={false} onSeek={onSeek} {...noSection} />);
+  const secondMarks = [...container.querySelectorAll(".vf-active")];
+  expect(secondMarks.length).toBeGreaterThan(0);
+  expect(firstMarks.some((el) => el.classList.contains("vf-active"))).toBe(false);
+  rerender(<Score song={song} bars={bars} notation {...at(first)} follow={false} onSeek={onSeek} {...noSection} />);
 
   const row = container.querySelector("[data-row]");
   if (!row) throw new Error("no rows drawn");
@@ -53,7 +61,7 @@ test("draws the part in rows, marks the playing note and seeks to the note click
       song={song}
       bars={bars}
       notation
-      active={first}
+      {...at(first)}
       follow={false}
       onSeek={onSeek}
       section={section}
@@ -91,7 +99,7 @@ test("draws the part in rows, marks the playing note and seeks to the note click
       song={song}
       bars={bars}
       notation
-      active={active}
+      {...at(active)}
       follow
       onSeek={onSeek}
       section={null}
@@ -121,7 +129,7 @@ test("draws the part in rows, marks the playing note and seeks to the note click
     parts: [{ name: "G", bars: ["e0:16"] }],
   });
   const otherBars = other.parts[0].bars;
-  rerender(<Score song={other} bars={otherBars} notation active={0} follow onSeek={onSeek} {...noSection} />);
+  rerender(<Score song={other} bars={otherBars} notation {...at(0)} follow onSeek={onSeek} {...noSection} />);
   expect(scrolled).not.toHaveBeenCalled();
   // Its notes are not the notes of the old drawing that is still in view: a click there goes nowhere.
   const oldRow = container.querySelector("[data-row]") as Element;
@@ -168,7 +176,7 @@ test("the rows of the first drawing work while the rows under them still draw", 
   const longBars = long.parts[0].bars;
   const onSeek = mock<(index: number) => void>(() => {});
   const score = (active: number) => (
-    <Score song={long} bars={longBars} notation active={active} follow={false} onSeek={onSeek} {...noSection} />
+    <Score song={long} bars={longBars} notation {...at(active)} follow={false} onSeek={onSeek} {...noSection} />
   );
   const { container, rerender } = render(score(-1));
   await waitFor(
@@ -199,7 +207,7 @@ test("a score whose VexFlow did not load says so, and draws after Try again, wit
     .mockRejectedValueOnce(new Error("offline"));
   try {
     const { container, findByRole } = render(
-      <Score song={song} bars={bars} notation active={-1} follow={false} onSeek={() => {}} {...noSection} />,
+      <Score song={song} bars={bars} notation {...at(-1)} follow={false} onSeek={() => {}} {...noSection} />,
     );
     const alert = await findByRole("alert");
     expect(alert.textContent).toBe("The score did not load.");
@@ -233,7 +241,7 @@ test("a grace note's slur joins the chord note on its own string", async () => {
       song={graced}
       bars={graced.parts[0].bars}
       notation
-      active={-1}
+      {...at(-1)}
       follow={false}
       onSeek={() => {}}
       {...noSection}
@@ -262,7 +270,7 @@ test("each slide of a chord ends at the fret number of its own string", async ()
       song={slid}
       bars={slid.parts[0].bars}
       notation={false}
-      active={-1}
+      {...at(-1)}
       follow={false}
       onSeek={() => {}}
       {...noSection}
@@ -297,7 +305,7 @@ test("a row holds fewer bars where fast notes at two-digit frets need the room",
         song={song}
         bars={song.parts[0].bars}
         notation
-        active={-1}
+        {...at(-1)}
         follow={false}
         onSeek={() => {}}
         {...noSection}
@@ -354,7 +362,7 @@ test("draws section letters, texts, repeat counts, slashes, repeat-bar signs and
         song={marked}
         bars={marked.parts[0].bars}
         notation={notation}
-        active={-1}
+        {...at(-1)}
         follow={false}
         onSeek={() => {}}
         {...noSection}

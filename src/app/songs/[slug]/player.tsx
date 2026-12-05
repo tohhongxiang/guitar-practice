@@ -35,7 +35,7 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
   const versions = useMemo(() => loadVersions(files.slug, files.metadata, files.versions), [files]);
   const song = versions.find((s) => s.version === version) ?? versions[0];
   const transport = useTransport(song);
-  const { pos, state, pause } = transport;
+  const { state, pause } = transport;
   // The shown part lives in the URL (?part=lead-2) so a reload keeps it.
   const slugs = song.parts.map((p) => p.name.toLowerCase().replaceAll(" ", "-"));
   const part = Math.max(0, slugs.indexOf(useSearchParams().get("part") ?? ""));
@@ -47,8 +47,11 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
   const events = useMemo(() => timeline(played, feelOf(song)), [played, song]);
   // The score draws each printed event once; a repeat plays it again.
   const written = useMemo(() => timeline(bars), [bars]);
-  const current = events.findLast((e) => e.start <= pos)?.event;
-  const active = written.findIndex((w) => w.event === current);
+  // The printed note that plays at a position. Only the score follows it: the page does not render again at each note.
+  const noteAt = (pos: number) => {
+    const current = events.findLast((e) => e.start <= pos)?.event;
+    return written.findIndex((w) => w.event === current);
+  };
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -81,7 +84,8 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
           song={song}
           bars={bars}
           notation={notation}
-          active={active}
+          playhead={transport}
+          noteAt={noteAt}
           follow={state === "playing"}
           section={transport.section}
           onSection={transport.setSection}
@@ -91,6 +95,7 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
             const times = events.filter((e) => e.event === written[i]?.event).map((e) => e.start);
             // A click moves the playhead there and stops: Play starts from it.
             if (!times.length) return;
+            const pos = transport.getPos();
             pause();
             transport.setPos(times.reduce((a, b) => (Math.abs(b - pos) < Math.abs(a - pos) ? b : a)));
           }}
