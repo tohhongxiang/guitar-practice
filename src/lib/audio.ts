@@ -9,6 +9,7 @@ const DRIVE = 3;
 const AMP_GAIN = 0.7;
 const SCRATCH_GAIN = 0.08;
 const DEAD_STRING_GAIN = 2.6;
+const DEAD_BODY_GAIN = 0.15;
 const VIBRATO_CENTS = 30;
 
 type Bus = number | "metronome";
@@ -115,8 +116,8 @@ function bus({ ctx, out, amp }: Engine, id: Bus) {
 }
 
 function deadNote(ctx: AudioContext, buffer: AudioBuffer, midi: number, start: number, level: number, dest: AudioNode) {
-  // A pick on a string that the fretting hand damps: a soft scratch, and a short dull tick of the string. The highpass
-  // keeps out the low thud of a knock, which a pickup does not hear.
+  // A pick on a string that the fretting hand damps: a soft scratch, a short dull tick of the string, and a "chka" of
+  // noise with no pitch. The highpass keeps out the low thud of a knock, which a pickup does not hear.
   const scratch = new AudioBufferSourceNode(ctx, { buffer: noiseBuffer(ctx) });
   const scratchGain = new GainNode(ctx, { gain: 0 });
   scratchGain.gain.setValueAtTime(SCRATCH_GAIN * level, start);
@@ -143,7 +144,20 @@ function deadNote(ctx: AudioContext, buffer: AudioBuffer, midi: number, start: n
     .connect(dest);
   string.start(start);
   string.stop(start + 0.09);
-  playing.push({ src: scratch, gain: scratchGain }, { src: string, gain: stringGain });
+
+  const body = new AudioBufferSourceNode(ctx, { buffer: noiseBuffer(ctx), loop: true });
+  const bodyGain = new GainNode(ctx, { gain: 0 });
+  bodyGain.gain.setValueAtTime(0, start);
+  bodyGain.gain.linearRampToValueAtTime(DEAD_BODY_GAIN * level, start + 0.006);
+  bodyGain.gain.setTargetAtTime(0, start + 0.022, 0.018);
+  body
+    .connect(new BiquadFilterNode(ctx, { type: "highpass", frequency: 400, Q: 0.7 }))
+    .connect(new BiquadFilterNode(ctx, { type: "lowpass", frequency: 1600, Q: 0.7 }))
+    .connect(bodyGain)
+    .connect(dest);
+  body.start(start);
+  body.stop(start + 0.13);
+  playing.push({ src: scratch, gain: scratchGain }, { src: string, gain: stringGain }, { src: body, gain: bodyGain });
 }
 
 function pickScrape(ctx: AudioContext, start: number, length: number, level: number, dest: AudioNode) {
