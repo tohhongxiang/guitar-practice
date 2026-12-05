@@ -11,6 +11,10 @@ const SCRATCH_GAIN = 0.08;
 const DEAD_STRING_GAIN = 2.6;
 const DEAD_BODY_GAIN = 0.15;
 const VIBRATO_CENTS = 30;
+// The loop of a note that rings longer than its sample, in seconds of the sample: before the fade-out of the recording.
+const LOOP_FROM = 2.25;
+const LOOP_TO = 3.75;
+const XFADE_SECONDS = 0.1;
 
 type Bus = number | "metronome";
 
@@ -48,6 +52,8 @@ let noise: AudioBuffer | undefined;
 const buses = new Map<Bus, GainNode>();
 const levels = new Map<Bus, number>();
 const buffers = new Map<number, Promise<AudioBuffer>>();
+/** Where the loop of each sample ends, and how fast its string fades there: by a factor of e in 1/decay seconds. */
+const loops = new WeakMap<AudioBuffer, { end: number; decay: number }>();
 
 const sampleMidi = (midi: number) => SAMPLES.reduce((a, b) => (Math.abs(b - midi) < Math.abs(a - midi) ? b : a));
 const rate = (pitch: number, sample: number) => 2 ** ((pitch - sample) / 12);
@@ -91,6 +97,39 @@ function trimmed(ctx: AudioContext, buffer: AudioBuffer) {
   return out;
 }
 
+/** Makes the loop level and its seam smooth, and keeps where it ends and how fast the string faded in it: the note
+ * fades at that rate when it plays the loop. A loop at a steady level is what made the old guitar sound like an organ. */
+function loopable(buffer: AudioBuffer) {
+  const sr = buffer.sampleRate;
+  const [from, latest, fade, search] = [LOOP_FROM, LOOP_TO, XFADE_SECONDS, 0.02].map((t) => Math.round(t * sr));
+  const x0 = buffer.getChannelData(0);
+  // The end where the wave lines up best with the wave before the start: a crossfade of two waves out of phase swells
+  // or dips by a few dB.
+  let [end, best] = [latest, -Infinity];
+  for (let e = latest - search; e <= latest; e++) {
+    let [dot, norm] = [0, 1e-12];
+    for (let i = 0; i < fade; i++) {
+      dot += x0[e - fade + i] * x0[from - fade + i];
+      norm += x0[e - fade + i] ** 2;
+    }
+    if (dot / Math.sqrt(norm) > best) [best, end] = [dot / Math.sqrt(norm), e];
+  }
+  const rms = (i: number) => Math.sqrt(x0.subarray(i, i + fade).reduce((sum, v) => sum + v * v, 0) / fade) || 1e-9;
+  const decay = Math.log(rms(from) / rms(end - fade)) / ((end - fade - from) / sr);
+  // Some strings fade by less than this, or not at all, in their last second. A string that rings for good is an organ.
+  loops.set(buffer, { end: end / sr, decay: Math.max(0.5, decay) });
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const x = buffer.getChannelData(c);
+    for (let i = from; i < end; i++) x[i] *= Math.exp((decay * (i - from)) / sr);
+    // The end of the loop goes over into what comes before its start, at the level of the start.
+    for (let i = 0; i < fade; i++) {
+      const before = x[from - fade + i] * Math.exp((decay * (i - fade)) / sr);
+      x[end - fade + i] += (before - x[end - fade + i]) * (i / fade);
+    }
+  }
+  return buffer;
+}
+
 function load(ctx: AudioContext, midi: number) {
   const m = sampleMidi(midi);
   let buffer = buffers.get(m);
@@ -98,7 +137,7 @@ function load(ctx: AudioContext, midi: number) {
     buffer = fetch(`/samples/guitar/${Midi.midiToNoteName(m)}.mp3`)
       .then((r) => r.arrayBuffer())
       .then((b) => ctx.decodeAudioData(b))
-      .then((b) => trimmed(ctx, b));
+      .then((b) => loopable(trimmed(ctx, b)));
     buffer.catch(() => buffers.delete(m));
     buffers.set(m, buffer);
   }
@@ -245,6 +284,13 @@ function ringNote(ctx: AudioContext, buffer: AudioBuffer, hit: Hit, start: numbe
     lfo.stop(end);
     playing.push({ src: lfo, gain: depth });
   }
+  src.loop = true;
+  src.loopStart = LOOP_FROM;
+  const loop = loops.get(buffer) ?? { end: LOOP_TO, decay: 1 };
+  src.loopEnd = loop.end;
+  // From the loop on, the note fades as its string did there. The time counts at the pitch the note starts with.
+  const speed = rate(from ?? midi, sample);
+  gain.gain.setTargetAtTime(0, start + LOOP_FROM / speed, 1 / (loop.decay * speed));
   src.start(start);
   gain.gain.setTargetAtTime(0, end, length ? 0.05 : 0.5);
   src.stop(end + (length ? 0.4 : 3));

@@ -20,7 +20,9 @@ class FakeParam {
   exponentialRampToValueAtTime(v: number, t: number) {
     this.add(["exp", v, t]);
   }
-  setTargetAtTime(v: number, t: number) {
+  timeConstants: number[] = [];
+  setTargetAtTime(v: number, t: number, timeConstant: number) {
+    this.timeConstants.push(timeConstant);
     this.add(["target", v, t]);
   }
 }
@@ -61,6 +63,9 @@ class FakeBufferSource extends FakeSource {
   buffer: FakeBuffer;
   playbackRate: FakeParam;
   detune = new FakeParam();
+  loop = false;
+  loopStart = 0;
+  loopEnd = 0;
   constructor(_ctx: FakeContext, { buffer, playbackRate = 1 }: { buffer: FakeBuffer; playbackRate?: number }) {
     super();
     this.buffer = buffer;
@@ -122,7 +127,7 @@ class FakeContext {
     return new FakeBuffer(length);
   }
   decodeAudioData() {
-    return Promise.resolve(new FakeBuffer(310));
+    return Promise.resolve(new FakeBuffer(400));
   }
 }
 
@@ -157,7 +162,7 @@ beforeEach(() => {
 });
 
 const sampled = () =>
-  nodes.filter((n): n is FakeBufferSource => n instanceof FakeBufferSource && n.buffer.length === 310);
+  nodes.filter((n): n is FakeBufferSource => n instanceof FakeBufferSource && n.buffer.length === 400);
 const deferred = () => {
   let resolve = () => {};
   const promise = new Promise<void>((r) => {
@@ -205,7 +210,7 @@ test("a failed download rejects, and the next play fetches the sample again", as
 test("a sample plays from its pick, without the silence the MP3 decodes with", async () => {
   const decode = spyOn(FakeContext.prototype, "decodeAudioData").mockImplementation(() => {
     // At 1000 Hz, the 2 ms kept before the pick are 2 frames.
-    const buffer = Object.assign(new FakeBuffer(310), { sampleRate: 1000 });
+    const buffer = Object.assign(new FakeBuffer(4000), { sampleRate: 1000 });
     buffer.data.fill(0.5, 5);
     return Promise.resolve(buffer);
   });
@@ -215,7 +220,20 @@ test("a sample plays from its pick, without the silence the MP3 decodes with", a
     decode.mockRestore();
   }
   const note = nodes.find((n): n is FakeBufferSource => n instanceof FakeBufferSource);
-  expect(note?.buffer.length).toBe(307);
+  expect(note?.buffer.length).toBe(3997);
+});
+
+test("a note longer than its sample loops the end of it, and fades on from where the loop starts", async () => {
+  await strum([64]);
+  const [note] = sampled();
+  // The silent fake sample lines up the same anywhere: the loop ends at the first end it tries, 20 ms early.
+  expect([note.loop, note.loopStart, note.loopEnd]).toEqual([true, 2.25, 3.73]);
+  const gain = note.outputs[0] as FakeGain;
+  // Its string does not fade in the fake sample, so the note fades at the slowest rate, 0.5 a second at the pitch of
+  // the sample. Eb4 plays E4 a semitone faster.
+  const speed = 2 ** (1 / 12);
+  expect(gain.gain.events[0]).toEqual(["target", 0, expect.closeTo(10.03 + 2.25 / speed, 6)]);
+  expect(gain.gain.timeConstants[0]).toBeCloseTo(1 / (0.5 * speed), 6);
 });
 
 test("song parts play through their own buses into the amp, at the squared volume, and the metronome skips the amp", async () => {
