@@ -241,7 +241,7 @@ test("muted notes scratch and scrapes rasp instead of ringing the sample", async
   const sources = nodes.filter((n): n is FakeSource => n instanceof FakeSource);
   expect(sources.map((s) => [s.constructor.name, s.startedAt, s.stoppedAt])).toEqual([
     ["FakeBufferSource", 10.03, expect.closeTo(10.09, 6)],
-    ["FakeBufferSource", 10.03, expect.closeTo(10.16, 6)],
+    ["FakeBufferSource", 10.03, expect.closeTo(10.12, 6)],
     ["FakeBufferSource", 11.03, expect.closeTo(13.33, 6)],
     ["FakeOscillator", 11.03, expect.closeTo(13.33, 6)],
   ]);

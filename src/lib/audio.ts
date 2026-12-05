@@ -7,8 +7,8 @@ const FILTERED_SAMPLE_GAIN = 3;
 // How hard the guitar drives the amp: near 0 is clean, 3 is a light crunch, 6 is more drive.
 const DRIVE = 3;
 const AMP_GAIN = 0.7;
-const SCRATCH_GAIN = 0.1;
-const DEAD_STRING_GAIN = 2.2;
+const SCRATCH_GAIN = 0.08;
+const DEAD_STRING_GAIN = 2.6;
 const VIBRATO_CENTS = 30;
 
 type Bus = number | "metronome";
@@ -115,7 +115,8 @@ function bus({ ctx, out, amp }: Engine, id: Bus) {
 }
 
 function deadNote(ctx: AudioContext, buffer: AudioBuffer, midi: number, start: number, level: number, dest: AudioNode) {
-  // A pick on a string that the fretting hand damps: a soft scratch, and a dull thud of the string with no pitch after it.
+  // A pick on a string that the fretting hand damps: a soft scratch, and a short dull tick of the string. The highpass
+  // keeps out the low thud of a knock, which a pickup does not hear.
   const scratch = new AudioBufferSourceNode(ctx, { buffer: noiseBuffer(ctx) });
   const scratchGain = new GainNode(ctx, { gain: 0 });
   scratchGain.gain.setValueAtTime(SCRATCH_GAIN * level, start);
@@ -130,13 +131,18 @@ function deadNote(ctx: AudioContext, buffer: AudioBuffer, midi: number, start: n
   const string = new AudioBufferSourceNode(ctx, { buffer, playbackRate: rate(midi, sampleMidi(midi)) });
   const damp = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 2000, Q: 0.7 });
   damp.frequency.setValueAtTime(2000, start);
-  damp.frequency.exponentialRampToValueAtTime(500, start + 0.08);
+  damp.frequency.exponentialRampToValueAtTime(900, start + 0.06);
   const stringGain = new GainNode(ctx, { gain: 0 });
-  stringGain.gain.setValueAtTime(DEAD_STRING_GAIN * level, start);
-  stringGain.gain.exponentialRampToValueAtTime(0.001, start + 0.12);
-  string.connect(damp).connect(stringGain).connect(dest);
+  stringGain.gain.setValueAtTime(0, start);
+  stringGain.gain.linearRampToValueAtTime(DEAD_STRING_GAIN * level, start + 0.002);
+  stringGain.gain.exponentialRampToValueAtTime(0.001, start + 0.08);
+  string
+    .connect(new BiquadFilterNode(ctx, { type: "highpass", frequency: 250, Q: 0.7 }))
+    .connect(damp)
+    .connect(stringGain)
+    .connect(dest);
   string.start(start);
-  string.stop(start + 0.13);
+  string.stop(start + 0.09);
   playing.push({ src: scratch, gain: scratchGain }, { src: string, gain: stringGain });
 }
 
