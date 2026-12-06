@@ -639,7 +639,7 @@ export function Transport({
             {/* The room of Play: the size of PlayButton (ui/button.tsx). */}
             <span aria-hidden className="size-12" />
 
-            <div className="flex items-center justify-end">
+            <div data-slot="tools-end" className="flex items-center justify-end">
               {/* With a section, the words under Loop are its bars: the section shows here when the score does not. */}
               <Tip
                 label={

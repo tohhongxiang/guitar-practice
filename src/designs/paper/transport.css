@@ -109,12 +109,20 @@
     white-space: nowrap;
     pointer-events: none;
   }
-  /* The key of a tool is a key cap (controls.css) on its top right corner, where a round button leaves the corner free.
-     The caps show while the pointer is on the tools or on Play, or the keys are in the playbar: on its way to a tool,
-     the hand learns the key that does the same. They wait a moment, so a pointer that only crosses the tools shows
-     none. */
+  /* The key of a tool is a key cap (controls.css) on its top corner away from the edge of the playbar, where a round
+     button leaves the corner free: a cap that grew toward the edge would stick out of the page. The caps show while
+     the pointer is on the tools or on Play, or the keys are in the playbar: on its way to a tool, the hand learns the
+     key that does the same. They wait a moment, so a pointer that only crosses the tools shows none. */
   [data-slot="transport"] [aria-keyshortcuts] {
     position: relative;
+  }
+  [data-slot="tools-end"] [aria-keyshortcuts]::before {
+    right: calc(100% - var(--space-3));
+    left: auto;
+  }
+  /* The last tool's cap (View) can be wider than its button: it stays over its own button, at the top right. */
+  [data-slot="tools-end"] > [aria-keyshortcuts]:last-child::before {
+    right: calc(-1 * var(--space-1));
   }
   /* Play has no word under it: its key stands there, on the line of the words. */
   [data-slot="play-button"][aria-keyshortcuts]::before {
