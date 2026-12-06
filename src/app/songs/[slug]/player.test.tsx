@@ -8,10 +8,16 @@ import { Player, VersionSwitch } from "./player";
 import { actSettled, renderSettled } from "../../../../test/render";
 
 /** The files of a song, as the page gives them to the player. */
-const filesOf = (slug: string) => {
+const withVideo = (slug: string) => {
   const files = FILES.find((f) => f.slug === slug);
   if (!files) throw new Error(`no song "${slug}"`);
   return files;
+};
+/** The same with no video: the video opens by default and plays in place of the guitar, which these tests play. */
+const filesOf = (slug: string) => {
+  const files = withVideo(slug);
+  const versions = Object.fromEntries(Object.entries(files.versions).map(([v, f]) => [v, { ...f, sync: undefined }]));
+  return { ...files, versions };
 };
 
 let audio: AudioStub;
@@ -286,4 +292,17 @@ test("versions link to each other, the default one at the song's own address", a
 test("a song with one version has no switch", async () => {
   await renderSettled(<VersionSwitch versions={[SONGS[0]]} current={SONGS[0]} />);
   expect(screen.queryByRole("navigation")).toBeNull();
+});
+
+test("the video shows by default when the song has one, and the lyrics do not", async () => {
+  const { unmount } = await renderSettled(<Player files={withVideo(song.slug)} songs={CARDS} />);
+  expect(screen.getByRole("complementary", { name: "Video" })).toBeTruthy();
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: "View" })));
+  expect(screen.getByRole("button", { name: "Video" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("button", { name: "Lyrics" }).getAttribute("aria-pressed")).toBe("false");
+  unmount();
+  await renderSettled(<Player files={filesOf(song.slug)} songs={CARDS} />);
+  expect(screen.queryByRole("complementary", { name: "Video" })).toBeNull();
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: "View" })));
+  expect(screen.queryByRole("button", { name: "Video" })).toBeNull();
 });

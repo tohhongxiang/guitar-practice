@@ -49,7 +49,7 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
   const versions = useMemo(() => loadVersions(files.slug, files.metadata, files.versions, files.words), [files]);
   const song = versions.find((s) => s.version === version) ?? versions[0];
   // With the video open, it plays in place of the guitar, and the playbar follows it.
-  const [showVideo, setShowVideo] = useState(false);
+  const [showVideo, setShowVideo] = useState(true);
   const [clock, setClock] = useState<VideoClock | null>(null);
   const video = song.video && showVideo ? clock : null;
   const transport = useTransport(song, undefined, video);
@@ -61,7 +61,7 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
   // What the page shows. The score needs one of the notation and the tab: the last of the two cannot be hidden.
   const [notation, setNotation] = useState(true);
   const [tab, setTab] = useState(true);
-  const [lyrics, setLyrics] = useState(true);
+  const [lyrics, setLyrics] = useState(false);
   // The video plays at the volume of the part on show.
   const level = transport.volumes[part];
   useEffect(() => video?.setVolume(level), [video, level]);
