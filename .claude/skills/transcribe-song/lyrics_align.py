@@ -1,6 +1,6 @@
 """Times a song's lyrics from a recording with the vocal in it.
-1. Forced alignment (torchaudio MMS_FA) of the words (words.json, from syllables_export.ts) to the vocal stem: when
-   each syllable starts, in seconds.
+1. Forced alignment (torchaudio MMS_FA) of the words (words.json, from lyrics_export.ts) to the vocal stem: when
+   each syllable starts, in seconds. Japanese is read as romaji (pykakasi).
 2. Beat tracking of the accompaniment stem, then DTW of chroma per beat against the score's beats (score.json):
    which beat of the score each beat of the recording is. Before the path first runs beat for beat, a time is taken
    back from there at the recording's beat (a recording with no intro).
@@ -16,8 +16,40 @@ import numpy as np, librosa, torch, torchaudio
 
 words_path, score_path, vocals_path, acc_path, version, out_path = sys.argv[1:7]
 grid = sys.argv[7] if len(sys.argv) > 7 else None
-lines = json.load(open(words_path))
-score = {v["version"]: v for v in json.load(open(score_path))}[version]
+lines = json.load(open(words_path, encoding="utf-8"))
+
+
+def romaji(texts):
+    """Japanese syllables (a kana or kanji each) as romaji: the word's letters, and how many each syllable takes. A
+    kanji run is read with the kana after it, for context; one read as a whole (明日, ashita) has its reading spread
+    evenly over its characters."""
+    import re, pykakasi
+    kks = pykakasi.kakasi()
+    hira = lambda s: "".join(i["hira"] for i in kks.convert(s))
+    letters = lambda s: re.sub("[^a-z]", "", s.lower())
+    text = "".join(texts)
+    kana = list(text)  # each character's reading
+    for m in re.finditer(r"([一-鿿々]+)([぀-ゟ]*)", text):
+        run, okuri = m.groups()
+        read = hira(run + okuri)
+        read = read[: len(read) - len(okuri)] if okuri and read.endswith(okuri) else hira(run)
+        parts = [hira(c) for c in run]
+        if "".join(parts) != read:
+            cuts = [round(len(read) * k / len(run)) for k in range(len(run) + 1)]
+            parts = [read[cuts[k]:cuts[k + 1]] for k in range(len(run))]
+        kana[m.start(1):m.end(1)] = parts
+    words, k = [], 0
+    for t in texts:
+        words.append(letters("".join(i["hepburn"] for i in kks.convert("".join(kana[k:k + len(t)])))))
+        k += len(t)
+    return "".join(words), [len(w) for w in words]
+
+
+for line in lines:
+    for w in line:
+        if any("぀" <= ch <= "ヿ" or "一" <= ch <= "鿿" for ch in "".join(w.get("texts", []))):
+            w["word"], w["syllables"] = romaji(w["texts"])
+score ={v["version"]: v for v in json.load(open(score_path))}[version]
 
 import os
 cache = out_path + ".times.json"

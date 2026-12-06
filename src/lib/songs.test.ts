@@ -779,6 +779,18 @@ describe("lyrics", () => {
     ]);
   });
 
+  test("Japanese is sung a kana or a kanji at a time, small kana and stops kept with it", () => {
+    expect(lyricWords("「きょう」は天気ー! OK").map((s) => s.text)).toEqual([
+      "「きょ",
+      "う」",
+      "は",
+      "天",
+      "気ー!",
+      "OK",
+    ]);
+    expect(lyricWords("きょう").every((s) => !s.joined)).toBe(true);
+  });
+
   test("no lyrics.txt, no lyrics: the places stay unused", () => {
     expect(sung(undefined, ["1:0"]).parts[0].bars[0].lyrics).toBeUndefined();
   });

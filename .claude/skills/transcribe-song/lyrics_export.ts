@@ -1,5 +1,5 @@
 // Writes, for each line of a song's lyrics.txt, its words as the aligner reads them (letters only, lower case) and how
-// many letters of each word each syllable takes. Prints only counts.
+// many letters of each word each syllable takes, and the syllables' text. Prints only counts.
 import { writeFileSync } from "node:fs";
 import { filesOf } from "@/lib/library";
 import { lyricWords } from "@/lib/songs";
@@ -16,10 +16,15 @@ const lines = f.words
     line
       .trim()
       .split(/\s+/)
-      .map((word) => ({
-        word: letters(word),
-        syllables: lyricWords(word, meta?.syllables).map((s) => letters(s.text).length),
-      })),
+      .map((word) => {
+        const sung = lyricWords(word, meta?.syllables);
+        // Japanese has no letters to count: the aligner reads it as romaji, from the syllables' text.
+        return {
+          word: letters(word),
+          syllables: sung.map((s) => letters(s.text).length),
+          texts: sung.map((s) => s.text),
+        };
+      }),
   );
 writeFileSync(out, JSON.stringify(lines));
 console.log(

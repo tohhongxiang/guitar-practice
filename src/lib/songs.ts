@@ -217,15 +217,23 @@ export const parseMarks = (src: string): Mark[] =>
       return { name, at: sixteenths(at) };
     });
 
+const JAPANESE = /[\p{scx=Hira}\p{scx=Kana}\p{scx=Han}]/u;
+// A run of Latin letters, or one kana or kanji with the small kana and long-vowel marks after it, and the stops around
+// it; an opening bracket goes with what follows it.
+const JAPANESE_UNITS =
+  /[^\p{L}]*(?:[\p{sc=Latin}']+|\p{L}[ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮー]*)[^\p{L}\p{Ps}\p{Pi}]*/gu;
+
 /** The words of a line of lyrics.txt, as they are sung. A word in `syllables` ("star-ry") is split as it says, keeping
  * the case and the stops of the text; so is a word with a "-" between two letters. A syllable that the next one
- * finishes, in the same word or (with a "-" at its end) in the next line, is `joined`. */
+ * finishes, in the same word or (with a "-" at its end) in the next line, is `joined`. Japanese is sung a kana or a
+ * kanji at a time, with no hyphens. */
 export function lyricWords(line: string, syllables: string[] = []) {
   const split = new Map(syllables.map((s) => [s.replaceAll("-", "").toLowerCase(), s.split("-").map((p) => p.length)]));
   return line
     .trim()
     .split(/\s+/)
     .flatMap((word) => {
+      if (JAPANESE.test(word)) return (word.match(JAPANESE_UNITS) ?? [word]).map((text) => ({ text, joined: false }));
       // The letters of the word, between the stops around it: "Starry," is "Starry".
       const [, before, core, after] = word.match(/^([^\p{L}]*)(.*?)([^\p{L}]*)$/u) ?? ["", "", word, ""];
       const lengths = split.get(core.toLowerCase());

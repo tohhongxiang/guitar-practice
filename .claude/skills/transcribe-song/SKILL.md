@@ -253,6 +253,9 @@ is a full example with two parts.
 
 - `syllables` (in `metadata.json`): every word of the text sung on more than one note, split, as `"star-ry"`,
   `"un-der-stand"`. Match is by letters, ignoring case and stops, so the text stays as the user wrote it.
+- Japanese text needs no `syllables`: each kana or kanji is a syllable, with the small kana and ー after it. The
+  aligner reads it as romaji (run it `--with pykakasi`). MMS aligns a synthesized voice (Vocaloid) poorly; check
+  each line's start against the breath gaps in the vocal stem.
 - `lyrics` (in `metadata.json`, shared by versions with the same bars, or in a version file): a string per non-blank
   line of `lyrics.txt`, one place per syllable: `"5:0 2 4 6:0"` is bar 5 at 0, 2 and 4 sixteenths, then bar 6 at 0.
   Bars are numbered as printed. Mind bars in other time signatures (a 2/4 bar has places 0–7).
