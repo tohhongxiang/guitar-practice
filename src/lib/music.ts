@@ -165,13 +165,12 @@ export const positionFret = (root: string, { steps }: ScaleShape, n: number) =>
 
 /** Position `n` (0 to 4) of a scale: every note of the scale in a window of five frets, from the lowest to the highest. */
 export function scalePosition(root: string, scale: ScaleShape, n: number): TabNote[] {
-  const { steps } = scale;
   const rootFret = (Note.chroma(root) - Note.chroma("E") + 12) % 12;
   const low = positionFret(root, scale, n);
   const degree = (pitch: number) => (pitch - TUNING[0] - rootFret + 24) % 12;
   const notes = TUNING.flatMap((open, string) =>
     Array.from({ length: 5 }, (_, i) => ({ string, fret: low + i, pitch: open + low + i })).filter((note) =>
-      steps.includes(degree(note.pitch)),
+      scale.steps.includes(degree(note.pitch)),
     ),
   );
   // The G and B strings overlap by one fret: a note on both is played on the B string, at the lower fret.

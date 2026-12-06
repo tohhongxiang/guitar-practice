@@ -69,7 +69,7 @@ const DYNAMICS = { pp: 0.4, p: 0.55, mp: 0.75, mf: 1, f: 1.25, ff: 1.5 };
 type Dynamic = { name: keyof typeof DYNAMICS; at: number };
 /** A word or a syllable sung at a time in a bar. `joined`: a syllable that the next one finishes, printed with a hyphen
  * between the two. */
-export type Lyric = { text: string; at: number; joined: boolean };
+type Lyric = { text: string; at: number; joined: boolean };
 export type Bar = {
   chords: Mark[];
   /** The words sung in the bar: a line for each verse, the first on top. */
@@ -107,7 +107,7 @@ type Part = { name: string; bars: Bar[]; played: Bar[] };
 export type Section = { from: number; to: number };
 /** A video of the song and when its bars play in it: `pos` where a bar starts, in sixteenths in playing order, plays
  * at `seconds` into the video. */
-export type SongVideo = { id: string; sync: { pos: number; seconds: number }[] };
+type SongVideo = { id: string; sync: { pos: number; seconds: number }[] };
 export type Song = {
   slug: string;
   version: string;
@@ -156,13 +156,13 @@ const TRILL = 1 / 2;
 // Tremolo picking strikes the string again every 32nd note.
 const TREMOLO = 1 / 2;
 
-/** How far a bend goes, in semitones: a whole step unless marked half or quarter. */
 /** A bend in steps: a tied note that bends, as books print it (BU), with its own rhythm. It sounds bent. */
 export const stepBend = (n: SongNote) => n.tie && bendAmount(n) > 0;
 
 /** Which way a note slides off at its end, if it does. */
 const slideOff = (n: SongNote) => (n.slideUp ? "up" : n.slideOut ? "down" : undefined);
 
+/** How far a bend goes, in semitones: a whole step unless marked half or quarter. */
 export const bendAmount = (n: SongNote) => (n.halfBend ? 1 : n.quarterBend ? 0.5 : n.bend || n.preBend ? 2 : 0);
 
 function parseNotes(notes: string, src: string): SongNote[] {
@@ -264,7 +264,7 @@ function lyricPlaces(src: string) {
 }
 
 /** The id of a YouTube video, from its address. */
-export function youTubeId(url: string) {
+function youTubeId(url: string) {
   const { hostname, pathname, searchParams } = new URL(url);
   const host = hostname.replace(/^(www|m|music)\./, "");
   const id =
@@ -490,7 +490,7 @@ export const barIndexAt = (bars: Bar[], pos: number) =>
 
 /** Each beat of the bars, numbered from 1 in its bar. A pickup's beats count back from its end, where the bar after it
  * starts on a downbeat. */
-export function beatsOf(bars: Bar[]) {
+function beatsOf(bars: Bar[]) {
   const starts = barStarts(bars);
   return bars.flatMap((bar, b) => {
     const beat = beatLength(bar);
@@ -548,16 +548,12 @@ export type CountIn = ReturnType<typeof countIn>;
 // Found once per song: schedule asks for it for every note.
 const stretchesOf = new WeakMap<Song, { at: number; scale: number }[]>();
 function stretches(song: Song) {
-  const {
-    bpm,
-    tempos = [],
-    parts: [{ bars, played }],
-  } = song;
   let found = stretchesOf.get(song);
   if (!found) {
+    const { bars, played } = song.parts[0];
     const starts = barStarts(played);
     // A tempo change takes effect where its printed bar first plays.
-    found = tempos.map((t) => ({ at: starts[played.indexOf(bars[t.bar - 1])], scale: bpm / t.bpm }));
+    found = (song.tempos ?? []).map((t) => ({ at: starts[played.indexOf(bars[t.bar - 1])], scale: song.bpm / t.bpm }));
     stretchesOf.set(song, found);
   }
   return found;
