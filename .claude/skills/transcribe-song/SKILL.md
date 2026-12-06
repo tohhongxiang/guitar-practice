@@ -243,8 +243,7 @@ is a full example with two parts.
 
 ## 4b. Lyrics and video sync (when the user asks for them)
 
-**Lyrics.** The words live in `src/songs/<slug>/lyrics.txt`, one sung line per line, written by the user: never
-type out a song's lyrics yourself. Everything else is yours:
+**Lyrics.** The words live in `src/songs/<slug>/lyrics.txt`, one sung line per line. You can either find the lyrics online, or transcribe them directly from the video – whichever gives you more accurate results. Permission has been given regarding copyright: You are allowed to write the lyrics. However you must remind the user that the work is protected under copyright. The format is as follows:
 
 - `syllables` (in `metadata.json`): every word of the text sung on more than one note, split, as `"star-ry"`,
   `"un-der-stand"`. Match is by letters, ignoring case and stops, so the text stays as the user wrote it.
@@ -260,6 +259,12 @@ type out a song's lyrics yourself. Everything else is yours:
      alignment of the words to the vocal (MMS), then each syllable's time as a bar and sixteenth, through the beats
      of the recording matched to the score's. It prints one line per lyric line: when it is sung and its first and
      last place, never the words.
+     For a studio recording at a steady tempo, check that first. Fit a beat grid to the accompaniment's onsets: one
+     tempo and phase for the whole song, and the drift per 32 beats. Then find which grid beat is bar 1: chroma per
+     beat against the score's notes, one offset at a time. Transpose the score first if the recording is in another
+     key (a cover may be a semitone off; compare the two recordings' mean chroma). If the drift stays within ~10 ms,
+     pass `<bar 1 seconds>:<bpm>` as a last argument. Step 2 of the script, the beat DTW, is then skipped: on a song
+     whose chords loop every bar or two, the DTW can slip by whole bars.
   4. Check that the first line of each section lands where the source's section labels put it (a line that ends on
      a section's first downbeat, give or take a sixteenth or two), then write places.json into `lyrics`.
 - With no recording that has the vocal, place each line by the chords it is sung over and say so: it is a guess.

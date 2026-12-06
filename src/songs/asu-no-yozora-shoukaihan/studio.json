@@ -1,5 +1,6 @@
 {
   "comment": "The video's tab has no notation, only stems under the tab, and no bar numbers. The order of passages comes from the video's playhead. Pick strokes (d, U) are as the video prints them.",
+  "sync": [{ "bar": 1, "seconds": 4.846 }, { "bar": 137, "seconds": 179.408 }],
   "phrases": {
     "pm-riff": [
       { "chords": "Gm Eb@14", "notes": "E3md+A5m:2*7 A6md+D8m:2" },
