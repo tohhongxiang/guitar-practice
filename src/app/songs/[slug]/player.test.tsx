@@ -296,6 +296,10 @@ test("a song with one version has no switch", async () => {
 
 /** A YouTube player that never gets ready: happy-dom loads no outside scripts, and logs an error for the real one. */
 class StubPlayer {
+  static made = 0;
+  constructor() {
+    StubPlayer.made++;
+  }
   playVideo() {}
   pauseVideo() {}
   seekTo() {}
@@ -322,5 +326,27 @@ test("the video shows by default when the song has one, and the lyrics do not", 
   expect(screen.queryByRole("complementary", { name: "Video" })).toBeNull();
   await act(async () => void fireEvent.click(screen.getByRole("button", { name: "View" })));
   expect(screen.queryByRole("button", { name: "Video" })).toBeNull();
+  delete window.YT;
+});
+
+test("the video stands after the score, and shrinks and grows again with the same player", async () => {
+  window.YT = { Player: StubPlayer };
+  await renderSettled(<Player files={withVideo(song.slug)} songs={CARDS} />);
+  const panel = screen.getByRole("complementary", { name: "Video" });
+  const made = StubPlayer.made;
+  expect(made).toBeGreaterThan(0);
+  const host = panel.querySelector("[data-slot=video-frame] > div");
+  // In the scroller of the score, after it: the last row can scroll up clear of the video.
+  expect(panel.parentElement?.getAttribute("data-page")).toBe("song");
+  expect(panel.previousElementSibling?.getAttribute("data-slot")).toBe("score");
+  const small = screen.getByRole("button", { name: "Small video" });
+  await act(async () => void fireEvent.click(small));
+  expect(small.getAttribute("aria-pressed")).toBe("true");
+  expect(panel.className).toContain("w-50");
+  await act(async () => void fireEvent.click(small));
+  expect(small.getAttribute("aria-pressed")).toBe("false");
+  expect(panel.className).toContain("w-80");
+  expect(panel.querySelector("[data-slot=video-frame] > div")).toBe(host);
+  expect(StubPlayer.made).toBe(made);
   delete window.YT;
 });

@@ -1,13 +1,15 @@
 "use client";
 
-import { ExternalLinkIcon, XIcon } from "lucide-react";
+import { ExternalLinkIcon, Maximize2Icon, Minimize2Icon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { IconButton } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { mountVideo, type VideoClock } from "./youtube";
 
 /**
- * The song's video, pinned over the corner of the score. The playbar plays it: a click on the video plays or pauses,
- * as Play does. Its clock comes to `onClock` once it can play, and goes (null) when it is closed or cannot play.
+ * The song's video, pinned over the corner of the score. It stands after the score, so the last row can scroll clear of
+ * it, and it can shrink to a small player that plays on. The playbar plays it: a click on the video plays or pauses, as
+ * Play does. Its clock comes to `onClock` once it can play, and goes (null) when it is closed or cannot play.
  */
 export function VideoPanel({
   id,
@@ -24,6 +26,7 @@ export function VideoPanel({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [small, setSmall] = useState(false);
 
   useEffect(() => {
     if (!host.current) return;
@@ -42,14 +45,22 @@ export function VideoPanel({
   }, [id, onClock]);
 
   return (
+    // A sticky offset counts from inside the padding of the scroller: -bottom-7 is 0.75rem above the foot of the
+    // score's scroller, under its pb-10 (player.tsx). In a scroller shorter than the video (a phone held sideways),
+    // top-0 wins, and keeps the buttons of the video in reach.
     <aside
       data-slot="video"
       aria-label="Video"
-      className="absolute right-3 bottom-3 z-10 flex w-80 max-w-[60vw] flex-col"
+      className={cn(
+        "sticky top-0 -bottom-7 z-10 mt-6 ml-auto flex flex-col",
+        // An error needs the room of the large video for its words, and has no video to make small.
+        small && !error ? "w-50 max-w-[40vw]" : "w-80 max-w-[60vw]",
+      )}
     >
       <div data-slot="video-head" className="flex items-center justify-between">
-        <span className="text-sm">Video</span>
-        <div className="flex items-center">
+        {/* The small video has room only for its buttons. */}
+        <span className={cn("text-sm", small && !error && "hidden")}>Video</span>
+        <div className="ml-auto flex items-center">
           <a
             href={`https://www.youtube.com/watch?v=${id}`}
             target="_blank"
@@ -59,6 +70,16 @@ export function VideoPanel({
           >
             <ExternalLinkIcon className="size-4" />
           </a>
+          {!error && (
+            <IconButton
+              label="Small video"
+              aria-pressed={small}
+              onClick={() => setSmall((on) => !on)}
+              className="size-8"
+            >
+              {small ? <Maximize2Icon /> : <Minimize2Icon />}
+            </IconButton>
+          )}
           <IconButton label="Close video" onClick={onClose} className="size-8">
             <XIcon />
           </IconButton>
@@ -79,7 +100,7 @@ export function VideoPanel({
           <p
             data-slot="video-error"
             role="status"
-            className="absolute inset-0 flex items-center p-4 text-center text-sm"
+            className="absolute inset-0 flex items-center p-2 text-center text-xs"
           >
             {error}
           </p>

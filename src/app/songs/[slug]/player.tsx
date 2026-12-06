@@ -113,59 +113,57 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="relative flex min-h-0 flex-1 flex-col">
-        <main data-slot="page" data-page="song" className="min-h-0 flex-1 overflow-y-auto px-(--margin) pt-4 pb-10">
-          <SongSearch slug={song.slug} songs={songs} />
-          <h1 data-slot="page-title">{song.title}</h1>
-          <p data-slot="page-lede">
-            {song.artist}
-            {song.source && (
-              <>
-                {" "}·{" "}
-                {song.url ? (
-                  <a href={song.url} target="_blank" rel="noreferrer" className="underline">
-                    {song.source}
-                  </a>
-                ) : (
-                  song.source
-                )}
-              </>
-            )}
-            {/* Under a wide sheet the design puts the numbers on a line of their own, without the separator before them. */}
-            <span data-slot="page-lede-numbers">
-              <span> · </span>
-              {`${tempoRange(song).replace(" ", "\u00a0").replace("\u2013", "\u2060\u2013\u2060")}${song.capo ? ` · Capo\u00a0${song.capo}` : ""} · ${counted(barCount(bars), "bar", "\u00a0")}`}
-            </span>
-          </p>
-          <VersionSwitch versions={versions} current={song} />
-          <div data-slot="score-gap" className="h-8" />
-          <Score
-            song={song}
-            bars={bars}
-            notation={notation}
-            tab={tab}
-            lyrics={lyrics}
-            playhead={transport}
-            // The printed note that plays at a position. Only the score follows it: the page does not render again at
-            // each note.
-            noteAt={(pos) => writtenOf(playingAt(pos))}
-            passed={(pos) => along(events, pos)}
-            nextAt={(pos) => writtenOf(playingAt(pos) + 1)}
-            follow={state === "playing"}
-            section={transport.section}
-            onSection={transport.setSection}
-            onClear={transport.clearSection}
-            onSeek={(i) => {
-              // A repeated event plays more than once: go to the time it plays nearest to now.
-              const times = events.filter((e) => e.event === written[i]?.event).map((e) => e.start);
-              // A click moves the playhead there and stops: Play starts from it.
-              if (!times.length) return;
-              const pos = transport.getPos();
-              pause();
-              transport.setPos(times.reduce((a, b) => (Math.abs(b - pos) < Math.abs(a - pos) ? b : a)));
-            }}
-          />
-        </main>
+      <main data-slot="page" data-page="song" className="min-h-0 flex-1 overflow-y-auto px-(--margin) pt-4 pb-10">
+        <SongSearch slug={song.slug} songs={songs} />
+        <h1 data-slot="page-title">{song.title}</h1>
+        <p data-slot="page-lede">
+          {song.artist}
+          {song.source && (
+            <>
+              {" "}·{" "}
+              {song.url ? (
+                <a href={song.url} target="_blank" rel="noreferrer" className="underline">
+                  {song.source}
+                </a>
+              ) : (
+                song.source
+              )}
+            </>
+          )}
+          {/* Under a wide sheet the design puts the numbers on a line of their own, without the separator before them. */}
+          <span data-slot="page-lede-numbers">
+            <span> · </span>
+            {`${tempoRange(song).replace(" ", "\u00a0").replace("\u2013", "\u2060\u2013\u2060")}${song.capo ? ` · Capo\u00a0${song.capo}` : ""} · ${counted(barCount(bars), "bar", "\u00a0")}`}
+          </span>
+        </p>
+        <VersionSwitch versions={versions} current={song} />
+        <div data-slot="score-gap" className="h-8" />
+        <Score
+          song={song}
+          bars={bars}
+          notation={notation}
+          tab={tab}
+          lyrics={lyrics}
+          playhead={transport}
+          // The printed note that plays at a position. Only the score follows it: the page does not render again at
+          // each note.
+          noteAt={(pos) => writtenOf(playingAt(pos))}
+          passed={(pos) => along(events, pos)}
+          nextAt={(pos) => writtenOf(playingAt(pos) + 1)}
+          follow={state === "playing"}
+          section={transport.section}
+          onSection={transport.setSection}
+          onClear={transport.clearSection}
+          onSeek={(i) => {
+            // A repeated event plays more than once: go to the time it plays nearest to now.
+            const times = events.filter((e) => e.event === written[i]?.event).map((e) => e.start);
+            // A click moves the playhead there and stops: Play starts from it.
+            if (!times.length) return;
+            const pos = transport.getPos();
+            pause();
+            transport.setPos(times.reduce((a, b) => (Math.abs(b - pos) < Math.abs(a - pos) ? b : a)));
+          }}
+        />
         {song.video && showVideo && (
           <VideoPanel
             id={song.video.id}
@@ -175,7 +173,7 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
             onClose={toggleVideo}
           />
         )}
-      </div>
+      </main>
 
       <Transport
         transport={transport}

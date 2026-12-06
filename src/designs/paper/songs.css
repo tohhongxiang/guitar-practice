@@ -127,7 +127,9 @@
       margin-top: 0;
     }
   }
+}
 
+:root {
   /* The video of a song: a slip of lighter paper laid over the corner of the score, as a photo clipped to the page.
      Its frame has a pencil edge. */
   [data-slot="video"] {
