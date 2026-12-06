@@ -123,7 +123,12 @@ test("the keys of the playbar play, mute, loop and mark a section, and each tool
   expect(screen.getByRole("button", { name: "Loop" }).getAttribute("aria-pressed")).toBe("true");
   press("l");
   press("n");
-  expect(screen.getByRole("button", { name: "Show notation" }).getAttribute("aria-pressed")).toBe("false");
+  press("t");
+  // The tab cannot go too: the score needs one of the two.
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: "View" })));
+  expect(screen.getByRole("button", { name: "Notation" }).getAttribute("aria-pressed")).toBe("false");
+  expect(screen.getByRole("button", { name: "Tab" }).getAttribute("aria-pressed")).toBe("true");
+  await act(async () => void fireEvent.click(screen.getByRole("button", { name: "View" })));
   press(">");
   expect(screen.getByRole("button", { name: "Playback speed" }).getAttribute("data-caption")).toBe("1.05×");
   press(",");

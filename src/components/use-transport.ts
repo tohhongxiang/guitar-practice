@@ -14,20 +14,27 @@ import {
   unwarp,
   warp,
 } from "@/lib/songs";
+import { songPos, videoTime } from "@/lib/video-sync";
+import type { VideoClock } from "./youtube";
 
 /** When the music starts at `from`, on the audio clock: `t0`. With `countIn`, the count-in is before that. A start
- * with a count-in has its clock at once, with no `t0` while its notes load. */
-type Clock = { t0: number | null; from: number; sixteenth: number; countIn: boolean };
+ * with a count-in has its clock at once, with no `t0` while its notes load. `video`: the song's video plays, and its
+ * time is the clock. */
+type Clock = { t0: number | null; from: number; sixteenth: number; countIn: boolean; video?: VideoClock };
 type TransportState = "paused" | "loading" | "playing";
 /** What has a volume: a part of the song, or the metronome. */
 type Channel = number | "metronome";
 
 const positionAt = (song: Song, c: Clock) => {
   if (c.t0 === null) return c.from;
+  if (c.video) return songPos(song, c.video.time());
   const passed = (audioTime() - c.t0) / c.sixteenth;
   // The count-in, before `from`, keeps the tempo found there.
   return passed < 0 ? c.from + passed / tempoScale(song, c.from) : unwarp(song, warp(song, c.from) + passed);
 };
+
+/** Where the count-in before a position starts. */
+const countFrom = (song: Song, pos: number) => countIn(song.parts[0].played, pos).from;
 
 /** Where a song ends, in sixteenths. */
 const lengthOf = (song: Song) => barStarts(song.parts[0].played).at(-1) ?? 0;
@@ -68,8 +75,9 @@ export function usePosition({ getPos, subscribe }: Playhead, select: (pos: numbe
 }
 
 /** `looped`: the song as it plays with Loop on, if it differs. A scale that ends on its first note leaves out its last
- * note, so that note plays once. */
-export function useTransport(written: Song, looped?: Song) {
+ * note, so that note plays once. `video`: the song's video, which then plays in place of the guitar and the click,
+ * and sets the time. */
+export function useTransport(written: Song, looped?: Song, video?: VideoClock | null) {
   // Loop for the whole song.
   const [songLoop, setSongLoop] = useState(false);
   // A section belongs to the song it was marked in: another song has none. A section has a Loop of its own, which is
@@ -102,10 +110,18 @@ export function useTransport(written: Song, looped?: Song) {
 
   const now = () => (clock.current ? Math.max(clock.current.from, positionAt(song, clock.current)) : getPos());
 
+  // Each start of the video: one that is paused or started again before it plays is let go.
+  const videoStarts = useRef(0);
+  const stopSound = () => {
+    stopAll();
+    clock.current?.video?.pause();
+    videoStarts.current++;
+  };
+
   const pause = () => {
     const p = now();
+    stopSound();
     clock.current = null;
-    stopAll();
     setState("paused");
     setCount(null);
     setPos(p);
@@ -119,7 +135,8 @@ export function useTransport(written: Song, looped?: Song) {
     // A start in the place of one that still loads or still counts in has that count-in too: a new speed or a new
     // section does not cut it short.
     const c = clock.current;
-    const counted = countIn || (!!c?.countIn && (c.t0 === null || audioTime() < c.t0));
+    const counted =
+      countIn || (!!c?.countIn && (c.t0 === null || (c.video ? positionAt(song, c) < c.from : audioTime() < c.t0)));
     // A count-in starts in silence, with no count on Play until its own first beat. What plays without a count-in
     // goes on until the new notes are loaded.
     if (counted) {
@@ -130,6 +147,24 @@ export function useTransport(written: Song, looped?: Song) {
     // A change of speed or a loop keeps playing, so only a start from a pause shows as loading.
     if (!playing) setState("loading");
     setPos(from);
+    if (video) {
+      // The video plays the count-in too: from a bar before, so the hand comes in with the music. A change of speed
+      // that goes on from where the video is only changes its rate.
+      const start = ++videoStarts.current;
+      const going = !counted && c?.video === video && Math.abs(positionAt(as.song, c) - from) < 1;
+      clock.current = { t0: null, from, sixteenth, countIn: counted, video };
+      const at = going ? null : videoTime(as.song, counted ? countFrom(as.song, from) : from);
+      const ok = await video.play(at, atSpeed);
+      if (start !== videoStarts.current) return;
+      if (!ok) {
+        pause();
+        setPos(from);
+        return;
+      }
+      clock.current = { t0: 0, from, sixteenth, countIn: counted, video };
+      setState("playing");
+      return;
+    }
     const { hits, clicks, lead } = schedule(as.song, from, sixteenth, counted, as.span?.end);
     let t0: number | null;
     try {
@@ -236,6 +271,7 @@ export function useTransport(written: Song, looped?: Song) {
     // Each pass of a section has its count-in: time to move the hand back. A whole song loops in time.
     if (loop) start(origin, { countIn: !!span });
     else {
+      c.video?.pause();
       setState("paused");
       // A section played once is ready for the next pass. A song stays at its end.
       setPos(span ? span.start : total);
@@ -260,8 +296,8 @@ export function useTransport(written: Song, looped?: Song) {
   // Leaving the page stops the sound. A hidden page can stay mounted, so its state must also show the stop.
   useEffect(
     () => () => {
+      stopSound();
       clock.current = null;
-      stopAll();
       setState("paused");
       setCount(null);
     },

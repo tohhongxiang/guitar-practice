@@ -374,6 +374,82 @@ test("a text for the tab is between the staves", async () => {
   expect(num(text, "y")).toBeLessThan(staffLines(score, TAB_STAFF)[0]);
 });
 
+const LYRICS = "[data-row] .vf-lyrics";
+/** A line of the tab where it ends up: the tab is drawn, then moved down under what is over it. */
+const tabLine = (score: HTMLElement, line: number) =>
+  staffLines(score, TAB_STAFF)[line] +
+  Number(
+    score
+      .querySelector(TAB_STAFF)
+      ?.getAttribute("transform")
+      ?.match(/[\d.]+(?=\))/)?.[0] ?? 0,
+  );
+const words = (score: HTMLElement) =>
+  all(score, `${LYRICS} > text`).map((el) => ({
+    text: el.textContent,
+    left: num(el, "x"),
+    right: num(el, "x") + (el as SVGTextElement).getComputedTextLength(),
+    y: num(el, "y"),
+  }));
+
+test("the lyrics are under the tab, each word centred on its note", async () => {
+  const score = await drawBars(["e0:4*4"], { lyrics: { words: "Rain on the roof", places: ["1:0 4 8 12"] } });
+  const sung = words(score);
+  expect(sung.map((w) => w.text)).toEqual(["Rain", "on", "the", "roof"]);
+  const notes = frets(score);
+  sung.forEach((w, i) => {
+    const middle = (w.left + w.right) / 2;
+    const note = (notes[i].x + notes[i].right) / 2;
+    expect(Math.abs(middle - note)).toBeLessThan(2);
+    expect(w.y).toBeGreaterThan(tabLine(score, 5));
+  });
+});
+
+test("a palm mute over the tab leaves the lyrics where they are, under it", async () => {
+  const plain = await drawBars(["e0:4*4"], { lyrics: { words: "Rain", places: ["1:0"] } });
+  const muted = await drawBars(["e0m:4*4"], { lyrics: { words: "Rain", places: ["1:0"] } });
+  expect(words(muted)[0].y - tabLine(muted, 5)).toBe(words(plain)[0].y - tabLine(plain, 5));
+});
+
+test("words sung again in a bar are a line each, and the row is as tall as they need", async () => {
+  const one = await drawBars(["e0:16"], { lyrics: { words: "Rain", places: ["1:0"] } });
+  const four = await drawBars(["e0:16"], {
+    lyrics: { words: "Rain\nSnow\nHail\nWind", places: ["1:0", "1:0", "1:0", "1:0"] },
+  });
+  const sung = words(four);
+  sung.slice(1).forEach((w, i) => expect(w.y - sung[i].y).toBe(20));
+  const height = (score: HTMLElement) => num(score.querySelector("[data-row] svg") as Element, "height");
+  expect(height(four) - height(one)).toBe(60);
+  expect(height(four)).toBeGreaterThan(sung[3].y);
+});
+
+test("a syllable that the next one finishes has a hyphen between the two, on the row's next line too", async () => {
+  const score = await drawBars(["e0:8*2", "e0:8*2"], {
+    lyrics: { words: "Win-dow\n\nsill-", places: ["1:0 8", "2:8"] },
+  });
+  const [win, dow] = words(score);
+  const hyphens = lines(score, LYRICS);
+  expect(hyphens).toHaveLength(2);
+  const [x0, , x1] = hyphens[0];
+  expect(x0).toBeGreaterThan(win.right);
+  expect(x1).toBeLessThan(dow.left);
+  expect(Math.abs((x0 + x1) / 2 - (win.right + dow.left) / 2)).toBeLessThan(0.5);
+});
+
+test("words too wide for their notes widen the bar", async () => {
+  const notes = "e0:1*16";
+  const lyrics = { words: Array(16).fill("Wonderful").join(" "), places: [`1:${[...Array(16).keys()].join(" ")}`] };
+  const plain = await drawBars([notes, notes]);
+  const sung = await drawBars([notes, notes], { lyrics });
+  const gap = (score: HTMLElement) => frets(score)[1].x - frets(score)[0].x;
+  expect(gap(sung)).toBeGreaterThan(gap(plain) * 1.2);
+});
+
+test("with the notation off, the lyrics are under the tab", async () => {
+  const score = await drawBars(["e0:16"], { notation: false, lyrics: { words: "Rain", places: ["1:0"] } });
+  expect(words(score)[0].y).toBeGreaterThan(tabLine(score, 5));
+});
+
 test("a double barline ends a marked bar and the bar before a section, and a final barline the piece", async () => {
   const score = await drawBars([
     "e0:16",
@@ -452,4 +528,27 @@ test("instructions too long for their row are drawn smaller, then cut short with
   // The title is not drawn: the stub of the measure, which counts every letter, is given the drawn words alone.
   const drawn = ((text.firstChild?.textContent ?? "").length * 6 * 11) / 16;
   expect(num(text, "x") + drawn).toBeLessThanOrEqual(num(times, "x") - 8 + 0.5);
+});
+
+test("with the tab hidden, the row ends under the notation, and the lyrics are under it", async () => {
+  const lyrics = { words: "Rain", places: ["1:0"] };
+  const both = await drawBars(["e0m:16"], { lyrics });
+  const score = await drawBars(["e0m:16"], { lyrics, tab: false });
+  expect(count(score, TAB_STAFF)).toBe(0);
+  expect(count(score, TAB)).toBe(0);
+  // The fret numbers are not drawn, but the notes still play and light up: the notation has them.
+  expect(count(score, NOTATION)).toBe(1);
+  const [word] = words(score);
+  expect(word.y).toBeGreaterThan(staffLines(score, NOTATION)[4]);
+  const height = (s: HTMLElement) => num(s.querySelector("[data-row] svg") as Element, "height");
+  expect(height(score)).toBeLessThan(height(both));
+  expect(height(score)).toBeGreaterThan(word.y);
+});
+
+test("with the lyrics hidden, none are drawn and the row is as tall as with none", async () => {
+  const plain = await drawBars(["e0:16"]);
+  const hidden = await drawBars(["e0:16"], { lyrics: { words: "Rain", places: ["1:0"] }, showLyrics: false });
+  expect(count(hidden, LYRICS)).toBe(0);
+  const height = (s: HTMLElement) => num(s.querySelector("[data-row] svg") as Element, "height");
+  expect(height(hidden)).toBe(height(plain));
 });

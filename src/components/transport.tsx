@@ -7,8 +7,9 @@ import {
   ListMusicIcon,
   type LucideIcon,
   MetronomeIcon,
+  CheckIcon,
+  EyeIcon,
   MinusIcon,
-  MusicIcon,
   PlusIcon,
   RepeatIcon,
   RotateCcwIcon,
@@ -438,6 +439,79 @@ function SpeedMenu({
   );
 }
 
+/** Something the page can show or hide, in the View menu: its key acts from anywhere on the page. */
+export type View = {
+  label: string;
+  icon: LucideIcon;
+  on: boolean;
+  /** Its key, as aria-keyshortcuts names it: "N". */
+  shortcut: string;
+  onToggle: () => void;
+  /** Why it cannot change now: the score needs one of notation and tab. */
+  disabled?: boolean;
+};
+
+/** One button that opens the views of the page, each shown or hidden on its own. */
+function ViewMenu({ views }: { views: View[] }) {
+  const keys = Object.fromEntries(views.map((v) => [v.shortcut, () => !v.disabled && v.onToggle()]));
+  useHotkeys(keys);
+  // The keys of the page do not act in a dialog: the menu takes the keys of its views itself.
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    const act = keys[e.key.toUpperCase()];
+    if (!act) return;
+    e.preventDefault();
+    act();
+  };
+  const sheet = useSheet();
+  const shown = views.filter((v) => v.on).length;
+  const trigger = (
+    <IconButton label="View" caption="View" aria-keyshortcuts={views.map((v) => v.shortcut).join(" ")}>
+      <EyeIcon />
+    </IconButton>
+  );
+  const list = (
+    <ul aria-label="Views" className="flex flex-col">
+      {views.map(({ label, icon: Icon, on, shortcut, onToggle, disabled }) => (
+        <li key={label}>
+          <button
+            data-slot="view-option"
+            aria-label={label}
+            aria-pressed={on}
+            aria-keyshortcuts={shortcut}
+            disabled={disabled}
+            onClick={onToggle}
+            className="flex w-full items-center gap-3 px-3 py-2 text-left text-sm transition-colors disabled:opacity-50"
+          >
+            <Icon className="size-4 shrink-0" aria-hidden />
+            <span className="flex-1">{label}</span>
+            <kbd data-slot="view-key" className="text-xs">
+              {shortcut}
+            </kbd>
+            <CheckIcon className={cn("size-4 shrink-0", !on && "invisible")} aria-hidden />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+  if (sheet)
+    return (
+      <Sheet title="View" trigger={trigger} onKeyDown={onKeyDown}>
+        {list}
+      </Sheet>
+    );
+  return (
+    <Popover>
+      <Tip label={`View (${shown} of ${views.length} shown)`}>
+        <PopoverTrigger render={trigger} />
+      </Tip>
+      <PopoverContent side="top" align="end" className="w-60 p-2" onKeyDown={onKeyDown}>
+        {list}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 /**
  * The playbar at the foot of a page: the seek bar, then Restart, the guitar and click volumes, Play, Loop and Notes.
  * On a narrow or a short screen it folds to its seek bar and Play. Each tool has a key, and shows it while the pointer
@@ -448,11 +522,11 @@ export function Transport({
   part = 0,
   label,
   valueText,
-  notation,
-  onNotation,
+  views,
   noScore = false,
   onPart,
   speedMenu = false,
+  videoLoading = false,
 }: {
   transport: TransportControls;
   /** The part on show: the Guitar volume is its volume. */
@@ -460,15 +534,16 @@ export function Transport({
   /** The name of the seek bar, and the position it reads out. */
   label: string;
   valueText: (pos: number) => string;
-  notation: boolean;
-  /** Sets the notation. A toggle passes an update of the current value: two clicks before a render are two toggles. */
-  onNotation: React.Dispatch<React.SetStateAction<boolean>>;
-  /** The page hides its score: Notes has nothing to show or hide, so it is disabled. */
+  /** What the page can show or hide, in the View menu. */
+  views: View[];
+  /** The page hides its score: there are no bars to drag across. */
   noScore?: boolean;
   /** Picks the part on show: with it, a song with several parts has a parts menu. */
   onPart?: (part: number) => void;
   /** A speed menu: the speed as a factor (a song), or the tempo in bpm of music written at `bpm` (a scale). */
   speedMenu?: boolean | { bpm: number };
+  /** An open video that cannot play yet: Play waits for it, so the guitar does not play in its place. */
+  videoLoading?: boolean;
 }) {
   const { count, state, playing, loop, setLoop, section, play, pause, restart, volumes, metronome, setPlayButton } =
     transport;
@@ -478,6 +553,7 @@ export function Transport({
   const controls = useOpenControl();
   const toggle = () => {
     if (playing) return pause();
+    if (videoLoading) return;
     play();
     // The music needs the room: the transport folds. Its chevron opens it again.
     setFolded(true);
@@ -489,7 +565,7 @@ export function Transport({
     M: () => transport.toggleMute(part),
     C: () => transport.toggleMute("metronome"),
     L: () => setLoop(!loop),
-    N: !noScore && (() => onNotation((on) => !on)),
+
     "[": () => transport.markSection("from"),
     "]": () => transport.markSection("to"),
     Escape: section && transport.clearSection,
@@ -508,11 +584,12 @@ export function Transport({
           <PlayButton
             ref={setPlayButton}
             playing={playing}
-            loading={state === "loading"}
+            loading={state === "loading" || videoLoading}
             count={count}
             tip="Play (after a one-bar count-in)"
             aria-keyshortcuts="Space"
             className="z-1 col-span-full row-start-2 justify-self-center"
+            disabled={videoLoading}
             onClick={toggle}
           />
           <div data-slot="seek-row" className="col-span-full row-start-1 flex items-center gap-2">
@@ -584,18 +661,7 @@ export function Transport({
                 </IconButton>
               </Tip>
               {speedMenu && <SpeedMenu transport={transport} bpm={speedMenu === true ? undefined : speedMenu.bpm} />}
-              <Tip label={notation ? "Hide notation" : "Show notation"}>
-                <IconButton
-                  label="Show notation"
-                  caption="Notes"
-                  aria-pressed={notation}
-                  aria-keyshortcuts="N"
-                  disabled={noScore}
-                  onClick={() => onNotation((on) => !on)}
-                >
-                  <MusicIcon />
-                </IconButton>
-              </Tip>
+              <ViewMenu views={views} />
             </div>
           </div>
         </div>

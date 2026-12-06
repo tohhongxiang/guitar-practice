@@ -15,8 +15,10 @@ The song player has these controls:
 - A one-bar count-in, a metronome and a speed setting.
 - A volume setting for each guitar part.
 - A switch between the versions of a song, for example Studio and Easy. Only one version plays at a time.
-- A switch to show or hide the notation.
+- A View menu, which shows or hides the notation, the tab, the lyrics and the video, each on its own. The score always keeps one of the notation and the tab.
 - Seek: click a note in the score, or use the position slider.
+- Lyrics under the tab, for a song that has them.
+- Video: a song with sync points plays along with its YouTube video. The video plays in place of the guitar, and the score follows it. Play, seek, the section loop and the speed all act on the video.
 - Section loop: drag across bars in the score to mark a section. Loop then repeats only those bars, with a count-in before each pass. The button on the box of the section clears it. A section has a Loop setting of its own, which starts on: the Loop setting of the song does not change.
 
 The playbar has these keys, on the song player and on the Scales page. Each tool shows its key while the pointer is on the tools.
@@ -29,6 +31,9 @@ The playbar has these keys, on the song player and on the Scales page. Each tool
 | `M`         | Mute the guitar part on show, or bring back its volume.             |
 | `C`         | Mute the click (the metronome), or bring back its volume.           |
 | `N`         | Show or hide the notation.                                          |
+| `T`         | Show or hide the tab.                                               |
+| `Y`         | Show or hide the lyrics, on a song that has them.                   |
+| `V`         | Open or close the video, on a song that has one in sync.            |
 | `<` and `>` | Play slower or faster. `,` and `.` do the same.                     |
 | `[` and `]` | Put the start or the end of the section at the bar of the playhead. |
 | `Escape`    | Clear the section.                                                  |
@@ -174,6 +179,7 @@ Each song is a folder. The folder name is the song's URL.
 ```text
 src/songs/starry-night/
   metadata.json        Title, artist and the settings that the versions share
+  lyrics.txt           The words, if the song has them
   studio.json          The music of one version
   easy.json            The music of another version
 ```
@@ -189,6 +195,11 @@ Parts and versions are different:
 
 - **Parts** are guitars that play together. All parts have the same bars.
 - **Versions** are different arrangements. Each version can have its own tempo, capo and number of bars.
+
+A version file can also have lyrics and a video in sync:
+
+- The words go in `lyrics.txt` in the song's folder, a line of the song on each line, as they are sung. Blank lines are left out. A `-` between two letters splits a word into syllables, each sung in its own place, and a `-` at the end of a line joins its last syllable to the next line. `lyrics` (in `metadata.json`, or in a version file) says where each word or syllable is sung: a string for each line of `lyrics.txt`, as `"5:0 4 8 6:2"`, which is bar 5 at 0, 4 and 8 sixteenths, then bar 6 at 2. The bar is numbered as the score prints it. `syllables` lists the words of the text that are sung on more than one note, split as they are sung: `"star-ry"`. The text then needs no hyphens. A song with `lyrics` but no `lyrics.txt` loads with no words, so the words can stay out of the repository.
+- `sync` says when bars start in the video at `url`, or at `video` if that is set: `[{ "bar": 1, "seconds": 3.1 }, { "bar": 92, "seconds": 257.1 }]`. `bar` counts the bars in the order they play, from 1, with repeats. Between two points the video keeps the tempo map of the song, stretched to fit. A cover that drifts from its tempo needs more points.
 
 A song is in 4/4 unless it sets `time`, for example `"time": "6/8"`. A bar can also set `time`. The new time signature holds from that bar until another bar changes it.
 

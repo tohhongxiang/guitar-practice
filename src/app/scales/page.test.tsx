@@ -164,7 +164,7 @@ test("the tempo menu of the playbar sets how fast the scale plays, in bpm, even 
   expect(hits[1].at - hits[0].at).toBe(0.5);
 });
 
-test("the playbar mutes the guitar, turns the metronome on and hides the notation", async () => {
+test("the playbar mutes the guitar, turns the metronome on and hides the notation, but not the tab too", async () => {
   await renderSettled(<ScalesPage />);
   audio.setVolume.mockClear();
   await press("Guitar");
@@ -173,10 +173,13 @@ test("the playbar mutes the guitar, turns the metronome on and hides the notatio
     [0, 0],
     [1, "metronome"],
   ]);
-  // Notes acts on the score, which is hidden at first.
+  // The View menu acts on the score, which is hidden at first.
   await press("Notation and tab");
-  await press("Show notation");
-  expect(screen.getByRole("button", { name: "Show notation" }).getAttribute("aria-pressed")).toBe("false");
+  await press("View");
+  await press("Notation");
+  expect(screen.getByRole("button", { name: "Notation" }).getAttribute("aria-pressed")).toBe("false");
+  // The score needs one of the two: the tab, now the last, cannot be hidden.
+  expect((screen.getByRole("button", { name: "Tab" }) as HTMLButtonElement).disabled).toBe(true);
 });
 
 test("a failed sample download puts the button back", async () => {
@@ -233,10 +236,10 @@ test("a position plays its box up and back down with no rests; All positions pla
   expect(dots.length).toBeGreaterThan(12);
 });
 
-test("two toggles show the score and hide the fretboard; with no score, Notes is disabled", async () => {
+test("two toggles show the score and hide the fretboard; with no score, the views of the score are disabled", async () => {
   await renderSettled(<ScalesPage />);
   const toggle = (name: string) => screen.getByRole("button", { name });
-  const notesDisabled = () => (screen.getByRole("button", { name: "Show notation" }) as HTMLButtonElement).disabled;
+  const notesDisabled = () => (screen.getByRole("button", { name: "Notation" }) as HTMLButtonElement).disabled;
 
   // At first the fretboard shows and the score does not.
   expect(screen.queryByLabelText(/on the fretboard/)).not.toBeNull();
@@ -245,10 +248,13 @@ test("two toggles show the score and hide the fretboard; with no score, Notes is
 
   expect(toggle("Notation and tab").getAttribute("aria-pressed")).toBe("false");
   expect(document.querySelector('[data-slot="score"]')).toBeNull();
+  await act(async () => fireEvent.click(toggle("View")));
   expect(notesDisabled()).toBe(true);
   fireEvent.click(toggle("Notation and tab"));
   expect(toggle("Notation and tab").getAttribute("aria-pressed")).toBe("true");
   expect(document.querySelector('[data-slot="score"]')).not.toBeNull();
+  // A click outside the menu closed it.
+  if (!screen.queryByRole("button", { name: "Notation" })) await act(async () => fireEvent.click(toggle("View")));
   expect(notesDisabled()).toBe(false);
 });
 

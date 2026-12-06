@@ -2,13 +2,17 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Score } from "@/components/score";
-import { Transport } from "@/components/transport";
+import { FileMusicIcon, ListMusicIcon, MonitorPlayIcon, TextIcon } from "lucide-react";
+import { Transport, type View } from "@/components/transport";
 import { useTransport } from "@/components/use-transport";
+import { VideoPanel } from "@/components/video-panel";
+import type { VideoClock } from "@/components/youtube";
 import type { SongCard } from "@/lib/song-cards";
 import { barCount, barName, feelOf, loadVersions, type Song, type SongFiles, tempoRange, timeline } from "@/lib/songs";
 import { capital, counted, replaceQuery } from "@/lib/utils";
+import { videoTime } from "@/lib/video-sync";
 import { SongSearch } from "./song-search";
 
 /** Links between a song's versions, the first being the default; nothing for a song with only one. */
@@ -32,17 +36,65 @@ export function VersionSwitch({ versions, current }: { versions: Song[]; current
 
 /** The page of one version of a song: its files, loaded here, and the cards of every song to search. */
 export function Player({ files, version, songs }: { files: SongFiles; version?: string; songs: SongCard[] }) {
-  const versions = useMemo(() => loadVersions(files.slug, files.metadata, files.versions), [files]);
+  const versions = useMemo(() => loadVersions(files.slug, files.metadata, files.versions, files.words), [files]);
   const song = versions.find((s) => s.version === version) ?? versions[0];
-  const transport = useTransport(song);
+  // With the video open, it plays in place of the guitar, and the playbar follows it.
+  const [showVideo, setShowVideo] = useState(false);
+  const [clock, setClock] = useState<VideoClock | null>(null);
+  const video = song.video && showVideo ? clock : null;
+  const transport = useTransport(song, undefined, video);
   const { state, pause } = transport;
   // The shown part lives in the URL (?part=lead-2) so a reload keeps it.
   const slugs = song.parts.map((p) => p.name.toLowerCase().replaceAll(" ", "-"));
   const part = Math.max(0, slugs.indexOf(useSearchParams().get("part") ?? ""));
   const setPart = (i: number) => replaceQuery(new URLSearchParams(i ? { part: slugs[i] } : {}));
+  // What the page shows. The score needs one of the notation and the tab: the last of the two cannot be hidden.
   const [notation, setNotation] = useState(true);
+  const [tab, setTab] = useState(true);
+  const [lyrics, setLyrics] = useState(true);
+  // The video plays at the volume of the part on show.
+  const level = transport.volumes[part];
+  useEffect(() => video?.setVolume(level), [video, level]);
+  // A stopped video shows the frame at the playhead.
+  const { subscribe, getPos, playing } = transport;
+  useEffect(() => {
+    if (!video || playing) return;
+    const show = () => video.show(videoTime(song, getPos()));
+    show();
+    return subscribe(show);
+  }, [video, playing, song, getPos, subscribe]);
+  /** Opens or closes the video. What plays stops: the guitar and the video do not play at once. */
+  const toggleVideo = () => {
+    pause();
+    setShowVideo((on) => !on);
+  };
 
   const { bars, played } = song.parts[part];
+  const sung = bars.some((b) => b.lyrics?.length);
+  const views: View[] = [
+    {
+      label: "Notation",
+      icon: FileMusicIcon,
+      on: notation,
+      shortcut: "N",
+      disabled: notation && !tab,
+      onToggle: () => setNotation((on) => !on),
+    },
+    {
+      label: "Tab",
+      icon: ListMusicIcon,
+      on: tab,
+      shortcut: "T",
+      disabled: tab && !notation,
+      onToggle: () => setTab((on) => !on),
+    },
+    ...(sung
+      ? [{ label: "Lyrics", icon: TextIcon, on: lyrics, shortcut: "Y", onToggle: () => setLyrics((on) => !on) }]
+      : []),
+    ...(song.video
+      ? [{ label: "Video", icon: MonitorPlayIcon, on: showVideo, shortcut: "V", onToggle: toggleVideo }]
+      : []),
+  ];
   // Where each event plays, as it sounds: a swung off-beat is late.
   const events = useMemo(() => timeline(played, feelOf(song)), [played, song]);
   // The score draws each printed event once; a repeat plays it again.
@@ -55,62 +107,75 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <main data-slot="page" data-page="song" className="min-h-0 flex-1 overflow-y-auto px-(--margin) pt-4 pb-10">
-        <SongSearch slug={song.slug} songs={songs} />
-        <h1 data-slot="page-title">{song.title}</h1>
-        <p data-slot="page-lede">
-          {song.artist}
-          {song.source && (
-            <>
-              {" "}·{" "}
-              {song.url ? (
-                <a href={song.url} target="_blank" rel="noreferrer" className="underline">
-                  {song.source}
-                </a>
-              ) : (
-                song.source
-              )}
-            </>
-          )}
-          {/* Under a wide sheet the design puts the numbers on a line of their own, without the separator before them. */}
-          <span data-slot="page-lede-numbers">
-            <span> · </span>
-            {`${tempoRange(song).replace(" ", "\u00a0").replace("\u2013", "\u2060\u2013\u2060")}${song.capo ? ` · Capo\u00a0${song.capo}` : ""} · ${counted(barCount(bars), "bar", "\u00a0")}`}
-          </span>
-        </p>
-        <VersionSwitch versions={versions} current={song} />
-        <div data-slot="score-gap" className="h-8" />
-        <Score
-          song={song}
-          bars={bars}
-          notation={notation}
-          playhead={transport}
-          noteAt={noteAt}
-          follow={state === "playing"}
-          section={transport.section}
-          onSection={transport.setSection}
-          onClear={transport.clearSection}
-          onSeek={(i) => {
-            // A repeated event plays more than once: go to the time it plays nearest to now.
-            const times = events.filter((e) => e.event === written[i]?.event).map((e) => e.start);
-            // A click moves the playhead there and stops: Play starts from it.
-            if (!times.length) return;
-            const pos = transport.getPos();
-            pause();
-            transport.setPos(times.reduce((a, b) => (Math.abs(b - pos) < Math.abs(a - pos) ? b : a)));
-          }}
-        />
-      </main>
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <main data-slot="page" data-page="song" className="min-h-0 flex-1 overflow-y-auto px-(--margin) pt-4 pb-10">
+          <SongSearch slug={song.slug} songs={songs} />
+          <h1 data-slot="page-title">{song.title}</h1>
+          <p data-slot="page-lede">
+            {song.artist}
+            {song.source && (
+              <>
+                {" "}·{" "}
+                {song.url ? (
+                  <a href={song.url} target="_blank" rel="noreferrer" className="underline">
+                    {song.source}
+                  </a>
+                ) : (
+                  song.source
+                )}
+              </>
+            )}
+            {/* Under a wide sheet the design puts the numbers on a line of their own, without the separator before them. */}
+            <span data-slot="page-lede-numbers">
+              <span> · </span>
+              {`${tempoRange(song).replace(" ", "\u00a0").replace("\u2013", "\u2060\u2013\u2060")}${song.capo ? ` · Capo\u00a0${song.capo}` : ""} · ${counted(barCount(bars), "bar", "\u00a0")}`}
+            </span>
+          </p>
+          <VersionSwitch versions={versions} current={song} />
+          <div data-slot="score-gap" className="h-8" />
+          <Score
+            song={song}
+            bars={bars}
+            notation={notation}
+            tab={tab}
+            lyrics={lyrics}
+            playhead={transport}
+            noteAt={noteAt}
+            follow={state === "playing"}
+            section={transport.section}
+            onSection={transport.setSection}
+            onClear={transport.clearSection}
+            onSeek={(i) => {
+              // A repeated event plays more than once: go to the time it plays nearest to now.
+              const times = events.filter((e) => e.event === written[i]?.event).map((e) => e.start);
+              // A click moves the playhead there and stops: Play starts from it.
+              if (!times.length) return;
+              const pos = transport.getPos();
+              pause();
+              transport.setPos(times.reduce((a, b) => (Math.abs(b - pos) < Math.abs(a - pos) ? b : a)));
+            }}
+          />
+        </main>
+        {song.video && showVideo && (
+          <VideoPanel
+            id={song.video.id}
+            playing={transport.playing}
+            onToggle={() => (transport.playing ? pause() : transport.play())}
+            onClock={setClock}
+            onClose={toggleVideo}
+          />
+        )}
+      </div>
 
       <Transport
         transport={transport}
         label="Song position"
         valueText={(v) => `${capital(barName(bars, transport.barAt(v)))} of ${counted(barCount(bars), "bar")}`}
         part={part}
-        notation={notation}
-        onNotation={setNotation}
+        views={views}
         onPart={setPart}
         speedMenu
+        videoLoading={!!song.video && showVideo && !video}
       />
     </div>
   );

@@ -241,6 +241,48 @@ is a full example with two parts.
   `loadVersions("<slug>", metadata, { studio, easy })`; the first version listed is the default.
   A test fails if a file in `src/songs` isn't registered.
 
+## 4b. Lyrics and video sync (when the user asks for them)
+
+**Lyrics.** The words live in `src/songs/<slug>/lyrics.txt`, one sung line per line, written by the user: never
+type out a song's lyrics yourself. Everything else is yours:
+
+- `syllables` (in `metadata.json`): every word of the text sung on more than one note, split, as `"star-ry"`,
+  `"un-der-stand"`. Match is by letters, ignoring case and stops, so the text stays as the user wrote it.
+- `lyrics` (in `metadata.json`, shared by versions with the same bars, or in a version file): a string per non-blank
+  line of `lyrics.txt`, one place per syllable: `"5:0 2 4 6:0"` is bar 5 at 0, 2 and 4 sixteenths, then bar 6 at 0.
+  Bars are numbered as printed. Mind bars in other time signatures (a 2/4 bar has places 0–7).
+- Time the syllables from a recording with the vocal in it (the original, if the source is a cover with none), with
+  the tools of the video sync below plus `demucs`, `torch` and `torchaudio`:
+  1. Split the vocal: `python -m demucs --two-stems=vocals -n htdemucs -o sep mix.wav` (44.1 kHz stereo wav).
+  2. `bun ./lyrics_export.ts <slug> words.json` (copied to the repo root, as `sync_export.ts`): each word of
+     lyrics.txt and its syllables. It prints only counts; keep the file in the scratchpad.
+  3. `python lyrics_align.py words.json score.json vocals.wav no_vocals.wav <version> places.json`: forced
+     alignment of the words to the vocal (MMS), then each syllable's time as a bar and sixteenth, through the beats
+     of the recording matched to the score's. It prints one line per lyric line: when it is sung and its first and
+     last place, never the words.
+  4. Check that the first line of each section lands where the source's section labels put it (a line that ends on
+     a section's first downbeat, give or take a sixteenth or two), then write places.json into `lyrics`.
+- With no recording that has the vocal, place each line by the chords it is sung over and say so: it is a guess.
+- Check: `bun test` fails on a line whose syllable count and place count differ, or a place outside its bar.
+
+**Video sync.** `sync` (in a version file) says when played bars start in the video at `url` (or `video`):
+`[{ "bar": 1, "seconds": 3.095 }, { "bar": 92, "seconds": 257.127 }]`. Bars count in playing order, repeats and
+all; `bar` one past the last is the end of the song. To find the times, with `uv` (Python 3.12, `yt-dlp[default]`,
+`librosa`, `imageio-ffmpeg`, `soundfile`) in the scratchpad:
+
+1. Audio: `yt-dlp --js-runtimes node -f 140 -o a.m4a <url>`, then ffmpeg (from `imageio_ffmpeg.get_ffmpeg_exe()`)
+   to a mono 22050 Hz `a.wav`.
+2. Score timing: copy `sync_export.ts` to the repo root, `bun ./sync_export.ts <slug> > score.json`, delete the copy.
+3. Rough fit, chroma DTW per version: `python sync_align.py score.json a.wav > align.json` (pass
+   `version start end` triples to limit each version to its stretch of the video). It is good for the start and
+   the overall rate, not for single bars.
+4. Exact offset: `python sync_fit.py score.json a.wav <version>:<rough start> ...` fits rate and offset on note
+   onsets and prints the drift per four bars. Onsets alone can't tell apart offsets a pulse apart (steady eighths),
+   so pick among `offset + k * eighth` with `python sync_pick.py score.json a.wav <version>:<offset>:<eighth s>`:
+   the best chroma match wins.
+5. A cover at the written tempo (drift under ~50 ms) needs two points, start and end. One that drifts needs a point
+   wherever the drift passes ~50 ms.
+
 ## 5. Check it
 
 1. `bun test`. Loading every song checks the file's shape and, for every bar: a total of 16, durations

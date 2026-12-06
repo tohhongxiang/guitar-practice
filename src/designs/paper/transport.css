@@ -366,6 +366,22 @@
       }
     }
     /* The parts: a row is the name and its volume. The part that plays has the marker over its name. */
+    /* The views in the View menu: a row each, its key typed, a check where it shows. */
+    [data-slot="view-option"] {
+      border-radius: var(--radius);
+      @media (hover: hover) {
+        &:not(:disabled):hover {
+          background: var(--wash);
+        }
+      }
+      &[aria-pressed="true"] > span {
+        font-weight: 700;
+      }
+    }
+    [data-slot="view-key"] {
+      font-family: var(--font-paper-typed), monospace;
+      color: var(--ink-soft);
+    }
     [data-slot="part"] {
       border-radius: var(--radius);
       font-size: var(--type-sm);

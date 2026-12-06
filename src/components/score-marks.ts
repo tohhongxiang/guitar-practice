@@ -158,6 +158,18 @@ function timeX({ bar, tab, tabNotes }: BarDrawing, t: number) {
 /** Where each chord name of a bar starts: a little before its note. */
 export const nameXs = (drawing: BarDrawing) => drawing.bar.chords.map((c) => timeX(drawing, c.at) - 2);
 
+/** Where each word of a bar is sung, line by line: the middle of the word is at the note, or between two notes. */
+export const lyricXs = (drawing: BarDrawing) =>
+  (drawing.bar.lyrics ?? []).map((line) => line.map((l) => ({ ...l, x: timeX(drawing, l.at) })));
+
+/** Draws a word of the lyrics with its left at `x`. The design sets its font (score.css), as for a chord name. */
+export function drawLyric(ctx: Context, text: string, x: number, y: number) {
+  ctx.save();
+  ctx.setFont("lyric", 14);
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
 /** Draws a chord name. The design sets its font (score.css), so its width is known only once it is drawn. */
 export function drawName(ctx: Context, name: string, x: number, y: number) {
   ctx.save();

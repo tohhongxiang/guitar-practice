@@ -331,3 +331,67 @@ test("the samples of the song's notes load when the page opens, not at Play", ()
   renderHook(() => useTransport(song));
   expect(audio.preload).toHaveBeenCalledWith([64, 65, 66, 67]);
 });
+
+/** A video that plays at once, and whose time the test sets. */
+function fakeVideo() {
+  let now = 0;
+  const calls: { play: (number | null)[][]; pause: number } = { play: [], pause: 0 };
+  return {
+    calls,
+    at: (seconds: number) => (now = seconds),
+    clock: {
+      time: () => now,
+      play: async (seconds: number | null, rate: number) => {
+        calls.play.push([seconds, rate]);
+        if (seconds !== null) now = seconds;
+        return true;
+      },
+      pause: () => calls.pause++,
+      show: () => {},
+      setVolume: () => {},
+    },
+  };
+}
+// The four bars in a video: bar 1 starts at 10 s, a bar takes a second.
+const filmed = loadSong({
+  ...source,
+  url: "https://www.youtube.com/watch?v=abcdefghijk",
+  sync: [{ bar: 1, seconds: 10 }],
+  parts: [{ name: "Guitar", bars }],
+});
+
+test("with a video, Play plays the video from a bar before, and no guitar: the playhead follows the video", async () => {
+  const video = fakeVideo();
+  const { result } = renderHook(() => useTransport(filmed, undefined, video.clock));
+  act(() => result.current.setPos(32));
+  await act(async () => result.current.play());
+  expect(audio.playHits).not.toHaveBeenCalled();
+  // Bar 3 is at 12 s: the count-in is the bar before it.
+  expect(video.calls.play).toEqual([[11, 1]]);
+  video.at(11.5);
+  await frames();
+  expect(result.current).toMatchObject({ playing: true, count: 3 });
+  expect(result.current.getPos()).toBe(32);
+  video.at(12.25);
+  await frames();
+  expect(result.current.count).toBe(null);
+  expect(result.current.getPos()).toBe(36);
+});
+
+test("with a video, a change of speed changes its rate where it is; the end of a section seeks back to it", async () => {
+  const video = fakeVideo();
+  const { result } = renderHook(() => useTransport(filmed, undefined, video.clock));
+  act(() => result.current.setSection(section));
+  await act(async () => result.current.play());
+  video.at(11.5);
+  await frames();
+  await act(async () => result.current.changeSpeed(0.5));
+  expect(video.calls.play.at(-1)).toEqual([null, 0.5]);
+  // Past the end of bar 3: the next pass starts again a bar before the section.
+  video.at(13.1);
+  await frames();
+  expect(video.calls.play.at(-1)).toEqual([10, 0.5]);
+  act(() => result.current.pause());
+  expect(video.calls.pause).toBeGreaterThan(0);
+  expect(result.current.playing).toBe(false);
+});

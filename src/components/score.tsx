@@ -106,10 +106,16 @@ export function Score({
   onClear,
   barMin = BAR_MIN,
   tempo = true,
+  tab = true,
+  lyrics = true,
 }: {
   song: Song;
   bars: Bar[];
   notation: boolean;
+  /** Shows the tab. With it hidden, `notation` must be on: the score has nothing else to show. */
+  tab?: boolean;
+  /** Shows the words of a song that has them. */
+  lyrics?: boolean;
   /** Where the song is. The score renders again only when the note that plays changes, not on each frame. */
   playhead: Playhead;
   /** The note that plays at a position: an index in the timeline of `bars`, or -1. */
@@ -190,7 +196,7 @@ export function Score({
           stage = hiddenCopy(target);
           score.toggleAttribute("data-narrower", width < drawnWidth.current);
         }
-        const rows = render(VF, stage ?? target, song, bars, notation, width, barMin);
+        const rows = render(VF, stage ?? target, song, bars, notation, width, barMin, { tab, lyrics });
         const take = (drawing: Drawing) => {
           drawn.current = drawing.notes;
           drawnBars.current = bars;
@@ -237,7 +243,7 @@ export function Score({
       stage?.remove();
       score.removeAttribute("data-narrower");
     };
-  }, [song, bars, notation, width, barMin, tries]);
+  }, [song, bars, notation, tab, lyrics, width, barMin, tries]);
 
   // The playhead: a stroke over the note that plays, in its row.
   useEffect(() => {

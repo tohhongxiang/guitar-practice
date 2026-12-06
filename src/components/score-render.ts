@@ -17,12 +17,14 @@ import {
   type BarDrawing,
   drawHeadings,
   drawLabels,
+  drawLyric,
   drawName,
   drawNavigation,
   drawTabMarks,
   fitNames,
   headed,
   ink,
+  lyricXs,
   NAME_GAP,
   nameXs,
   type Overlay,
@@ -101,6 +103,13 @@ const WIDEN_TRIES = 4;
 const ROLL_ROOM = 6;
 // The room a slide from a grace note needs between that note and the next, for its line.
 const GRACE_SLIDE_ROOM = 10;
+// The lyrics: how far apart their lines are, how far a line's baseline is under the top of its line, the least space
+// between two words, and the room for the hyphen between two syllables of a word.
+const LYRIC_LINE = 20;
+const LYRIC_ASCENT = 14;
+const LYRIC_GAP = 6;
+const HYPHEN_ROOM = 14;
+const HYPHEN = 5;
 
 /** As many even bars to a row as fit, never more than the piece has, so a short piece fills the width. */
 export function rowLayout(width: number, notation: boolean, barMin: number, barCount: number) {
@@ -134,6 +143,8 @@ export function* render(
   notation: boolean,
   width: number,
   barMin: number,
+  /** `tab`: the tab is drawn; without it, only its layout is kept, for where the notes are. `lyrics`: the words. */
+  { tab: showTab = true, lyrics: showLyrics = true }: { tab?: boolean; lyrics?: boolean } = {},
 ): Generator<Drawing, Drawing> {
   host.replaceChildren();
   const { lead, perRow, evenW } = rowLayout(width, notation, barMin, bars.length);
@@ -177,7 +188,13 @@ export function* render(
     const even = rowW / (count === whole ? perRow : count);
     const widths = shares ?? Array<number>(count).fill(even);
     const need: number[] = [];
-    const anchors: { names: string[]; xs: number[]; startX: number; endX: number }[] = [];
+    const anchors: {
+      names: string[];
+      xs: number[];
+      lyrics: ReturnType<typeof lyricXs>;
+      startX: number;
+      endX: number;
+    }[] = [];
     const row = document.createElement("div");
     row.dataset.row = "";
     row.dataset.bar = String(first);
@@ -559,6 +576,7 @@ export function* render(
       anchors.push({
         names: bar.chords.map((c) => pretty(c.name)),
         xs: nameXs(drawing),
+        lyrics: showLyrics ? lyricXs(drawing) : [],
         startX,
         endX: tab.getNoteEndX(),
       });
@@ -573,9 +591,35 @@ export function* render(
       }
       return nameWidths.get(name) ?? 0;
     };
+    const lyricWidth = (text: string) => {
+      const key = `lyric:${text}`;
+      if (!nameWidths.has(key)) {
+        const probe = ctx.openGroup("lyrics");
+        drawLyric(ctx, text, 0, chordY);
+        ctx.closeGroup();
+        nameWidths.set(key, probe.querySelector("text")?.getComputedTextLength() ?? 0);
+        probe.remove();
+      }
+      return nameWidths.get(key) ?? 0;
+    };
+    /** Draws a line of the lyrics of the row, each word centred on its note, with a hyphen after a syllable that the
+     * next one finishes: midway to it, or just after the syllable at the end of the row. */
+    const drawVerse = (line: ReturnType<typeof lyricXs>[number], y: number) => {
+      const lefts = line.map(({ text, x }) => x - lyricWidth(text) / 2);
+      line.forEach(({ text, joined }, k) => {
+        drawLyric(ctx, text, lefts[k], y);
+        if (!joined) return;
+        const right = lefts[k] + lyricWidth(text);
+        const mid = k + 1 < line.length ? (right + lefts[k + 1]) / 2 : right + 3 + HYPHEN / 2;
+        ctx.save().setLineWidth(1.2).beginPath();
+        ctx.moveTo(mid - HYPHEN / 2, y - 4).lineTo(mid + HYPHEN / 2, y - 4);
+        ctx.stroke();
+        ctx.restore();
+      });
+    };
     // A chord name starts at its note. Where the next name, or the edge of the row, comes too soon after it, its bar
     // needs more room: the notes of the bar then spread, and the name has its room over them.
-    anchors.forEach(({ names, xs, startX, endX }, i) => {
+    anchors.forEach(({ names, xs, lyrics, startX, endX }, i) => {
       let grow = 0;
       xs.forEach((x, k) => {
         const next = xs[k + 1] ?? (i + 1 < count ? (anchors[i + 1].xs[0] ?? Infinity) : width + NAME_EDGE);
@@ -585,6 +629,14 @@ export function* render(
       });
       // A bar grows by half at most in one go: where a name is near the end of its bar, the grow needed is a guess
       // that runs large.
+      // Two words of the lyrics, each centred on its note, need room for both halves, and a hyphen between syllables.
+      for (const line of lyrics)
+        line.slice(1).forEach((next, k) => {
+          const word = line[k];
+          const room = word.joined ? HYPHEN_ROOM : LYRIC_GAP;
+          const short = (lyricWidth(word.text) + lyricWidth(next.text)) / 2 + room - (next.x - word.x);
+          if (short > 0) grow = Math.max(grow, (short * (endX - startX)) / Math.max(1, next.x - word.x));
+        });
       if (grow > 0) need[i] = Math.max(need[i], widths[i] + Math.min(grow, widths[i] / 2));
     });
     // What a bar needed in an earlier drawing of the row, it still needs: the row ends with fewer bars, not with a bar
@@ -611,7 +663,8 @@ export function* render(
 
     // Over the tab, each line and label lands on whatever is already under it, from the first mark's height up.
     // Then the tab moves down until the stack clears the notation.
-    const drafts = tabs.map((t) => t.draw());
+    // With the tab hidden, nothing of it is drawn: its marks (P.M., let ring, the letters of a slur) go with it.
+    const drafts = showTab ? tabs.map((t) => t.draw()) : [];
     overTab.end();
     const names = ctx.openGroup();
     const labelOverlays = labels.flatMap((draw) => draw());
@@ -623,7 +676,7 @@ export function* render(
       const top = Math.min(...notationInk.filter((p) => p.x1 > x0 && p.x0 < x1).map((p) => p.top));
       wave(ctx, x0, x1, Math.max(chordY + 8, top - 6));
     }
-    const overlays = [...overTab.overlays(), ...labelOverlays];
+    const overlays = [...(showTab ? overTab.overlays() : []), ...labelOverlays];
     const sky = drafts.flatMap(([, marks]) => ink(marks));
     const floor = Math.min(...tabs.map(({ tab }) => tab.getYForLine(0))) - 4;
     const placed = overlays.map((o) => {
@@ -637,7 +690,32 @@ export function* render(
     for (const g of drafts.flat()) g.setAttribute("transform", `translate(0 ${shift})`);
     for (const { o, y } of placed) o.draw(y + shift);
     for (const { after } of tabs) after();
-    renderer.resize(width, height + shift);
+    // With the tab hidden, the row ends under the notation and what was laid over the tab: the dynamics, a change of
+    // tempo or capo.
+    const above = Math.max(clear, ...placed.map(({ o, y }) => y + shift + o.depth));
+    let bottom = showTab ? height + shift : above + 10;
+    // The lyrics are under the tab, clear of anything drawn under it. Between the staves they would share the band
+    // of the marks over the tab (P.M., let ring, bends, dynamics), which a busy row fills.
+    const verses = Math.max(0, ...anchors.map((a) => a.lyrics.length));
+    if (verses) {
+      const tabBottom = Math.max(
+        ...tabs.map(({ tab }) => tab.getYForLine(tab.getNumLines() - 1)),
+        ...drafts
+          .flat()
+          .flatMap(ink)
+          .map((p) => p.bottom),
+      );
+      const top = showTab ? tabBottom + shift + 6 : above + 6;
+      ctx.openGroup("lyrics");
+      for (let v = 0; v < verses; v++)
+        drawVerse(
+          anchors.flatMap((a) => a.lyrics[v] ?? []),
+          top + LYRIC_ASCENT + v * LYRIC_LINE,
+        );
+      ctx.closeGroup();
+      bottom = Math.max(bottom, top + verses * LYRIC_LINE + 8);
+    }
+    renderer.resize(width, bottom);
     first += anchors.length;
     count = 0;
     shares = undefined;

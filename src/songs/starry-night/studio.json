@@ -1,5 +1,6 @@
 {
   "comment": "The studio version, the first 4:21 of the video (easy.json has the easy one). The video prints no tempo: it was timed from its playback cursor, which slows down from bar 83.",
+  "sync": [{ "bar": 1, "seconds": 3.095 }, { "bar": 92, "seconds": 257.127 }],
   "tempos": [
     { "bar": 83, "bpm": 83 },
     { "bar": 86, "bpm": 78 },

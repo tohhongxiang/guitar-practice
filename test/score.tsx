@@ -68,13 +68,38 @@ export function stubMeasurements() {
 export const at = (note: number) => ({ playhead: still, noteAt: () => note });
 const still = { getPos: () => 0, subscribe: () => () => {} };
 
-export async function drawBars(bars: BarEntry[], { notation = true, key = "C" } = {}): Promise<HTMLElement> {
-  const song = loadSong({ slug: "t", title: "T", artist: "A", bpm: 100, key, parts: [{ name: "Guitar", bars }] });
+export async function drawBars(
+  bars: BarEntry[],
+  {
+    notation = true,
+    tab = true,
+    showLyrics = true,
+    key = "C",
+    lyrics,
+  }: {
+    notation?: boolean;
+    tab?: boolean;
+    showLyrics?: boolean;
+    key?: string;
+    lyrics?: { words: string; places: string[] };
+  } = {},
+): Promise<HTMLElement> {
+  const song = loadSong({
+    slug: "t",
+    title: "T",
+    artist: "A",
+    bpm: 100,
+    key,
+    ...(lyrics && { words: lyrics.words, lyrics: lyrics.places }),
+    parts: [{ name: "Guitar", bars }],
+  });
   const { container } = render(
     <Score
       song={song}
       bars={song.parts[0].bars}
       notation={notation}
+      tab={tab}
+      lyrics={showLyrics}
       {...at(-1)}
       follow={false}
       onSeek={() => {}}

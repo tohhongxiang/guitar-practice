@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { ZodError } from "zod";
@@ -11,6 +11,7 @@ import {
   countIn,
   loadSong,
   loadVersions,
+  lyricWords,
   noteMidi,
   playOrder,
   parseBar,
@@ -740,4 +741,52 @@ test("vibrato that starts on a slid or tied note starts there", () => {
     { midi: 57, at: 0, length: 16, glides: [{ at: 4, midi: 59 }], vibratoFrom: 4 },
   ]);
   expect(hits("D7v:4 D7~v:12")[0].vibratoFrom).toBe(0);
+});
+
+describe("lyrics", () => {
+  const base = { slug: "t", title: "T", artist: "A", bpm: 100, key: "C" };
+  const sung = (words: string | undefined, places: string[], bars = ["e0:16", "e0:16"]) =>
+    loadSong({ ...base, words, lyrics: places, parts: [{ name: "Guitar", bars }] });
+
+  test("each word of lyrics.txt goes to its bar and place; a blank line is not a line", () => {
+    const song = sung("Rain on\n\nthe roof\n", ["1:0 8", "1:12 2:4"]);
+    const [one, two] = song.parts[0].bars;
+    expect(one.lyrics).toEqual([
+      [
+        { text: "Rain", at: 0, joined: false },
+        { text: "on", at: 8, joined: false },
+        { text: "the", at: 12, joined: false },
+      ],
+    ]);
+    expect(two.lyrics).toEqual([[{ text: "roof", at: 4, joined: false }]]);
+  });
+
+  test("a hyphen between letters splits a word into syllables, and one at the end joins the next line", () => {
+    expect(lyricWords("Win-dow sill-")).toEqual([
+      { text: "Win", joined: true },
+      { text: "dow", joined: false },
+      { text: "sill", joined: true },
+    ]);
+  });
+
+  test("a word in the syllables of the song is sung in them, with its case and its stops kept", () => {
+    expect(lyricWords("Rainy, rainy day", ["rain-y"])).toEqual([
+      { text: "Rain", joined: true },
+      { text: "y,", joined: false },
+      { text: "rain", joined: true },
+      { text: "y", joined: false },
+      { text: "day", joined: false },
+    ]);
+  });
+
+  test("no lyrics.txt, no lyrics: the places stay unused", () => {
+    expect(sung(undefined, ["1:0"]).parts[0].bars[0].lyrics).toBeUndefined();
+  });
+
+  test("the words and the places have to agree", () => {
+    expect(() => sung("Rain on", ["1:0"])).toThrow("line 1 of lyrics.txt sings 2 syllables, and has 1 places");
+    expect(() => sung("Rain\nSnow", ["1:0"])).toThrow("lyrics.txt has 2 lines");
+    expect(() => sung("Rain", ["3:0"])).toThrow("bar 3, which the song does not have");
+    expect(() => sung("Rain", ["1:16"])).toThrow("outside bar 1");
+  });
 });

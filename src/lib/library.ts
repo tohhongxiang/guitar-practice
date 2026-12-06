@@ -43,6 +43,8 @@ import blackParade from "@/songs/welcome-to-the-black-parade/studio.json";
 import blackParadeInfo from "@/songs/welcome-to-the-black-parade/metadata.json";
 import whatYouKnow from "@/songs/what-you-know/studio.json";
 import whatYouKnowInfo from "@/songs/what-you-know/metadata.json";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { cardOf } from "./song-cards";
 import { loadVersions, type Song, type SongFiles } from "./songs";
 
@@ -71,7 +73,13 @@ export const FILES: SongFiles[] = [
   { slug: "what-you-know", metadata: whatYouKnowInfo, versions: { studio: whatYouKnow } },
 ];
 
-const LIBRARY = FILES.map(({ slug, metadata, versions }) => loadVersions(slug, metadata, versions));
+// The words of a song are in lyrics.txt in its folder, as they are written: the version files say where they are sung.
+for (const files of FILES) {
+  const path = join(process.cwd(), "src/songs", files.slug, "lyrics.txt");
+  if (existsSync(path)) files.words = readFileSync(path, "utf8");
+}
+
+const LIBRARY = FILES.map(({ slug, metadata, versions, words }) => loadVersions(slug, metadata, versions, words));
 
 /** One entry per song: its default version. */
 export const SONGS: Song[] = LIBRARY.map(([song]) => song);

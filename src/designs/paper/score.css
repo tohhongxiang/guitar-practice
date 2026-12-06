@@ -68,6 +68,14 @@
       font-size: 18px;
       font-weight: 500;
     }
+    /* The lyrics under the tab: pencilled, as the words written under a tune. The layout measures each word as
+       this rule draws it (score-render.ts). */
+    text[font-family="lyric"] {
+      fill: var(--ink);
+      font-family: var(--font-pencil);
+      font-size: 15px;
+      font-weight: 400;
+    }
   }
 
   /* The tempo mark is pencilled over the chord names. With the notation on, the clef leaves free space over the

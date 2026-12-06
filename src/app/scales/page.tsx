@@ -1,12 +1,12 @@
 "use client";
 
-import { FileMusicIcon, GuitarIcon } from "lucide-react";
+import { FileMusicIcon, GuitarIcon, ListMusicIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { boxSpan, cx, FAINT, Neck, NoteDot, PositionBox, y } from "@/components/fretboard";
 import { Fretboard } from "@/components/fretboard-frame";
 import { Score } from "@/components/score";
-import { Transport } from "@/components/transport";
+import { Transport, type View } from "@/components/transport";
 import { IconButton } from "@/components/ui/button";
 import { Select, SelectValue } from "@/components/ui/select";
 import { Tip } from "@/components/ui/tooltip";
@@ -102,7 +102,9 @@ export default function ScalesPage() {
       else next.set(name, value);
     replaceQuery(next);
   }, [root, scale, position]);
+  // The score shows the notation, the tab or both: the last of the two cannot be hidden.
   const [notation, setNotation] = useState(true);
+  const [tab, setTab] = useState(true);
   // The fretboard shows first: the score is one click away.
   const [showScore, setShowScore] = useState(false);
   const [showBoard, setShowBoard] = useState(true);
@@ -249,6 +251,7 @@ export default function ScalesPage() {
               song={song}
               bars={bars}
               notation={notation}
+              tab={tab}
               playhead={transport}
               noteAt={noteAt}
               follow={state === "playing"}
@@ -308,8 +311,26 @@ export default function ScalesPage() {
         transport={transport}
         label="Scale position"
         valueText={(v) => `Beat ${Math.floor(v / 4) + 1} of ${total / 4}`}
-        notation={notation}
-        onNotation={setNotation}
+        views={
+          [
+            {
+              label: "Notation",
+              icon: FileMusicIcon,
+              on: notation,
+              shortcut: "N",
+              disabled: !showScore || (notation && !tab),
+              onToggle: () => setNotation((on) => !on),
+            },
+            {
+              label: "Tab",
+              icon: ListMusicIcon,
+              on: tab,
+              shortcut: "T",
+              disabled: !showScore || (tab && !notation),
+              onToggle: () => setTab((on) => !on),
+            },
+          ] satisfies View[]
+        }
         noScore={!showScore}
         speedMenu={{ bpm: BPM }}
       />

@@ -1,6 +1,7 @@
 {
   "url": "https://www.youtube.com/watch?v=yCreWjATJqY&t=261s",
   "comment": "The easy version playthrough from 4:21 of the video. Same tempo and ending slowdown as the studio version, timed from the playback cursor.",
+  "sync": [{ "bar": 1, "seconds": 264.659 }, { "bar": 92, "seconds": 518.691 }],
   "tempos": [
     { "bar": 83, "bpm": 83 },
     { "bar": 86, "bpm": 78 },

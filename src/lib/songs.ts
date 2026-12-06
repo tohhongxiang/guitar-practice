@@ -67,8 +67,13 @@ type Mark = { name: string; at: number };
 const JUMPS = ["D.S. al Coda", "D.S. al Fine", "D.C. al Coda", "D.C. al Fine"] as const;
 const DYNAMICS = { pp: 0.4, p: 0.55, mp: 0.75, mf: 1, f: 1.25, ff: 1.5 };
 type Dynamic = { name: keyof typeof DYNAMICS; at: number };
+/** A word or a syllable sung at a time in a bar. `joined`: a syllable that the next one finishes, printed with a hyphen
+ * between the two. */
+export type Lyric = { text: string; at: number; joined: boolean };
 export type Bar = {
   chords: Mark[];
+  /** The words sung in the bar: a line for each verse, the first on top. */
+  lyrics?: Lyric[][];
   events: SongEvent[];
   key?: string;
   dynamics?: Dynamic[];
@@ -100,6 +105,9 @@ export type Bar = {
 type Part = { name: string; bars: Bar[]; played: Bar[] };
 /** A run of printed bars to practise, counted from 0, both ends included. */
 export type Section = { from: number; to: number };
+/** A video of the song and when its bars play in it: `pos` where a bar starts, in sixteenths in playing order, plays
+ * at `seconds` into the video. */
+export type SongVideo = { id: string; sync: { pos: number; seconds: number }[] };
 export type Song = {
   slug: string;
   version: string;
@@ -113,6 +121,7 @@ export type Song = {
   capo?: number;
   swing?: boolean;
   tempos?: { bar: number; bpm: number }[];
+  video?: SongVideo;
   parts: Part[];
 };
 
@@ -207,6 +216,57 @@ export const parseMarks = (src: string): Mark[] =>
       const [name, at = "0"] = token.split("@");
       return { name, at: sixteenths(at) };
     });
+
+/** The words of a line of lyrics.txt, as they are sung. A word in `syllables` ("star-ry") is split as it says, keeping
+ * the case and the stops of the text; so is a word with a "-" between two letters. A syllable that the next one
+ * finishes, in the same word or (with a "-" at its end) in the next line, is `joined`. */
+export function lyricWords(line: string, syllables: string[] = []) {
+  const split = new Map(syllables.map((s) => [s.replaceAll("-", "").toLowerCase(), s.split("-").map((p) => p.length)]));
+  return line
+    .trim()
+    .split(/\s+/)
+    .flatMap((word) => {
+      // The letters of the word, between the stops around it: "Starry," is "Starry".
+      const [, before, core, after] = word.match(/^([^\p{L}]*)(.*?)([^\p{L}]*)$/u) ?? ["", "", word, ""];
+      const lengths = split.get(core.toLowerCase());
+      let pieces = core.split(/(?<=\p{L})-(?=\p{L})/u);
+      if (lengths && pieces.length === 1)
+        pieces = lengths.map((n, k) => core.slice(lengths.slice(0, k).reduce((a, b) => a + b, 0)).slice(0, n));
+      pieces[0] = before + pieces[0];
+      pieces[pieces.length - 1] += after;
+      return pieces.map((piece, k) => {
+        const trailing = piece.length > 1 && piece.endsWith("-");
+        return { text: trailing ? piece.slice(0, -1) : piece, joined: trailing || k < pieces.length - 1 };
+      });
+    });
+}
+
+/** Where each word of a line is sung: "5:0 4 8 6:2" is bar 5 at 0, 4 and 8 sixteenths, then bar 6 at 2. A bar is
+ * numbered as the score prints it. */
+function lyricPlaces(src: string) {
+  let bar: number | undefined;
+  return src
+    .trim()
+    .split(/\s+/)
+    .map((token) => {
+      const [first, second] = token.split(":");
+      if (second !== undefined) bar = Number(first);
+      return { bar, at: sixteenths(second ?? first) };
+    });
+}
+
+/** The id of a YouTube video, from its address. */
+export function youTubeId(url: string) {
+  const { hostname, pathname, searchParams } = new URL(url);
+  const host = hostname.replace(/^(www|m|music)\./, "");
+  const id =
+    host === "youtu.be"
+      ? pathname.slice(1)
+      : host === "youtube.com"
+        ? (searchParams.get("v") ?? pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)/)?.[1])
+        : undefined;
+  return id && /^[\w-]{11}$/.test(id) ? id : undefined;
+}
 
 export const noteMidi = (n: SongNote, chord: SongNote[], capo = 0) =>
   TUNING[n.string] +
@@ -567,6 +627,19 @@ const SongFile = z.strictObject({
   swing: z.literal(true).optional(),
   comment: z.string().optional(),
   tempos: z.array(z.strictObject({ bar: z.number().int().min(2), bpm: z.number().positive() })).optional(),
+  /** Where the words of lyrics.txt are sung: a string for each of its lines, blank lines left out. */
+  lyrics: z.array(z.string().regex(/^\d+:[\d/.]+(\s+(\d+:)?[\d/.]+)*$/, 'places like "5:0 4 8 6:2"')).optional(),
+  /** How the words of lyrics.txt that are sung in more than one place split into syllables: "star-ry". */
+  syllables: z.array(z.string().regex(/^[\p{L}']+(-[\p{L}']+)+$/u, 'a word in syllables, as "star-ry"')).optional(),
+  /** The words: lyrics.txt in the song's folder, as the library reads it. */
+  words: z.string().optional(),
+  /** The video the score follows, if not the one at `url`. */
+  video: z.url().optional(),
+  /** When bars start in the video: `bar` counts the bars in the order they play, from 1, repeats and all. */
+  sync: z
+    .array(z.strictObject({ bar: z.number().int().min(1), seconds: z.number().min(0) }))
+    .min(1)
+    .optional(),
   phrases: z.record(z.string().regex(/^[\w-]+$/), z.union([z.string(), z.array(BarEntry)])).default({}),
   parts: z.array(z.strictObject({ name: z.string().min(1), bars: z.array(BarEntry).min(1) })).min(1),
 });
@@ -755,8 +828,51 @@ export const loadSong = (json: unknown): Song =>
       if (bar > (parts[0]?.bars.length ?? 0) || bar <= (all[i - 1]?.bar ?? 1))
         fail(["tempos", i, "bar"], `tempo changes need rising bar numbers inside the song, not ${bar}`);
     });
+    const lines = file.words?.split("\n").filter((line) => line.trim()) ?? [];
+    // A song with places for its words but no lyrics.txt has no lyrics: the words can be kept out of the repository.
+    if (file.words !== undefined && file.lyrics) {
+      if (lines.length !== file.lyrics.length)
+        fail(["lyrics"], `lyrics.txt has ${lines.length} lines, and "lyrics" places ${file.lyrics.length}`);
+      file.lyrics.slice(0, lines.length).forEach((src, i) => {
+        const where = ["lyrics", i];
+        const words = lyricWords(lines[i], file.syllables);
+        const places = lyricPlaces(src);
+        if (words.length !== places.length)
+          return fail(
+            where,
+            `line ${i + 1} of lyrics.txt sings ${words.length} syllables, and has ${places.length} places`,
+          );
+        words.forEach((word, k) => {
+          const { bar: number = 0, at } = places[k];
+          const b = parts[0]?.bars[0]?.pickup ? number : number - 1;
+          const bar = parts[0]?.bars[b];
+          if (!bar) return fail(where, `"${word.text}" is in bar ${number}, which the song does not have`);
+          if (!(at >= 0 && at < barLength(bar))) return fail(where, `"${word.text}" is outside bar ${number}`);
+          // A word goes on the first line of its bar that it comes after: a bar played again with other words has a
+          // line for each pass.
+          for (const part of parts) {
+            const rows = (part.bars[b].lyrics ??= []);
+            const row = rows.find((r) => (r.at(-1)?.at ?? -1) < at) ?? (rows[rows.length] = []);
+            row.push({ ...word, at });
+          }
+        });
+      });
+    }
+    const starts = barStarts(played[0]?.played ?? []);
+    file.sync?.forEach(({ bar, seconds }, i, all) => {
+      if (bar > starts.length) fail(["sync", i, "bar"], `the song plays ${starts.length - 1} bars, not ${bar}`);
+      if (i > 0 && (bar <= all[i - 1].bar || seconds <= all[i - 1].seconds))
+        fail(["sync", i], "sync points need rising bars and seconds");
+    });
+    const videoUrl = file.video ?? file.url;
+    const id = videoUrl && youTubeId(videoUrl);
+    if (file.sync && !id) fail(["sync"], "sync points need a YouTube video, in `video` or `url`");
+    const video =
+      id && file.sync
+        ? { id, sync: file.sync.map(({ bar, seconds }) => ({ pos: starts[bar - 1], seconds })) }
+        : undefined;
     const { slug, version, title, artist, source, url, bpm, style, key, capo, swing, tempos } = file;
-    return { slug, version, title, artist, source, url, bpm, style, key, capo, swing, tempos, parts: played };
+    return { slug, version, title, artist, source, url, bpm, style, key, capo, swing, tempos, video, parts: played };
   }).parse(json);
 
 // What a song's versions share, from its metadata.json. A version file may override all but the title and artist.
@@ -770,19 +886,22 @@ const Metadata = z.strictObject({
     capo: true,
     time: true,
     swing: true,
+    video: true,
+    lyrics: true,
+    syllables: true,
   }).partial().shape,
   ...SongFile.pick({ title: true, artist: true }).shape,
 });
 
 /** The files of a song folder, as they are: `versions` maps each file name to its contents, the default version first. */
-export type SongFiles = { slug: string; metadata: unknown; versions: Record<string, object> };
+export type SongFiles = { slug: string; metadata: unknown; versions: Record<string, object>; words?: string };
 
-/** Loads a song folder. */
-export function loadVersions(slug: string, metadata: unknown, versions: SongFiles["versions"]): Song[] {
+/** Loads a song folder. `words`: its lyrics.txt, if it has one. */
+export function loadVersions(slug: string, metadata: unknown, versions: SongFiles["versions"], words?: string): Song[] {
   const shared = Metadata.parse(metadata);
   return Object.entries(versions).map(([version, file]) => {
-    const taken = ["slug", "version", "title", "artist"].filter((field) => field in file);
+    const taken = ["slug", "version", "title", "artist", "words"].filter((field) => field in file);
     if (taken.length) throw new Error(`${slug}/${version}.json can't set ${taken.join(", ")}`);
-    return loadSong({ ...shared, ...file, slug, version });
+    return loadSong({ ...shared, ...file, slug, version, ...(words !== undefined && { words }) });
   });
 }
