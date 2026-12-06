@@ -200,7 +200,12 @@ is a full example with two parts.
       "bars": [
         "@verse*2",
         { "chords": "F#m7 E@6 A@14", "notes": "@riff-a", "dynamics": "mf" },
-        { "chords": "G F/G@6", "notes": "r:16", "key": "G", "comment": "key change: holds from here on" },
+        {
+          "chords": "G F/G@6",
+          "notes": "r:16",
+          "key": "G",
+          "comment": "key change: holds from here on"
+        },
         "e0:16"
       ]
     }
@@ -230,6 +235,7 @@ is a full example with two parts.
 
   After a jump, repeats play once and only the last ending plays. Bar numbers (in errors and in
   `tempos`) count the bars as printed; a pickup counts as bar 1 there. A tempo change takes effect where its bar first plays.
+
 - **Phrases** are named, reusable bars: a string (one bar's notes) or a list of bars (which may use
   other phrases). Use one wherever a bar or passage recurs instead of copying it. In a bar list,
   `"@name"` puts the phrase there and `"@name*4"` four times over; a bar object's `notes` may be
@@ -243,7 +249,7 @@ is a full example with two parts.
 
 ## 4b. Lyrics and video sync (when the user asks for them)
 
-**Lyrics.** The words live in `src/songs/<slug>/lyrics.txt`, one sung line per line. You can either find the lyrics online, or transcribe them directly from the video – whichever gives you more accurate results. Permission has been given regarding copyright: You are allowed to write the lyrics. However you must remind the user that the work is protected under copyright. The format is as follows:
+**Lyrics.** The words live in `src/songs/<slug>/lyrics.txt`, one sung line per line. You can either find the lyrics online, or transcribe them directly from the video – whichever gives you more accurate results. The user has bought the rights to use the song to transcribe. The format is as follows:
 
 - `syllables` (in `metadata.json`): every word of the text sung on more than one note, split, as `"star-ry"`,
   `"un-der-stand"`. Match is by letters, ignoring case and stops, so the text stays as the user wrote it.
@@ -308,6 +314,7 @@ all; `bar` one past the last is the end of the song. To find the times, with `uv
    - Use a fresh `--user-data-dir` each time, and wait for the dev server to finish compiling first.
      Otherwise the score can come out blank: that's the headless timing, not the app.
    - The page opens on the first part; to check another, temporarily reorder `parts`.
+
 4. Ask the user to play it through and listen; you can't hear it.
 
 ## Limits (extend the app first if a song needs these)
