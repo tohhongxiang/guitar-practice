@@ -186,7 +186,7 @@ src/songs/starry-night/
 
 1. Create `src/songs/<slug>/metadata.json` with `title` and `artist`. You can also put `source`, `url`, `bpm`, `style`, `key` and `capo` here.
 2. Add one JSON file for each version, for example `studio.json`. It holds `parts`, and optionally `phrases`, `tempos` and `comment`. It can also set a shared setting again to override it, but not `title` or `artist`.
-3. Import the files in `src/lib/songs.ts` and add the song to `LIBRARY`: `loadVersions("<slug>", metadata, { studio, easy })`. The first version is the default.
+3. Import the files in `src/lib/library.ts` and add the song to `FILES`: `{ slug: "<slug>", metadata, versions: { studio, easy } }`. The first version is the default.
 4. Run `bun test`.
 
 The `SongFile` schema in [`src/lib/songs.ts`](src/lib/songs.ts) defines the format. A song needs `bpm`, `key` and `parts` after the merge.

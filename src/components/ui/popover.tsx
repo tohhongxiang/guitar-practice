@@ -8,8 +8,8 @@ const PopoverTrigger = PopoverPrimitive.Trigger;
 
 function PopoverContent({
   className,
-  align = "center",
-  side = "bottom",
+  align,
+  side,
   ...props
 }: PopoverPrimitive.Popup.Props & Pick<PopoverPrimitive.Positioner.Props, "align" | "side">) {
   return (

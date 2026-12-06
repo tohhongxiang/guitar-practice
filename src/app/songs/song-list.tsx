@@ -61,9 +61,7 @@ export function SongList({ songs: all }: { songs: SongCard[] }) {
 
   // Debounced: browsers throttle replaceState, and typing or dragging the slider changes the filters fast.
   useEffect(() => {
-    const t = setTimeout(() => {
-      replaceQuery(params);
-    }, 300);
+    const t = setTimeout(() => replaceQuery(params), 300);
     return () => clearTimeout(t);
   }, [params]);
 

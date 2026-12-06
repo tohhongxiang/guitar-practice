@@ -23,6 +23,7 @@ import {
   SCALE_GROUPS,
   SCALES,
   type ScaleShape,
+  STRING_NAMES,
   scaleKey,
   scalePosition,
   TUNING,
@@ -30,7 +31,6 @@ import {
 import { along, loadSong, timeline } from "@/lib/songs";
 import { replaceQuery } from "@/lib/utils";
 
-const STRINGS = "EADGBe";
 const PER_BAR = 4;
 // The tempo the scale is written at. The tempo menu of the playbar plays it faster or slower, in bpm.
 const BPM = 120;
@@ -63,7 +63,7 @@ function positionsOf(root: Root, scale: ScaleShape, position: string) {
  * position goes up and back down, and the next one follows at once. */
 function scaleSong(root: Root, scale: ScaleShape, position: string, loop = false) {
   const notes = positionsOf(root, scale, position).flatMap((n) => {
-    const up = scalePosition(root.key, scale, n).map((note) => `${STRINGS[note.string]}${note.fret}:4`);
+    const up = scalePosition(root.key, scale, n).map((note) => `${STRING_NAMES[note.string]}${note.fret}:4`);
     return [...up, ...up.slice(0, -1).reverse()];
   });
   // A loop that ends on its first note leaves out the last one, so the note plays once, as at the top of the scale.

@@ -4,8 +4,6 @@ import { cn } from "@/lib/utils";
 // The design draws the rule and the notehead of a slider (controls.css).
 function Slider<Value extends number | readonly number[]>({
   className,
-  min = 0,
-  max = 100,
   label,
   valueText,
   ...props
@@ -17,14 +15,7 @@ function Slider<Value extends number | readonly number[]>({
   const thumbs = typeof label === "string" ? [label] : label;
   const keys = props["aria-keyshortcuts"];
   return (
-    <SliderPrimitive.Root
-      className={cn("w-full", className)}
-      data-slot="slider"
-      min={min}
-      max={max}
-      thumbAlignment="edge"
-      {...props}
-    >
+    <SliderPrimitive.Root className={cn("w-full", className)} data-slot="slider" thumbAlignment="edge" {...props}>
       <SliderPrimitive.Control className="relative flex cursor-pointer touch-none items-center py-1.5 select-none">
         <SliderPrimitive.Track data-slot="slider-track" className="grow">
           <SliderPrimitive.Indicator data-slot="slider-range" />
