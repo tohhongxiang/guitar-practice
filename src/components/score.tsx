@@ -7,7 +7,8 @@ import { Button, IconButton } from "@/components/ui/button";
 import { type Bar, noteMidi, type Section, type Song } from "@/lib/songs";
 import { cn, scroller } from "@/lib/utils";
 import { headed } from "./score-marks";
-import { BAR_NUMBER_ROOM, type BarBox, type Drawing, type Drawn, loadVexFlow, render, rowLayout } from "./score-render";
+import { BAR_NUMBER_ROOM, type BarBox, type Drawing, type Drawn, render, rowLayout } from "./score-render";
+import { loadVexFlow } from "./score-vexflow";
 import { useBarPress } from "./use-bar-press";
 import { type Playhead, usePosition } from "./use-transport";
 

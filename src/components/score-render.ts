@@ -33,7 +33,6 @@ import {
 } from "./score-marks";
 import type { VF } from "./score-vexflow";
 
-export { loadVexFlow } from "./score-vexflow";
 export type Drawn = { els: SVGElement[]; x: number; row: HTMLElement };
 /** Where a bar is drawn: its row, and its place in the row. */
 export type BarBox = { row: HTMLElement; x: number; width: number };
@@ -581,27 +580,18 @@ export function* render(
         endX: tab.getNoteEndX(),
       });
     });
-    const nameWidth = (name: string) => {
-      if (!nameWidths.has(name)) {
-        const probe = ctx.openGroup();
-        drawName(ctx, name, 0, chordY);
-        ctx.closeGroup();
-        nameWidths.set(name, probe.querySelector("text")?.getComputedTextLength() ?? 0);
-        probe.remove();
-      }
-      return nameWidths.get(name) ?? 0;
-    };
-    const lyricWidth = (text: string) => {
-      const key = `lyric:${text}`;
+    const textWidth = (key: string, draw: () => void, group?: string) => {
       if (!nameWidths.has(key)) {
-        const probe = ctx.openGroup("lyrics");
-        drawLyric(ctx, text, 0, chordY);
+        const probe = ctx.openGroup(group);
+        draw();
         ctx.closeGroup();
         nameWidths.set(key, probe.querySelector("text")?.getComputedTextLength() ?? 0);
         probe.remove();
       }
       return nameWidths.get(key) ?? 0;
     };
+    const nameWidth = (name: string) => textWidth(name, () => drawName(ctx, name, 0, chordY));
+    const lyricWidth = (text: string) => textWidth(`lyric:${text}`, () => drawLyric(ctx, text, 0, chordY), "lyrics");
     /** Draws a line of the lyrics of the row, each word centred on its note, with a hyphen after a syllable that the
      * next one finishes: midway to it, or just after the syllable at the end of the row. */
     const drawVerse = (line: ReturnType<typeof lyricXs>[number], y: number) => {

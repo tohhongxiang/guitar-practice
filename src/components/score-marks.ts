@@ -222,18 +222,19 @@ export function drawTabMarks({ ctx, bar, stave, tab, tabNotes }: BarDrawing, mar
   // A one-bar repeat sign stands for the notes: no line of the bar before goes on over it.
   if (bar.simile) return marks.end();
   bar.events.forEach((e, k) => {
+    const x = tabNotes[k].getAbsoluteX();
     const shaken = e.notes.filter((n) => n.vibrato);
     if (shaken.length) {
       const end = k + 1 < tabNotes.length ? tabNotes[k + 1].getAbsoluteX() - 8 : tab.getNoteEndX() - 2;
       marks.vibrato.extend(
-        tabNotes[k].getAbsoluteX() - 5,
+        x - 5,
         end,
         shaken.every((n) => n.tie),
       );
     } else marks.vibrato.end();
     // With the notation off, the tab is the only place for a slash.
     if (e.slash && !stave) {
-      const [x, y] = [tabNotes[k].getAbsoluteX(), tab.getYForLine(2.5)];
+      const y = tab.getYForLine(2.5);
       ctx.save().setLineWidth(3).beginPath();
       ctx.moveTo(x - 4, y + 9).lineTo(x + 4, y - 9);
       ctx.stroke();
@@ -241,7 +242,6 @@ export function drawTabMarks({ ctx, bar, stave, tab, tabNotes }: BarDrawing, mar
     }
     // A rest stops the strings, so a let ring line ends at it.
     if (!e.notes.length) return marks.letRing.end();
-    const x = tabNotes[k].getAbsoluteX();
     const w = tabNotes[k].getWidth();
     // The tab has no stems, so its three tremolo slashes go above it (the only sign with notation off),
     // over whatever VexFlow already stacked there.
