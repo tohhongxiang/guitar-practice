@@ -10,7 +10,17 @@ import { useTransport } from "@/components/use-transport";
 import { VideoPanel } from "@/components/video-panel";
 import type { VideoClock } from "@/components/youtube";
 import type { SongCard } from "@/lib/song-cards";
-import { barCount, barName, feelOf, loadVersions, type Song, type SongFiles, tempoRange, timeline } from "@/lib/songs";
+import {
+  barCount,
+  barName,
+  beatsOf,
+  feelOf,
+  loadVersions,
+  type Song,
+  type SongFiles,
+  tempoRange,
+  timeline,
+} from "@/lib/songs";
 import { capital, counted, replaceQuery } from "@/lib/utils";
 import { videoTime } from "@/lib/video-sync";
 import { SongSearch } from "./song-search";
@@ -104,6 +114,12 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
     const current = events.findLast((e) => e.start <= pos)?.event;
     return written.findIndex((w) => w.event === current);
   };
+  const beats = useMemo(() => beatsOf(played), [played]);
+  const passed = (pos: number) => {
+    const e = events.findLast((e) => e.start <= pos);
+    const beat = beats.findLast((b) => b.at <= pos + 1e-6)?.at;
+    return e && beat !== undefined && beat > e.start ? (beat - e.start) / e.event.length : 0;
+  };
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -141,6 +157,7 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
             lyrics={lyrics}
             playhead={transport}
             noteAt={noteAt}
+            passed={passed}
             follow={state === "playing"}
             section={transport.section}
             onSection={transport.setSection}

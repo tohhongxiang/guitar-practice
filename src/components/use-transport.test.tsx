@@ -72,6 +72,63 @@ test("Play counts the beats of the count-in: two dotted quarters in 6/8", async 
   expect(counts).toEqual([1, 1, 2, 2, null]);
 });
 
+test("Play from a rest counts in a bar and on through the rest, with a lead where the count-in is", async () => {
+  const rest = loadSong({ ...source, parts: [{ name: "Guitar", bars: ["e0:16", "r:16", "e2:16"] }] });
+  const { result } = renderHook(() => useTransport(rest));
+  act(() => result.current.setPos(16));
+  await act(async () => result.current.play());
+  // The count-in is bar 1, a second long: the music starts at 1 s, and the note of bar 3 at 2 s.
+  const seen = [];
+  for (const time of [0.5, 1.5, 2.1]) {
+    audio.audioTime.mockReturnValue(time);
+    await frames();
+    seen.push([result.current.count, result.current.getPos(), result.current.getLead()]);
+  }
+  expect(seen).toEqual([
+    [3, 16, 8],
+    [3, 24, null],
+    [null, 33.6, null],
+  ]);
+});
+
+test("a new speed in the silence after a count-in counts on, with no new count-in", async () => {
+  const rest = loadSong({ ...source, parts: [{ name: "Guitar", bars: ["e0:16", "r:16", "e2:16"] }] });
+  const { result } = renderHook(() => useTransport(rest));
+  act(() => result.current.setPos(16));
+  await act(async () => result.current.play());
+  // At 1.6 s the playhead is at 25.6, between beats 3 and 4 of the rest.
+  audio.audioTime.mockReturnValue(1.6);
+  audio.playHits.mockResolvedValue(1.6);
+  await frames();
+  expect(result.current.count).toBe(3);
+  await act(async () => result.current.changeSpeed(0.5));
+  const [, clicks = []] = audio.playHits.mock.calls[1];
+  // Beat 4 still clicks, now at half speed, straight on from the playhead.
+  const [click, ...more] = clicks.filter((c) => !c.bus);
+  expect([click.at, more.length]).toEqual([expect.closeTo(0.3), 0]);
+  expect(result.current.getPos()).toBe(25.6);
+  // Up to that beat the count keeps its number.
+  await frames();
+  expect(result.current.count).toBe(3);
+});
+
+test("a section marked in the silence after a count-in ends the count at its end", async () => {
+  const rests = loadSong({ ...source, parts: [{ name: "Guitar", bars: ["e0:16", "r:16", "r:16", "e2:16"] }] });
+  const { result } = renderHook(() => useTransport(rests));
+  act(() => result.current.setPos(16));
+  await act(async () => result.current.play());
+  // At 1.5 s the playhead is at 24, in bar 2. The section is bar 2, which ends at 32: half a second on.
+  audio.audioTime.mockReturnValue(1.5);
+  audio.playHits.mockResolvedValue(1.5);
+  await frames();
+  await act(async () => result.current.setSection({ from: 1, to: 1 }));
+  const [, clicks = []] = audio.playHits.mock.calls[1];
+  expect(clicks.map((c) => [c.at, c.bus])).toEqual([
+    [0, undefined],
+    [0.25, undefined],
+  ]);
+});
+
 test("a whole song loops in time: its next pass has no count-in", async () => {
   const { result } = renderHook(() => useTransport(song));
   act(() => result.current.setLoop(true));
@@ -332,8 +389,8 @@ test("the samples of the song's notes load when the page opens, not at Play", ()
   expect(audio.preload).toHaveBeenCalledWith([64, 65, 66, 67]);
 });
 
-/** A video that plays at once, and whose time the test sets. */
-function fakeVideo() {
+/** A video that plays at once, or `late` seconds after it is asked to, and whose time the test sets. */
+function fakeVideo(late = 0) {
   let now = 0;
   const calls: { play: (number | null)[][]; pause: number } = { play: [], pause: 0 };
   return {
@@ -343,7 +400,7 @@ function fakeVideo() {
       time: () => now,
       play: async (seconds: number | null, rate: number) => {
         calls.play.push([seconds, rate]);
-        if (seconds !== null) now = seconds;
+        if (seconds !== null) now = seconds + late;
         return true;
       },
       pause: () => calls.pause++,
@@ -365,17 +422,31 @@ test("with a video, Play plays the video from a bar before, and no guitar: the p
   const { result } = renderHook(() => useTransport(filmed, undefined, video.clock));
   act(() => result.current.setPos(32));
   await act(async () => result.current.play());
-  expect(audio.playHits).not.toHaveBeenCalled();
-  // Bar 3 is at 12 s: the count-in is the bar before it.
-  expect(video.calls.play).toEqual([[11, 1]]);
+  // Bar 3 is at 12 s: the count-in is the bar before it, and the video starts a quarter of a second before that.
+  // Only the clicks of the count-in play, on the beats of the video.
+  expect(video.calls.play).toEqual([[10.75, 1]]);
+  expect(audio.playHits).toHaveBeenCalledWith(
+    [],
+    [0.25, 0.5, 0.75, 1].map((at) => ({ at, accent: at === 0.25 })),
+  );
   video.at(11.5);
   await frames();
   expect(result.current).toMatchObject({ playing: true, count: 3 });
-  expect(result.current.getPos()).toBe(32);
+  // The playhead waits at bar 3. The lead shows where the video is.
+  expect([result.current.getPos(), result.current.getLead()]).toEqual([32, 24]);
   video.at(12.25);
   await frames();
   expect(result.current.count).toBe(null);
-  expect(result.current.getPos()).toBe(36);
+  expect([result.current.getPos(), result.current.getLead()]).toEqual([36, null]);
+});
+
+test("with a video that starts a little late, the first click of the count-in still plays, at once", async () => {
+  const video = fakeVideo(0.3);
+  const { result } = renderHook(() => useTransport(filmed, undefined, video.clock));
+  act(() => result.current.setPos(32));
+  await act(async () => result.current.play());
+  const [, clicks = []] = audio.playHits.mock.calls[0];
+  expect(clicks.map((c) => c.at)).toEqual([0, 0.2, 0.45, 0.7].map((at) => expect.closeTo(at)));
 });
 
 test("with a video, a change of speed changes its rate where it is; the end of a section seeks back to it", async () => {
@@ -390,7 +461,7 @@ test("with a video, a change of speed changes its rate where it is; the end of a
   // Past the end of bar 3: the next pass starts again a bar before the section.
   video.at(13.1);
   await frames();
-  expect(video.calls.play.at(-1)).toEqual([10, 0.5]);
+  expect(video.calls.play.at(-1)).toEqual([9.875, 0.5]);
   act(() => result.current.pause());
   expect(video.calls.pause).toBeGreaterThan(0);
   expect(result.current.playing).toBe(false);

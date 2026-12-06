@@ -26,6 +26,12 @@ const reveal = (row: HTMLElement) =>
     behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
   });
 
+/** A row above another, that fits in view with it. */
+function fitsAbove(row: HTMLElement, other: HTMLElement) {
+  const [a, b] = [row.getBoundingClientRect(), other.getBoundingClientRect()];
+  return a.top <= b.top && b.bottom - a.top <= scroller(other).clientHeight;
+}
+
 const rows = (host: HTMLElement) => [...host.querySelectorAll<HTMLElement>("[data-row]")];
 
 /** The first bar of the topmost row in view, and how far that row sits from the view's top. Nothing for a page at its
@@ -66,6 +72,26 @@ const segments = (boxes: Box[], { from, to }: Section) =>
     return { top: first.top, height: first.height, left: first.x, width: last.x + last.width - first.x };
   });
 
+/** Puts a stroke over drawn note `i`, `along` of the way to the next note or to the end of its bar, or hides it.
+ * Returns the note. */
+function place(stroke: HTMLElement | null, notes: Drawn[], boxes: Box[], i: number, along: number) {
+  if (!stroke) return undefined;
+  const d = notes[i];
+  if (d) {
+    const box = boxes.find((b) => b.row === d.row && b.x <= d.x && d.x < b.x + b.width);
+    const next = notes[i + 1];
+    const end = Math.min(box ? box.x + box.width : d.x, next?.row === d.row && next.x > d.x ? next.x : Infinity);
+    // The row is measured before the marks change: a measure after a change waits for the style of the page.
+    Object.assign(stroke.style, {
+      left: `${d.x + along * (end - d.x) - 11}px`,
+      top: `${d.row.offsetTop}px`,
+      height: `${d.row.offsetHeight}px`,
+    });
+  }
+  stroke.hidden = !d;
+  return d;
+}
+
 /** The swing marking as scores print it: two beamed eighths = a triplet quarter and eighth. No font has it whole. */
 function SwingMark() {
   return (
@@ -99,6 +125,7 @@ export function Score({
   notation,
   playhead,
   noteAt,
+  passed = () => 0,
   follow,
   onSeek,
   section,
@@ -120,6 +147,9 @@ export function Score({
   playhead: Playhead;
   /** The note that plays at a position: an index in the timeline of `bars`, or -1. */
   noteAt: (pos: number) => number;
+  /** How far the beats at a position have moved into the note that plays there, as a share of it: the playhead moves
+   * on at each beat of a long note or rest. */
+  passed?: (pos: number) => number;
   follow: boolean;
   onSeek: (index: number) => void;
   /** The bars to practise: the score draws a box around them, with a button that clears them. */
@@ -136,7 +166,12 @@ export function Score({
   const wrap = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLDivElement>(null);
+  const leadHead = useRef<HTMLDivElement>(null);
   const active = usePosition(playhead, noteAt);
+  const along = usePosition(playhead, passed);
+  // Where the song is during a count-in: the playhead waits where the music starts.
+  const lead = usePosition(playhead, (_, at) => (at === null ? -1 : noteAt(at)));
+  const leadAlong = usePosition(playhead, (_, at) => (at === null ? 0 : passed(at)));
   // The notes that the playhead marks: a new note clears only these, not the whole score.
   const lit = useRef<SVGElement[]>([]);
   const drawn = useRef<Drawn[]>([]);
@@ -247,23 +282,24 @@ export function Score({
 
   // The playhead: a stroke over the note that plays, in its row.
   useEffect(() => {
-    const stroke = head.current;
-    if (!stroke) return;
-    const d = drawnBars.current === bars ? drawn.current[active] : undefined;
-    // The row is measured before the marks change: a measure after a change waits for the style of the page.
-    const place = d && { left: `${d.x - 11}px`, top: `${d.row.offsetTop}px`, height: `${d.row.offsetHeight}px` };
+    const d = place(head.current, drawnBars.current === bars ? drawn.current : [], boxes, active, along);
     for (const el of lit.current) el.classList.remove("vf-active");
     lit.current = d?.els ?? [];
     for (const el of lit.current) el.classList.add("vf-active");
-    if (place) Object.assign(stroke.style, place);
-    stroke.hidden = !place;
-  }, [active, boxes, bars]);
+  }, [active, along, boxes, bars]);
+  useEffect(() => {
+    place(leadHead.current, drawnBars.current === bars ? drawn.current : [], boxes, lead, leadAlong);
+  }, [lead, leadAlong, boxes, bars]);
 
   // The page goes with the playhead: to each new row of a song that plays, and to a playhead that a click or the end
   // of a drag left out of view. A redraw alone (another part) keeps the page where it is: this does not depend on
   // the drawing, and does nothing while the drawing is of other bars.
   useEffect(() => {
-    const row = drawnBars.current === bars ? drawn.current[active]?.row : undefined;
+    const here = drawnBars.current === bars ? drawn.current[active]?.row : undefined;
+    // During a count-in the page follows the lead too, if its row is above the row where the music starts and both fit
+    // in view. A repeat can put the lead in a row below.
+    const before = drawnBars.current === bars ? drawn.current[lead]?.row : undefined;
+    const row = here && before && fitsAbove(before, here) ? before : here;
     if (!row) return;
     // A drag holds the page still, so the bars stay under the pointer. It can scroll the page itself: when it ends,
     // the page goes back to the row of the playhead, also the one that it followed before.
@@ -273,7 +309,7 @@ export function Score({
     }
     if (follow ? row.dataset.bar !== followed.current : !inView(row)) reveal(row);
     followed.current = follow ? row.dataset.bar : undefined;
-  }, [active, follow, dragging, bars]);
+  }, [active, lead, follow, dragging, bars]);
 
   // A new section shows where its playhead waits, also when the playhead did not move. A cleared section leaves the
   // page where the eye is.
@@ -300,6 +336,7 @@ export function Score({
         </p>
       )}
       <div ref={head} hidden data-slot="playhead" className="pointer-events-none absolute w-[22px]" />
+      <div ref={leadHead} hidden data-slot="lead" className="pointer-events-none absolute w-[22px]" />
       {boxed.map((box, i) => (
         <div
           key={i}

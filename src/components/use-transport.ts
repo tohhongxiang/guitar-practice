@@ -3,8 +3,8 @@ import { audioTime, playHits, preload, setVolume, stopAll } from "@/lib/audio";
 import {
   barStarts,
   barIndexAt,
-  countBeat,
-  countIn,
+  type CountIn,
+  countIn as countInBefore,
   type Section,
   type Song,
   schedule,
@@ -17,10 +17,10 @@ import {
 import { songPos, videoTime } from "@/lib/video-sync";
 import type { VideoClock } from "./youtube";
 
-/** When the music starts at `from`, on the audio clock: `t0`. With `countIn`, the count-in is before that. A start
+/** When the music starts at `from`, on the audio clock: `t0`. With `count`, the count-in starts before that. A start
  * with a count-in has its clock at once, with no `t0` while its notes load. `video`: the song's video plays, and its
  * time is the clock. */
-type Clock = { t0: number | null; from: number; sixteenth: number; countIn: boolean; video?: VideoClock };
+type Clock = { t0: number | null; from: number; sixteenth: number; count: CountIn | null; video?: VideoClock };
 type TransportState = "paused" | "loading" | "playing";
 /** What has a volume: a part of the song, or the metronome. */
 type Channel = number | "metronome";
@@ -33,22 +33,35 @@ const positionAt = (song: Song, c: Clock) => {
   return passed < 0 ? c.from + passed / tempoScale(song, c.from) : unwarp(song, warp(song, c.from) + passed);
 };
 
-/** Where the count-in before a position starts. */
-const countFrom = (song: Song, pos: number) => countIn(song.parts[0].played, pos).from;
+/** What is left of a count-in from `from`, up to the end of a section. */
+const carryOn = (count: CountIn, from: number, end = Infinity) => {
+  const until = Math.min(count.until, end);
+  return { from, until, beats: count.beats.filter((b) => b.at >= from - 1e-6 && b.at < until - 1e-6) };
+};
+
+/** The seconds that a video plays before its count-in. A video that plays on from a pause starts at once, but says so
+ * about 0.2 s later: by then a click at its start is lost. */
+const VIDEO_LEAD = 0.25;
+/** How late a click of a video's count-in can be, in seconds, and still play: at once. */
+const LATE = 0.1;
 
 /** Where a song ends, in sixteenths. */
 const lengthOf = (song: Song) => barStarts(song.parts[0].played).at(-1) ?? 0;
 
 /** The playhead, in sixteenths. It moves on each frame of a song that plays, so it is not React state: only what
- * shows it subscribes (usePosition), and the page does not render again on each frame. */
+ * shows it subscribes (usePosition), and the page does not render again on each frame. `lead`: where the song is
+ * during a count-in, before the playhead, which waits where the music starts. */
 function playhead() {
   let pos = 0;
+  let lead: number | null = null;
   const listeners = new Set<() => void>();
   return {
     getPos: () => pos,
-    setPos: (p: number) => {
-      if (p === pos) return;
+    getLead: () => lead,
+    setPos: (p: number, l: number | null = null) => {
+      if (p === pos && l === lead) return;
       pos = p;
+      lead = l;
       for (const l of listeners) l();
     },
     subscribe: (l: () => void): (() => void) => {
@@ -59,16 +72,19 @@ function playhead() {
 }
 
 /** What a component reads of the transport to follow the playhead. */
-export type Playhead = Pick<TransportControls, "getPos" | "subscribe">;
+export type Playhead = Pick<TransportControls, "getPos" | "getLead" | "subscribe">;
 
 /** What a component shows of the playhead. The component renders again only when that number changes, in a normal
  * update: useSyncExternalStore would render the page inside the frame that moved the playhead, and the frame would
  * come late. */
-export function usePosition({ getPos, subscribe }: Playhead, select: (pos: number) => number) {
+export function usePosition(
+  { getPos, getLead, subscribe }: Playhead,
+  select: (pos: number, lead: number | null) => number,
+) {
   const [, update] = useReducer((n: number) => n + 1, 0);
-  const value = select(getPos());
+  const value = select(getPos(), getLead());
   const onMove = useEffectEvent(() => {
-    if (select(getPos()) !== value) update();
+    if (select(getPos(), getLead()) !== value) update();
   });
   useEffect(() => subscribe(onMove), [subscribe]);
   return value;
@@ -99,7 +115,7 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
   const [metronome, setMetronome] = useState(0);
   // The level a channel had when it was muted: unmute brings it back.
   const audible = useRef(new Map<Channel, number>());
-  const [{ getPos, setPos, subscribe }] = useState(playhead);
+  const [{ getPos, getLead, setPos, subscribe }] = useState(playhead);
   const [count, setCount] = useState<number | null>(null);
   const [state, setState] = useState<TransportState>("paused");
   const clock = useRef<Clock | null>(null);
@@ -135,12 +151,17 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
     // A start in the place of one that still loads or still counts in has that count-in too: a new speed or a new
     // section does not cut it short.
     const c = clock.current;
-    const counted =
-      countIn || (!!c?.countIn && (c.t0 === null || (c.video ? positionAt(song, c) < c.from : audioTime() < c.t0)));
+    const counted = countIn || (!!c?.count && (c.t0 === null || positionAt(song, c) < c.from));
+    // A start in the silence after the music started goes on counting the beats still to come, with no new count-in.
+    const count = counted
+      ? countInBefore(as.song, from, as.span?.end)
+      : c?.count && from < c.count.until
+        ? carryOn(c.count, from, as.span?.end)
+        : null;
     // A count-in starts in silence, with no count on Play until its own first beat. What plays without a count-in
     // goes on until the new notes are loaded.
     if (counted) {
-      clock.current = { t0: null, from, sixteenth, countIn: true };
+      clock.current = { t0: null, from, sixteenth, count };
       stopAll();
       setCount(null);
     }
@@ -152,8 +173,12 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
       // that goes on from where the video is only changes its rate.
       const start = ++videoStarts.current;
       const going = !counted && c?.video === video && Math.abs(positionAt(as.song, c) - from) < 1;
-      clock.current = { t0: null, from, sixteenth, countIn: counted, video };
-      const at = going ? null : videoTime(as.song, counted ? countFrom(as.song, from) : from);
+      clock.current = { t0: null, from, sixteenth, count, video };
+      const at = going
+        ? null
+        : count
+          ? videoTime(as.song, count.from) - VIDEO_LEAD * atSpeed
+          : videoTime(as.song, from);
       const ok = await video.play(at, atSpeed);
       if (start !== videoStarts.current) return;
       if (!ok) {
@@ -161,11 +186,21 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
         setPos(from);
         return;
       }
-      clock.current = { t0: 0, from, sixteenth, countIn: counted, video };
+      clock.current = { t0: 0, from, sixteenth, count, video };
       setState("playing");
+      // The clicks of the count-in still to come, on the audio clock, from where the video is now.
+      if (count) {
+        const now = video.time();
+        const clicks = count.beats.map((b) => ({ at: (videoTime(as.song, b.at) - now) / atSpeed, accent: b.n === 1 }));
+        void playHits(
+          [],
+          // A click in the past would be over before it sounds: a late one plays now.
+          clicks.filter((b) => b.at >= -LATE).map((b) => ({ ...b, at: Math.max(0, b.at) })),
+        );
+      }
       return;
     }
-    const { hits, clicks, lead } = schedule(as.song, from, sixteenth, counted, as.span?.end);
+    const { hits, clicks, lead } = schedule(as.song, from, sixteenth, count, as.span?.end);
     let t0: number | null;
     try {
       t0 = await playHits(hits, clicks);
@@ -177,7 +212,7 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
       return;
     }
     if (t0 === null) return;
-    clock.current = { t0: t0 + lead, from, sixteenth, countIn: counted };
+    clock.current = { t0: t0 + lead, from, sixteenth, count };
     setState("playing");
   };
 
@@ -262,8 +297,10 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
     if (!c || c.t0 === null) return;
     const p = positionAt(song, c);
     if (p < (span?.end ?? total)) {
-      setCount(c.countIn && p < c.from ? countBeat(countIn(song.parts[0].played, c.from), p) : null);
-      setPos(Math.max(c.from, p));
+      // A count that goes on after a new speed keeps its number up to its next beat.
+      const { count } = c;
+      setCount((n) => (count && p < count.until ? (count.beats.findLast((b) => b.at <= p + 1e-6)?.n ?? n) : null));
+      setPos(Math.max(c.from, p), c.count && p >= c.count.from && p < c.from ? p : null);
       return;
     }
     clock.current = null;
@@ -288,7 +325,7 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
   }, [state]);
 
   // The samples load while the page is open, not at the tap on Play.
-  useEffect(() => preload(schedule(song, 0, 1, false).hits.map((h) => h.midi)), [song]);
+  useEffect(() => preload(schedule(song, 0, 1, null).hits.map((h) => h.midi)), [song]);
 
   useEffect(() => volumes.forEach((v, i) => setVolume(v, i)), [volumes]);
   useEffect(() => setVolume(metronome, "metronome"), [metronome]);
@@ -306,6 +343,7 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
 
   return {
     getPos,
+    getLead,
     setPos,
     subscribe,
     total,

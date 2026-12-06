@@ -66,7 +66,7 @@ export function stubMeasurements() {
 
 /** A playhead that stays on one note: the score marks `note`. */
 export const at = (note: number) => ({ playhead: still, noteAt: () => note });
-const still = { getPos: () => 0, subscribe: () => () => {} };
+const still = { getPos: () => 0, getLead: () => null, subscribe: () => () => {} };
 
 export async function drawBars(
   bars: BarEntry[],

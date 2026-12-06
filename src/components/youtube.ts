@@ -152,7 +152,11 @@ export function mountVideo(
         events: {
           onReady: () => !gone && onReady(clock),
           onStateChange: ({ data }) => {
-            if (data === PLAYING) settle(true);
+            if (data !== PLAYING || !player) return;
+            // The time moves on from here, not from the seek: the video can take a while to start.
+            const video = player.getCurrentTime();
+            last = { video, at: performance.now(), shown: video };
+            settle(true);
           },
           onError: ({ data }) => {
             settle(false);

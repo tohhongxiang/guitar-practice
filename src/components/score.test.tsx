@@ -379,3 +379,43 @@ test("draws section letters, texts, repeat counts, slashes, repeat-bar signs and
     unmount();
   }
 });
+
+test("the playhead steps on through a long note, and the lead shows where a count-in is", async () => {
+  const song = loadSong({
+    slug: "t",
+    title: "T",
+    artist: "A",
+    bpm: 100,
+    key: "C",
+    parts: [{ name: "G", bars: ["e0:8 e0:8"] }],
+  });
+  // A position here is a note and how far into it the beats are: 0.5 is halfway through the first note.
+  const score = (pos: number, lead: number | null = null) => (
+    <Score
+      song={song}
+      bars={song.parts[0].bars}
+      notation
+      playhead={{ getPos: () => pos, getLead: () => lead, subscribe: () => () => {} }}
+      noteAt={Math.floor}
+      passed={(p) => p % 1}
+      follow={false}
+      onSeek={() => {}}
+      {...noSection}
+    />
+  );
+  const { container, rerender } = render(score(0));
+  await waitFor(() => expect(container.querySelector("[data-slot=score-skeleton]") === null).toBe(true), {
+    timeout: 10_000,
+  });
+  const left = (slot: string) => parseFloat((container.querySelector(`[data-slot=${slot}]`) as HTMLElement).style.left);
+  const first = left("playhead");
+  rerender(score(1));
+  const second = left("playhead");
+  expect(second).toBeGreaterThan(first);
+  rerender(score(0.5));
+  expect(left("playhead")).toBeCloseTo((first + second) / 2);
+  expect(container.querySelector("[data-slot=lead]")?.hasAttribute("hidden")).toBe(true);
+  rerender(score(1, 0));
+  expect(container.querySelector("[data-slot=lead]")?.hasAttribute("hidden")).toBe(false);
+  expect([left("lead"), left("playhead")]).toEqual([first, second]);
+});

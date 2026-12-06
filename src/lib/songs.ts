@@ -479,26 +479,61 @@ export const barIndexAt = (bars: Bar[], pos: number) =>
     ),
   );
 
-/** The count-in before `from`, in the beats of the bar that plays there: its "1" falls where that bar's does. It
- * ends on the first beat at or after `from` and is one bar long. Before a pickup it is one bar and the beats of the
- * bar that the pickup ends, up to the pickup. `downbeat` is where a bar of its meter starts. */
-export function countIn(bars: Bar[], from: number) {
+/** Each beat of the bars, numbered from 1 in its bar. A pickup's beats count back from its end, where the bar after it
+ * starts on a downbeat. */
+export function beatsOf(bars: Bar[]) {
+  const starts = barStarts(bars);
+  return bars.flatMap((bar, b) => {
+    const beat = beatLength(bar);
+    const count = Math.floor(barLength(bar) / beat + 1e-6);
+    const first = bar.pickup ? starts[b + 1] - count * beat : starts[b];
+    const skipped = bar.pickup ? Math.round(fullLength(bar) / beat) - count : 0;
+    return Array.from({ length: count }, (_, i) => ({ at: first + i * beat, n: skipped + i + 1 }));
+  });
+}
+
+/** Where the first note or rhythm slash at or after `from` sounds, in any part: Infinity if none does. */
+const firstNote = (song: Song, from: number) =>
+  Math.min(
+    ...song.parts.flatMap((p) => [
+      from + songHits(p.played, from, 1, feelOf(song)).reduce((m, h) => Math.min(m, h.at), Infinity),
+      timeline(p.played, feelOf(song)).find((e) => e.event.slash && e.start >= from - 1e-6)?.start ?? Infinity,
+    ]),
+  );
+
+/** A rest in every part at `from`. */
+const restAt = (song: Song, from: number) =>
+  song.parts.every((p) => {
+    const e = timeline(p.played, feelOf(song)).findLast((e) => e.start <= from + 1e-6)?.event;
+    return !e?.notes.length && !e?.slash;
+  });
+
+/** The count-in before `from`: each beat it clicks, with the number it counts, from its first beat up to `until`, the
+ * first note at or after `from` (or the end of a section). It is one bar in the beats of the bar that plays at `from`,
+ * its "1" where that bar's falls, and ends on the first beat at or after `from`. Before a pickup or a rest, it is the
+ * bar before and the beats of the bar up to `from`. Then it goes on through any silence, to the first note. */
+export function countIn(song: Song, from: number, end = Infinity) {
+  const bars = song.parts[0].played;
   const starts = barStarts(bars);
   const b = barIndexAt(bars, from);
   // A pickup has the meter of the bar after it, and ends where that bar starts.
   const { pickup } = bars[b];
   const meter = (pickup && bars[b + 1]) || bars[b];
   const [length, beat] = [fullLength(meter), beatLength(meter)];
+  const beats = Math.round(length / beat);
   const downbeat = pickup ? starts[b + 1] - length : starts[b];
+  const until = Math.min(end, firstNote(song, from));
   const onBeat = downbeat + Math.ceil((from - downbeat) / beat - 1e-6) * beat;
-  return { from: (pickup ? downbeat : onBeat) - length, beat, beats: Math.round(length / beat), downbeat };
+  const start = (pickup || restAt(song, from) ? downbeat : onBeat) - length;
+  const before = Array.from({ length: Math.ceil((from - start) / beat - 1e-6) }, (_, i) => {
+    const k = Math.round((start - downbeat) / beat) + i;
+    return { at: start + i * beat, n: (((k % beats) + beats) % beats) + 1 };
+  });
+  const silence = beatsOf(bars).filter((x) => x.at >= from - 1e-6 && x.at < until - 1e-6);
+  return { from: start, until, beats: [...before, ...silence] };
 }
 
-/** The beat of the bar that the count-in counts at a position: 1 for the first beat of a bar. */
-export function countBeat({ beat, beats, downbeat }: ReturnType<typeof countIn>, pos: number) {
-  const k = Math.floor((pos - downbeat) / beat + 1e-6);
-  return (((k % beats) + beats) % beats) + 1;
-}
+export type CountIn = ReturnType<typeof countIn>;
 
 // Song time is counted in sixteenths of the opening tempo, so one seconds-per-sixteenth covers every tempo change.
 // Found once per song: schedule asks for it for every note.
@@ -542,22 +577,12 @@ export function unwarp(song: Song, time: number) {
   return at + (time - passed) / scale;
 }
 
-/** The notes and the clicks from `from` on, up to `until`: a note that starts at `until` or later is left out. */
-export function schedule(song: Song, from: number, sixteenth: number, counted: boolean, until = Infinity) {
+/** The notes and the clicks from `from` on, up to `until`: a note that starts at `until` or later is left out. `count`:
+ * the count-in that leads to `from`. */
+export function schedule(song: Song, from: number, sixteenth: number, count: CountIn | null, until = Infinity) {
   const bars = song.parts[0].played;
-  const starts = barStarts(bars);
-  // A pickup starts on a beat in the middle of its bar: its first click is not a downbeat.
-  const downbeats = starts.filter((_, b) => !bars[b]?.pickup);
-  const beats = bars.flatMap((bar, b) => {
-    const beat = beatLength(bar);
-    // A pickup's beats count back from its end, where the bar after it starts on a downbeat.
-    const count = Math.floor(barLength(bar) / beat + 1e-6);
-    const first = bar.pickup ? starts[b + 1] - count * beat : starts[b];
-    return Array.from({ length: count }, (_, i) => first + i * beat);
-  });
   const countSixteenth = tempoScale(song, from) * sixteenth;
-  const count = countIn(bars, from);
-  const lead = counted ? (from - count.from) * countSixteenth : 0;
+  const lead = count ? (from - count.from) * countSixteenth : 0;
   const after = (pos: number) => (warp(song, pos) - warp(song, from)) * sixteenth;
   const timed = ({ at, length = 0, glides, vibratoFrom, into, ...hit }: Hit): Hit => {
     const start = after(from + at);
@@ -579,10 +604,13 @@ export function schedule(song: Song, from: number, sixteenth: number, counted: b
       .map((h) => ({ ...timed(h), part })),
   );
   const clicks: Click[] = [];
-  for (let at = count.from; counted && at < from - 1e-6; at += count.beat)
-    clicks.push({ at: (at - count.from) * countSixteenth, accent: countBeat(count, at) === 1 });
-  for (const b of beats.filter((b) => b >= from && b < until))
-    clicks.push({ at: lead + after(b), accent: downbeats.includes(b), bus: "metronome" });
+  // The count-in keeps the tempo of `from` up to there. On through a silence, it keeps the song's.
+  if (count)
+    for (const { at, n } of count.beats)
+      clicks.push({ at: at < from ? (at - count.from) * countSixteenth : lead + after(at), accent: n === 1 });
+  // The metronome takes over where the count-in ends.
+  for (const { at, n } of beatsOf(bars).filter((b) => b.at >= (count?.until ?? from) && b.at < until))
+    clicks.push({ at: lead + after(at), accent: n === 1, bus: "metronome" });
   return { hits, clicks, lead };
 }
 

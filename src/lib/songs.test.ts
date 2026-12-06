@@ -7,7 +7,6 @@ import {
   barName,
   barNumber,
   barStarts,
-  countBeat,
   countIn,
   loadSong,
   loadVersions,
@@ -253,7 +252,7 @@ test("a 2/4 bar moves everything after it up, and keeps its downbeat accent", ()
   );
   expect(timeline(song.parts[0].bars).map((e) => e.start)).toEqual([0, 16, 24]);
   expect(warp(song, 40)).toBe(24 + 16 * 2);
-  const { clicks } = schedule(song, 0, 1, false);
+  const { clicks } = schedule(song, 0, 1, null);
   expect(clicks).toHaveLength(10);
   expect(clicks.flatMap((c, i) => (c.accent ? [i] : []))).toEqual([0, 4, 6]);
   expect(() => loadSong(file([{ notes: "e0:16", time: "2/4" }]))).toThrow("adds up to 16 sixteenths, not 8");
@@ -275,7 +274,7 @@ test("findSongs matches every word in the title or artist, ignoring case", () =>
 
 test("schedule counts in four beats and runs the metronome from the next beat, accenting each bar", () => {
   const song = loadSong(file(["e0:16", "e0:16"]));
-  const { hits, clicks, lead } = schedule(song, 0, 1, true);
+  const { hits, clicks, lead } = schedule(song, 0, 1, countIn(song, 0));
   expect(lead).toBe(16);
   expect(hits.map((h) => [h.part, h.at])).toEqual([
     [0, 16],
@@ -285,17 +284,26 @@ test("schedule counts in four beats and runs the metronome from the next beat, a
     ...[0, 4, 8, 12].map((at) => ({ at, accent: at === 0 })),
     ...[0, 4, 8, 12, 16, 20, 24, 28].map((b) => ({ at: 16 + b, accent: b % 16 === 0, bus: "metronome" })),
   ]);
-  const carryOn = schedule(song, 8, 1, false);
+  const carryOn = schedule(song, 8, 1, null);
   expect(carryOn.lead).toBe(0);
   expect(carryOn.clicks.map((c) => c.at)).toEqual([0, 4, 8, 12, 16, 20]);
 });
 
 test("starting off the beat counts in on the beat, so the count-in runs straight into the metronome", () => {
-  const song = loadSong(file(["e0:16", "e0:16"]));
-  const { clicks, lead } = schedule(song, 2, 1, true);
+  const song = loadSong(file(["e0:2 e0:2 e0:4 e0:8", "e0:16"]));
+  const { clicks, lead } = schedule(song, 2, 1, countIn(song, 2));
   expect(lead).toBe(14);
-  const count = countIn(song.parts[0].played, 2);
-  expect(count).toEqual({ from: -12, beat: 4, beats: 4, downbeat: 0 });
+  const count = countIn(song, 2);
+  expect(count).toEqual({
+    from: -12,
+    until: 2,
+    beats: [
+      { at: -12, n: 2 },
+      { at: -8, n: 3 },
+      { at: -4, n: 4 },
+      { at: 0, n: 1 },
+    ],
+  });
   // It counts the beats of the bar, 2 3 4 1: its accent falls on the downbeat.
   expect(clicks.slice(0, 6).map((c) => [c.at, c.accent])).toEqual([
     [0, false],
@@ -305,12 +313,53 @@ test("starting off the beat counts in on the beat, so the count-in runs straight
     [16, false],
     [20, false],
   ]);
-  expect([-12, -9, -8, -1, 0].map((pos) => countBeat(count, pos))).toEqual([2, 2, 3, 4, 1]);
+});
+
+test("a start in a silence counts in as before a pickup, then on through the silence to the first note", () => {
+  const counted = (bars: unknown[], from = 0) => {
+    const song = loadSong(file(bars));
+    const { clicks, lead } = schedule(song, from, 1, countIn(song, from));
+    return { lead, clicks: clicks.map((c) => [c.at, c.accent, c.bus]), n: countIn(song, from).beats.map((b) => b.n) };
+  };
+  // A pickup that is a rest of two beats: 1 2 3 4 1 2, and 3 4 through the rest. The metronome starts at the note.
+  const rest = counted([{ notes: "r:8", pickup: true }, "e0:16"]);
+  expect(rest.lead).toBe(24);
+  expect(rest.n).toEqual([1, 2, 3, 4, 1, 2, 3, 4]);
+  expect(rest.clicks.slice(0, 9)).toEqual([
+    ...[0, 4, 8, 12, 16, 20, 24, 28].map((at) => [at, at % 16 === 0, undefined]),
+    [32, true, "metronome"],
+  ]);
+  // From a rest on beat 3: the bar before, then 1 2 up to the rest, and 3 4 through it.
+  expect(counted(["e0:16", "e0:8 r:8", "e0:16"], 24).n).toEqual([1, 2, 3, 4, 1, 2, 3, 4]);
+  // From the middle of a note that rings: one bar, as before a note, but the note does not sound again, so the count
+  // goes on to the next note.
+  expect(counted(["e0:16", "e0:16"], 20).n).toEqual([2, 3, 4, 1, 2, 3, 4]);
+  // A rhythm slash is played: the count stops there.
+  expect(counted(["e0:16", "r:16", "/:4*4"], 16).n).toEqual([1, 2, 3, 4, 1, 2, 3, 4]);
+  // A rest in one part is not a silence when another part plays.
+  const parts = (from: number, end?: number) =>
+    countIn(
+      loadSong({
+        ...file([]),
+        parts: [
+          { name: "A", bars: ["e0:16", "r:16", "e0:16"] },
+          { name: "B", bars: ["e0:16", "r:8 e0:8", "e0:16"] },
+        ],
+      }),
+      from,
+      end,
+    );
+  expect(parts(16).beats.map((b) => b.n)).toEqual([1, 2, 3, 4, 1, 2]);
+  // At 24 part B plays: one bar on the beat, as before a note.
+  expect(parts(24).beats.map((b) => b.n)).toEqual([3, 4, 1, 2]);
+  // The end of a section ends the count.
+  expect(parts(16, 20).beats.map((b) => b.n)).toEqual([1, 2, 3, 4, 1]);
 });
 
 test("the count-in is one bar of the beats of the bar it leads into", () => {
   const counted = (bars: unknown[], from = 0) => {
-    const { clicks, lead } = schedule(loadSong(file(bars)), from, 1, true);
+    const song = loadSong(file(bars));
+    const { clicks, lead } = schedule(song, from, 1, countIn(song, from));
     return { lead, beats: clicks.filter((c) => !c.bus).map((c) => c.at) };
   };
   expect(counted([{ notes: "e0:12", time: "3/4" }])).toEqual({ lead: 12, beats: [0, 4, 8] });
@@ -319,7 +368,7 @@ test("the count-in is one bar of the beats of the bar it leads into", () => {
   // Into the second bar, in 3/4 after a bar of 4/4.
   expect(counted(["e0:16", { notes: "e0:12", time: "3/4" }], 16)).toEqual({ lead: 12, beats: [0, 4, 8] });
   // Off the beat in 6/8: it counts in to the next dotted quarter.
-  expect(counted([{ notes: "e0:12", time: "6/8" }], 2)).toEqual({ lead: 8, beats: [0, 6] });
+  expect(counted([{ notes: "e0:2 e0:4 e0:6", time: "6/8" }], 2)).toEqual({ lead: 8, beats: [0, 6] });
   // Before a pickup: a bar, then the beats before the pickup: 1 2 3 4 1 2 3, and the pickup on 4.
   const sevenBeats = [0, 4, 8, 12, 16, 20, 24];
   expect(counted([{ notes: "e0:4", pickup: true }, "e0:16"])).toEqual({ lead: 28, beats: sevenBeats });
@@ -335,7 +384,7 @@ test("the count-in is one bar of the beats of the bar it leads into", () => {
   ];
   expect(counted(eighths)).toEqual({ lead: 20, beats: [0, 6, 12, 18] });
   // From inside a pickup, and from a pickup of a whole bar.
-  expect(counted([{ notes: "e0:8", pickup: true }, "e0:16"], 2)).toEqual({ lead: 26, beats: sevenBeats });
+  expect(counted([{ notes: "e0:2 e0:6", pickup: true }, "e0:16"], 2)).toEqual({ lead: 26, beats: sevenBeats });
   expect(counted([{ notes: "e0:16", pickup: true }, "e0:16"])).toEqual({ lead: 16, beats: [0, 4, 8, 12] });
 });
 
@@ -405,13 +454,13 @@ test("a half bend rises one fret and a release lets the same note back down", ()
 test("a tempo change stretches the notes, clicks and clock from its bar on", () => {
   const song = loadSong(file(["e0:16", "e0:16"], { bpm: 120, tempos: [{ bar: 2, bpm: 60 }] }));
   expect([warp(song, 16), warp(song, 32), unwarp(song, 48), unwarp(song, 8)]).toEqual([16, 48, 32, 8]);
-  const { hits, clicks } = schedule(song, 0, 1, false);
+  const { hits, clicks } = schedule(song, 0, 1, null);
   expect(hits.map((h) => [h.at, h.length])).toEqual([
     [0, 16],
     [16, 32],
   ]);
   expect(clicks.map((c) => c.at)).toEqual([0, 4, 8, 12, 16, 24, 32, 40]);
-  expect(schedule(song, 16, 1, true).lead).toBe(32);
+  expect(schedule(song, 16, 1, countIn(song, 16)).lead).toBe(32);
   expect(() => loadSong(file(["e0:16"], { tempos: [{ bar: 2, bpm: 60 }] }))).toThrow("rising bar numbers");
   expect([tempoRange(song), tempoRange(loadSong(file(["e0:16"])))]).toEqual(["60–120 bpm", "90 bpm"]);
 });
@@ -444,7 +493,7 @@ test("a downstroke strums a chord low to high, an upstroke high to low and light
 test("a time signature holds from where it's set, and the metronome counts its beats", () => {
   const song = loadSong(file(["e0:12", "e0:6*2", { notes: "e0:6", time: "3/8" }, "e0:2*3"], { time: "6/8" }));
   expect(song.parts[0].bars.map((b) => b.time)).toEqual(["6/8", "6/8", "3/8", "3/8"]);
-  const { clicks } = schedule(song, 0, 1, false);
+  const { clicks } = schedule(song, 0, 1, null);
   expect(clicks.map((c) => [c.at, c.accent])).toEqual([
     [0, true],
     [6, false],
@@ -541,7 +590,7 @@ test("a bend or a slide off goes on across the strokes of a tremolo", () => {
 
 test("schedule times the strokes of a tremolo from the start of the note", () => {
   const song = loadSong(file(["G5zb:2 r:2 r:4 r:8"]));
-  expect(schedule(song, 0, 0.25, false).hits.map((h) => [h.at, h.into])).toEqual([
+  expect(schedule(song, 0, 0.25, null).hits.map((h) => [h.at, h.into])).toEqual([
     [0, undefined],
     [0.125, 0.125],
     [0.25, 0.25],
@@ -595,7 +644,7 @@ test("a song plays its bars in playing order and checks its jumps", () => {
   );
   expect(song.parts[0].bars.map((b) => b.events[0].notes[0].fret)).toEqual([0, 1, 3]);
   expect(song.parts[0].played.map((b) => b.events[0].notes[0].fret)).toEqual([0, 1, 0, 3]);
-  expect(schedule(song, 0, 1, false).hits.map((h) => h.at)).toEqual([0, 16, 32, 48]);
+  expect(schedule(song, 0, 1, null).hits.map((h) => h.at)).toEqual([0, 16, 32, 48]);
   expect(() => loadSong(file([{ notes: "e0:16", jump: "D.S. al Coda" }]))).toThrow(/no bar with .*segno/);
   expect(() =>
     loadSong(
@@ -625,7 +674,7 @@ test("a section plays from where its first bar first plays to where its last bar
 
 test("schedule leaves out the notes and the clicks from `until` on", () => {
   const song = loadSong(file(["e0:8 e1:8", "e2:16", "e3:16"]));
-  const { hits, clicks } = schedule(song, 8, 1, false, 32);
+  const { hits, clicks } = schedule(song, 8, 1, null, 32);
   expect(hits.map((h) => h.at)).toEqual([0, 8]);
   expect(clicks.map((c) => c.at)).toEqual([0, 4, 8, 12, 16, 20]);
 });
@@ -668,13 +717,13 @@ test("a pickup is as short as its notes and takes no bar number", () => {
       { notes: "e0:12", time: "6/8" },
     ]),
   );
-  expect(schedule(sixEight, 0, 1, false).clicks.map((c) => [c.at, c.accent])).toEqual([
+  expect(schedule(sixEight, 0, 1, null).clicks.map((c) => [c.at, c.accent])).toEqual([
     [4, true],
     [10, false],
   ]);
   // The metronome accents the first full bar, not the pickup.
   const song = loadSong(file([{ notes: "r:4", pickup: true }, "e0:16"]));
-  expect(schedule(song, 0, 1, false).clicks.map((c) => [c.at, c.accent])).toEqual([
+  expect(schedule(song, 0, 1, null).clicks.map((c) => [c.at, c.accent])).toEqual([
     [0, false],
     [4, true],
     [8, false],

@@ -96,7 +96,8 @@
   }
 
   /* The playhead is a stroke of the marker pen over one system: from the top line of the staff to the bottom line of the tab. */
-  [data-slot="playhead"] {
+  [data-slot="playhead"],
+  [data-slot="lead"] {
     background:
       linear-gradient(var(--playhead-line), var(--playhead-line)) left 0 top var(--system-top) / var(--rule-thick)
       calc(100% - var(--system-top) - var(--system-bottom)) no-repeat,
@@ -109,6 +110,10 @@
       linear-gradient(var(--playhead), var(--playhead)) left 0 top var(--system-top) / 100%
       calc(100% - var(--system-top) - var(--system-bottom)) no-repeat;
     mix-blend-mode: var(--playhead-blend);
+  }
+  /* Where the song is during a count-in: the same stroke, fainter, before the playhead that waits for the music. */
+  [data-slot="lead"] {
+    opacity: 0.5;
   }
 
   /* A section to practise is a box in pencil around its bars, on a light wash: the mark a player draws on a sheet.
