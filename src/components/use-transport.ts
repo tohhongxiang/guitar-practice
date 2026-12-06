@@ -21,7 +21,6 @@ import type { VideoClock } from "./youtube";
  * with a count-in has its clock at once, with no `t0` while its notes load. `video`: the song's video plays, and its
  * time is the clock. */
 type Clock = { t0: number | null; from: number; sixteenth: number; count: CountIn | null; video?: VideoClock };
-type TransportState = "paused" | "loading" | "playing";
 /** What has a volume: a part of the song, or the metronome. */
 type Channel = number | "metronome";
 
@@ -118,7 +117,7 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
   const audible = useRef(new Map<Channel, number>());
   const [{ getPos, getLead, setPos, subscribe }] = useState(playhead);
   const [count, setCount] = useState<number | null>(null);
-  const [state, setState] = useState<TransportState>("paused");
+  const [state, setState] = useState<"paused" | "loading" | "playing">("paused");
   const clock = useRef<Clock | null>(null);
   const total = lengthOf(song);
   const playing = state !== "paused";

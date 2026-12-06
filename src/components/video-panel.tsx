@@ -68,15 +68,14 @@ export function VideoPanel({
         <div ref={host} className="absolute inset-0" />
         {/* The playbar plays the video: a click on it plays or pauses as Play does, and YouTube's own controls stay
             out of the way. */}
-        {!error && (
+        {!error ? (
           <button
             aria-label={playing ? "Pause" : "Play"}
             tabIndex={-1}
             onClick={onToggle}
             className="absolute inset-0 cursor-pointer"
           />
-        )}
-        {error && (
+        ) : (
           <p
             data-slot="video-error"
             role="status"

@@ -53,7 +53,7 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
   const [clock, setClock] = useState<VideoClock | null>(null);
   const video = song.video && showVideo ? clock : null;
   const transport = useTransport(song, undefined, video);
-  const { state, pause } = transport;
+  const { state, pause, subscribe, getPos, playing } = transport;
   // The shown part lives in the URL (?part=lead-2) so a reload keeps it.
   const slugs = song.parts.map((p) => p.name.toLowerCase().replaceAll(" ", "-"));
   const part = Math.max(0, slugs.indexOf(useSearchParams().get("part") ?? ""));
@@ -66,7 +66,6 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
   const level = transport.volumes[part];
   useEffect(() => video?.setVolume(level), [video, level]);
   // A stopped video shows the frame at the playhead.
-  const { subscribe, getPos, playing } = transport;
   useEffect(() => {
     if (!video || playing) return;
     const show = () => video.show(videoTime(song, getPos()));
@@ -109,11 +108,8 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
   const events = useMemo(() => timeline(played, feelOf(song)), [played, song]);
   // The score draws each printed event once; a repeat plays it again.
   const written = useMemo(() => timeline(bars), [bars]);
-  // The printed note that plays at a position. Only the score follows it: the page does not render again at each note.
-  const noteAt = (pos: number) => {
-    const current = events.findLast((e) => e.start <= pos)?.event;
-    return written.findIndex((w) => w.event === current);
-  };
+  const writtenOf = (k: number) => written.findIndex((w) => w.event === events[k]?.event);
+  const playingAt = (pos: number) => events.findLastIndex((e) => e.start <= pos);
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -150,12 +146,11 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
             tab={tab}
             lyrics={lyrics}
             playhead={transport}
-            noteAt={noteAt}
+            // The printed note that plays at a position. Only the score follows it: the page does not render again at
+            // each note.
+            noteAt={(pos) => writtenOf(playingAt(pos))}
             passed={(pos) => along(events, pos)}
-            nextAt={(pos) => {
-              const next = events[events.findLastIndex((e) => e.start <= pos) + 1]?.event;
-              return written.findIndex((w) => w.event === next);
-            }}
+            nextAt={(pos) => writtenOf(playingAt(pos) + 1)}
             follow={state === "playing"}
             section={transport.section}
             onSection={transport.setSection}

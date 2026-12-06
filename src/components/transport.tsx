@@ -26,13 +26,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Slider } from "@/components/ui/slider";
 import { Tip } from "@/components/ui/tooltip";
 import { capital, cn } from "@/lib/utils";
-import { speedKeys, useHotkeys } from "./use-hotkeys";
+import { useHotkeys } from "./use-hotkeys";
 import { type TransportControls, usePosition } from "./use-transport";
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2];
-const SPEED_MIN = SPEEDS[0];
-const SPEED_MAX = SPEEDS[SPEEDS.length - 1];
-const SPEED_STEP = 0.05;
 
 /** A speed as it is written everywhere: "1×", "0.75×". */
 const times = (s: number) => `${Number(s.toFixed(2))}×`;
@@ -40,10 +37,10 @@ const times = (s: number) => `${Number(s.toFixed(2))}×`;
  * key or a button moves it, `slide` how far the slider does. */
 const FACTOR = {
   name: "Playback speed",
-  min: SPEED_MIN,
-  max: SPEED_MAX,
-  step: SPEED_STEP,
-  slide: SPEED_STEP,
+  min: SPEEDS[0],
+  max: SPEEDS[SPEEDS.length - 1],
+  step: 0.05,
+  slide: 0.05,
   show: times,
 };
 const TEMPO = { name: "Tempo", min: 60, max: 300, step: 5, slide: 1, show: (bpm: number) => `${bpm} bpm` };
@@ -371,7 +368,8 @@ function SpeedMenu({
   const change = (v: number) => changeSpeed(Math.round(Math.min(max, Math.max(min, v)) * 100) / 100 / per);
   const slower = () => change(value - step);
   const faster = () => change(value + step);
-  const keys = speedKeys(slower, faster);
+  // The keys of the speed, as on a video player, with or without Shift.
+  const keys: Record<string, () => void> = { "<": slower, ",": slower, ">": faster, ".": faster };
   useHotkeys(keys);
   // The keys of the page do not act in a dialog. The slip and the sheet of the speed take their own two keys.
   const onKeyDown = (e: React.KeyboardEvent) => !e.repeat && keys[e.key]?.();

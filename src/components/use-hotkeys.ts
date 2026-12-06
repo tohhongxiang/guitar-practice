@@ -11,14 +11,6 @@ if (typeof window !== "undefined") {
   window.addEventListener("pointerdown", () => (tabbed = false), true);
 }
 
-/** The keys of the speed, as on a video player, with or without Shift. */
-export const speedKeys = (slower: () => void, faster: () => void): Record<string, () => void> => ({
-  "<": slower,
-  ",": slower,
-  ">": faster,
-  ".": faster,
-});
-
 /**
  * Keys that act on the page from anywhere on it. A key is named as `aria-keyshortcuts` names it: "Space", "R",
  * "Escape". A key with no action is free.
