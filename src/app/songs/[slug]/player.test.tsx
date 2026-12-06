@@ -294,7 +294,24 @@ test("a song with one version has no switch", async () => {
   expect(screen.queryByRole("navigation")).toBeNull();
 });
 
+/** A YouTube player that never gets ready: happy-dom loads no outside scripts, and logs an error for the real one. */
+class StubPlayer {
+  playVideo() {}
+  pauseVideo() {}
+  seekTo() {}
+  getCurrentTime() {
+    return 0;
+  }
+  getPlayerState() {
+    return -1;
+  }
+  setPlaybackRate() {}
+  setVolume() {}
+  destroy() {}
+}
+
 test("the video shows by default when the song has one, and the lyrics do not", async () => {
+  window.YT = { Player: StubPlayer };
   const { unmount } = await renderSettled(<Player files={withVideo(song.slug)} songs={CARDS} />);
   expect(screen.getByRole("complementary", { name: "Video" })).toBeTruthy();
   await act(async () => void fireEvent.click(screen.getByRole("button", { name: "View" })));
@@ -305,4 +322,5 @@ test("the video shows by default when the song has one, and the lyrics do not", 
   expect(screen.queryByRole("complementary", { name: "Video" })).toBeNull();
   await act(async () => void fireEvent.click(screen.getByRole("button", { name: "View" })));
   expect(screen.queryByRole("button", { name: "Video" })).toBeNull();
+  delete window.YT;
 });
