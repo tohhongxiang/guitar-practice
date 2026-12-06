@@ -333,6 +333,8 @@ test("the video stands after the score, and shrinks and grows again with the sam
   window.YT = { Player: StubPlayer };
   await renderSettled(<Player files={withVideo(song.slug)} songs={CARDS} />);
   const panel = screen.getByRole("complementary", { name: "Video" });
+  // A link, as a screen reader should name it: it opens a new tab.
+  expect(screen.getByRole("link", { name: "Open on YouTube" }).getAttribute("target")).toBe("_blank");
   const made = StubPlayer.made;
   expect(made).toBeGreaterThan(0);
   const host = panel.querySelector("[data-slot=video-frame] > div");
@@ -340,12 +342,18 @@ test("the video stands after the score, and shrinks and grows again with the sam
   expect(panel.parentElement?.getAttribute("data-page")).toBe("song");
   expect(panel.previousElementSibling?.getAttribute("data-slot")).toBe("score");
   const small = screen.getByRole("button", { name: "Small video" });
+  small.focus();
   await act(async () => void fireEvent.click(small));
   expect(small.getAttribute("aria-pressed")).toBe("true");
-  expect(panel.className).toContain("w-50");
+  expect(panel.hasAttribute("data-small")).toBe(true);
+  // The small video has no title: its buttons lie over the picture, the same buttons, so the focus stays on them.
+  expect(panel.textContent).not.toContain("Video");
+  expect(screen.getByRole("button", { name: "Small video" })).toBe(small);
+  expect(document.activeElement).toBe(small);
   await act(async () => void fireEvent.click(small));
   expect(small.getAttribute("aria-pressed")).toBe("false");
-  expect(panel.className).toContain("w-80");
+  expect(panel.hasAttribute("data-small")).toBe(false);
+  expect(panel.textContent).toContain("Video");
   expect(panel.querySelector("[data-slot=video-frame] > div")).toBe(host);
   expect(StubPlayer.made).toBe(made);
   delete window.YT;

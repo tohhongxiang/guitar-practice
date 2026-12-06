@@ -2,14 +2,15 @@
 
 import { ExternalLinkIcon, Maximize2Icon, Minimize2Icon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { IconButton } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { mountVideo, type VideoClock } from "./youtube";
 
 /**
  * The song's video, pinned over the corner of the score. It stands after the score, so the last row can scroll clear of
- * it, and it can shrink to a small player that plays on. The playbar plays it: a click on the video plays or pauses, as
- * Play does. Its clock comes to `onClock` once it can play, and goes (null) when it is closed or cannot play.
+ * it, and it can shrink to a small player that plays on, its buttons over the picture. The playbar plays it: a click on
+ * the video plays or pauses, as Play does. Its clock comes to `onClock` once it can play, and goes (null) when it is
+ * closed or cannot play.
  */
 export function VideoPanel({
   id,
@@ -27,6 +28,8 @@ export function VideoPanel({
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [small, setSmall] = useState(false);
+  // An error needs the room of the large video for its words, and has no video to make small.
+  const compact = small && !error;
 
   useEffect(() => {
     if (!host.current) return;
@@ -51,38 +54,46 @@ export function VideoPanel({
     <aside
       data-slot="video"
       aria-label="Video"
+      data-small={compact || undefined}
       className={cn(
         "sticky top-0 -bottom-7 z-10 mt-6 ml-auto flex flex-col",
-        // An error needs the room of the large video for its words, and has no video to make small.
-        small && !error ? "w-50 max-w-[40vw]" : "w-80 max-w-[60vw]",
+        compact ? "w-40 max-w-[max(36vw,8rem)]" : "w-80 max-w-[60vw]",
       )}
     >
-      <div data-slot="video-head" className="flex items-center justify-between">
-        {/* The small video has room only for its buttons. */}
-        <span className={cn("text-sm", small && !error && "hidden")}>Video</span>
-        <div className="ml-auto flex items-center">
+      {/* The same element in both sizes, so the focus stays on Small video when it is pressed. */}
+      <div
+        data-slot="video-head"
+        className={cn("flex items-center justify-between", compact && "absolute top-1 right-1 z-1")}
+      >
+        {!compact && <span className="text-sm">Video</span>}
+        <div className="flex items-center">
+          {/* A link, drawn as the buttons beside it: the data attributes give it their look and their touch size. */}
           <a
             href={`https://www.youtube.com/watch?v=${id}`}
             target="_blank"
             rel="noreferrer"
             aria-label="Open on YouTube"
+            data-variant="ghost"
+            data-size="icon"
             className="icon-button inline-flex size-8 items-center justify-center"
           >
-            <ExternalLinkIcon className="size-4" />
+            <ExternalLinkIcon />
           </a>
           {!error && (
-            <IconButton
-              label="Small video"
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Small video"
               aria-pressed={small}
               onClick={() => setSmall((on) => !on)}
-              className="size-8"
+              className="icon-button"
             >
               {small ? <Maximize2Icon /> : <Minimize2Icon />}
-            </IconButton>
+            </Button>
           )}
-          <IconButton label="Close video" onClick={onClose} className="size-8">
+          <Button variant="ghost" size="icon" aria-label="Close video" onClick={onClose} className="icon-button">
             <XIcon />
-          </IconButton>
+          </Button>
         </div>
       </div>
       <div data-slot="video-frame" className="relative aspect-video w-full overflow-hidden">

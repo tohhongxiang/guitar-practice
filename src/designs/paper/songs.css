@@ -149,4 +149,36 @@
   [data-slot="video-error"] {
     color: var(--paper);
   }
+  /* The small video: a thin paper edge around the picture, as a photo's, and its buttons on a shade over its top right
+     corner. The picture is dark or light in any theme, so the buttons are white on the shade. */
+  [data-slot="video"][data-small] {
+    padding: var(--space-1);
+
+    [data-slot="video-head"] {
+      border-top-right-radius: var(--space-1);
+      background: linear-gradient(to bottom left, rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.25));
+    }
+    .icon-button {
+      color: white;
+    }
+    /* Small video is always on here, and its icon says what it does: no marker stroke on the picture. */
+    .icon-button[aria-pressed="true"] {
+      background: none;
+    }
+    /* The wash of the paper does not show on the shade: a white one does. */
+    @media (hover: hover) {
+      .icon-button:hover {
+        background: rgb(255 255 255 / 0.2);
+      }
+    }
+    .icon-button:active {
+      background: rgb(255 255 255 / 0.3);
+    }
+    /* The ring is white on the shade, where the spot colour is too dark to see, and inside the frame's edge. */
+    .icon-button:focus-visible {
+      border-color: transparent;
+      outline-color: white;
+      outline-offset: calc(-1 * var(--rule-thick));
+    }
+  }
 }
