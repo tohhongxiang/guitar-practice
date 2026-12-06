@@ -9,10 +9,8 @@
     color: var(--ink);
     font-size: var(--type-sm);
   }
-}
 
-/* 7b. The songs drawer: a slip of paper that slides over the song from the left */
-:root {
+  /* 7b. The songs drawer: a slip of paper that slides over the song from the left */
   /* The back link reaches into the margin by its own padding, so its text lines up; the ruled button stays inside. */
   [data-slot="song-bar"] {
     margin-inline: calc(-1 * var(--space-2)) 0;

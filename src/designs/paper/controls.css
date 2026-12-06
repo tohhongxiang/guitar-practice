@@ -88,7 +88,6 @@
     &[data-size="sm"] {
       height: var(--control-sm);
       padding-inline: var(--space-3);
-      font-size: var(--type-sm);
     }
     /* A box needs room inside its round corners. */
     &[data-size="sm"][data-variant="outline"] {
@@ -97,7 +96,6 @@
     }
     &[data-size="xs"] {
       height: var(--control-xs);
-      font-size: var(--type-sm);
     }
     /* A text button without a box has the underline of a link. */
     &[data-size="xs"],

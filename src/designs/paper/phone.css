@@ -7,9 +7,6 @@
     [data-slot="nav"] > nav {
       gap: 0;
     }
-    [data-slot="nav-links"] {
-      gap: var(--space-1);
-    }
     /* The links of the running head are the most used targets: 44px high, as the platforms ask, with room between them.
        The marker covers only the word: the target is the full height of the head. */
     [data-slot="nav-link"] {
@@ -58,6 +55,7 @@
     [data-slot="page-lede"] {
       margin-top: var(--space-1);
       font-size: var(--type-sm);
+      text-wrap: balance;
     }
     [data-slot="home-title"] {
       font-size: var(--text-2xl);
@@ -89,18 +87,15 @@
     [data-slot="chord-list"] {
       padding-inline: var(--margin);
     }
-    /* The rules between the parts of a page stop at the margins, as the rule of the running head does. */
-    [data-slot="sidebar"] {
-      margin-inline: var(--margin);
-      padding-inline: 0;
-    }
-
-    /* Chords: the filters are compact, so the first chord shows on the first screen. */
     [data-slot="page-head"] {
       padding-block: var(--space-4) var(--space-3);
     }
+    /* The rules between the parts of a page stop at the margins, as the rule of the running head does. Chords: the
+       filters are compact, so the first chord shows on the first screen. */
     [data-slot="sidebar"] {
+      margin-inline: var(--margin);
       padding-block: 0 var(--space-3);
+      padding-inline: 0;
 
       > :not(:last-child) {
         margin-block-end: var(--space-2);
@@ -134,13 +129,13 @@
         align-items: baseline;
         gap: var(--space-3);
       }
-    }
-    /* A diagram has a blank band over its nut for the open and muted strings: that band is the space between two rows. */
-    [data-slot="chord-row"] > ul {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      row-gap: 0;
-      > li {
-        justify-content: start;
+      /* A diagram has a blank band over its nut for the open and muted strings: that band is the space between two rows. */
+      > ul {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 0;
+        > li {
+          justify-content: start;
+        }
       }
     }
 
@@ -166,9 +161,6 @@
         rotate: 45deg;
         translate: 0 -50%;
       }
-    }
-    [data-slot="page-lede"] {
-      text-wrap: balance;
     }
 
     /* Scales: the head with its three selects (key, scale and position), then the score, all on the first screen. */
@@ -205,9 +197,6 @@
     }
     [data-slot="score"] [data-row] + [data-row] {
       margin-top: var(--space-4);
-    }
-    [data-slot="song-bar"] ~ [data-slot="page-title"] {
-      font-size: var(--text-xl);
     }
     /* The meta at the left, the versions beside it at the right. The names of the versions wrap before they take more
        than 40% of the row from the credit. */
@@ -263,9 +252,6 @@
     }
     [data-slot="versions"] {
       margin-top: var(--space-2);
-    }
-    [data-slot="versions"] + [data-slot="score-gap"] {
-      height: var(--space-2);
     }
     [data-slot="transport"] {
       padding-top: var(--space-3);

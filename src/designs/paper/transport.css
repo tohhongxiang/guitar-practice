@@ -2,10 +2,13 @@
 :root {
   --tool-gap: var(--space-4); /* between the tools of the playbar, and between them and Play */
 
-  /* The double rule of the running head, turned over: the thin rule on top, the heavy rule under it. */
+  /* The double rule of the running head, turned over: the thin rule on top, the heavy rule under it. Room for the words
+     under the buttons: a deeper foot, which keeps them clear of the screen edge and of the home bar of a phone. */
   [data-slot="transport"] {
+    position: relative;
     margin-inline: var(--margin);
     padding-inline: 0;
+    padding-bottom: max(var(--space-8), calc(env(safe-area-inset-bottom) + var(--space-6)));
     border-top: var(--hairline) solid var(--ink);
     background: linear-gradient(var(--ink), var(--ink)) left 0 top var(--rule-thick) / 100% var(--rule-thick) no-repeat;
   }
@@ -20,9 +23,7 @@
       width: auto;
       min-width: var(--space-10);
     }
-    color: var(--ink-soft);
     font-size: var(--text-sm);
-    font-variant-numeric: lining-nums tabular-nums;
 
     /* The seek bar is the main line of the playbar: a heavier rule, and a larger notehead to take. */
     --notehead-w: 1.125rem;
@@ -81,11 +82,6 @@
     }
   }
 
-  /* Room for the words under the buttons: wider gaps, and a deeper foot. The words hang under their buttons: the foot
-     keeps them clear of the screen edge and of the home bar of a phone. */
-  [data-slot="transport"] {
-    padding-bottom: max(var(--space-8), calc(env(safe-area-inset-bottom) + var(--space-6)));
-  }
   /* One gap between the tools, and between them and Play. They stand at the two ends of the row, away from Play: a
      volume slider opens toward Play, into free room, so Play and the tools before the slider stay where they are. */
   [data-slot="transport-tools"],
@@ -140,9 +136,6 @@
   /* How to loop some bars, for a touch screen, which shows no tip on Loop: one pencilled line over the rules of the
      playbar, at the side of Loop. It lies over the foot of the score, so it has the paper under it, and it goes
      after five seconds. It comes back each time Loop goes on. */
-  [data-slot="transport"] {
-    position: relative;
-  }
   [data-slot="loop-hint"] {
     display: none;
   }
