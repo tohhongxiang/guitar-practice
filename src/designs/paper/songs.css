@@ -141,6 +141,18 @@
     filter: var(--drop-slip);
     font-size: var(--type-sm);
   }
+  /* The tag of a marked section stands over the right end of the playbar (transport.css), and so does the hint of
+     Loop on a touch screen: the video and the room for it under the score go up by its height. */
+  [data-tagged="section"] {
+    --video-lift: calc(var(--control-xs) + var(--space-2));
+  }
+  @media (hover: none) {
+    [data-tagged="hint"] {
+      --video-lift: calc(var(--control-xs) + var(--space-2));
+      /* The hint goes after 5 seconds (transport.css): the video comes down when it has gone. */
+      animation: video-lift-out 0s calc(5s + var(--slow)) forwards;
+    }
+  }
   [data-slot="video-frame"] {
     border: var(--hairline) solid var(--rule-strong);
     border-radius: var(--space-1);
@@ -149,17 +161,27 @@
   [data-slot="video-error"] {
     color: var(--paper);
   }
-  /* The small video: a thin paper edge around the picture, as a photo's, and its buttons on a shade over its top right
-     corner. The picture is dark or light in any theme, so the buttons are white on the shade. */
-  [data-slot="video"][data-small] {
+  /* A video that plays: a thin paper edge around the picture, as a photo's, and its buttons on a shade over its top
+     right corner. The picture is dark or light in any theme, so the buttons are white on the shade. */
+  [data-slot="video"][data-overlay] {
     padding: var(--space-1);
 
-    [data-slot="video-head"] {
-      border-top-right-radius: var(--space-1);
-      background: linear-gradient(to bottom left, rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.25));
+    /* The shade reaches past the buttons and fades out, so no edge of it cuts across the title YouTube prints. It is
+       on the frame, which clips it to the picture; the buttons lie over it. */
+    [data-slot="video-frame"]::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 9rem;
+      height: 3.5rem;
+      background: radial-gradient(farthest-side at top right, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0.45) 50%, transparent);
+      pointer-events: none;
     }
+    /* A dark halo keeps a white icon clear over white words in the picture. */
     .icon-button {
       color: white;
+      filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.8));
     }
     /* Small video is always on here, and its icon says what it does: no marker stroke on the picture. */
     .icon-button[aria-pressed="true"] {
@@ -180,5 +202,11 @@
       outline-color: white;
       outline-offset: calc(-1 * var(--rule-thick));
     }
+  }
+}
+
+@keyframes video-lift-out {
+  to {
+    --video-lift: 0px;
   }
 }

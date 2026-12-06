@@ -7,10 +7,10 @@ import { cn } from "@/lib/utils";
 import { mountVideo, type VideoClock } from "./youtube";
 
 /**
- * The song's video, pinned over the corner of the score. It stands after the score, so the last row can scroll clear of
- * it, and it can shrink to a small player that plays on, its buttons over the picture. The playbar plays it: a click on
- * the video plays or pauses, as Play does. Its clock comes to `onClock` once it can play, and goes (null) when it is
- * closed or cannot play.
+ * The song's video, pinned over the corner of the score, its buttons over the picture. Its height goes to `onHeight`,
+ * so the page keeps room for it under the score, and it can shrink to a small player that plays on. The playbar plays
+ * it: a click on the video plays or pauses, as Play does. Its clock comes to `onClock` once it can play, and goes
+ * (null) when it is closed or cannot play.
  */
 export function VideoPanel({
   id,
@@ -18,13 +18,17 @@ export function VideoPanel({
   onToggle,
   onClock,
   onClose,
+  onHeight,
 }: {
   id: string;
   playing: boolean;
   onToggle: () => void;
   onClock: (clock: VideoClock | null) => void;
   onClose: () => void;
+  /** The panel's height as it changes, and 0 when it goes: the page keeps that much room under the score. */
+  onHeight: (px: number) => void;
 }) {
+  const panel = useRef<HTMLElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [small, setSmall] = useState(false);
@@ -47,56 +51,73 @@ export function VideoPanel({
     };
   }, [id, onClock]);
 
+  useEffect(() => {
+    if (!panel.current) return;
+    const ro = new ResizeObserver(([e]) => onHeight(e.borderBoxSize[0].blockSize));
+    ro.observe(panel.current);
+    return () => {
+      ro.disconnect();
+      onHeight(0);
+    };
+  }, [onHeight]);
+
   return (
-    // A sticky offset counts from inside the padding of the scroller: -bottom-7 is 0.75rem above the foot of the
-    // score's scroller, under its pb-10 (player.tsx). In a scroller shorter than the video (a phone held sideways),
-    // top-0 wins, and keeps the buttons of the video in reach.
     <aside
+      ref={panel}
       data-slot="video"
       aria-label="Video"
-      data-small={compact || undefined}
+      data-overlay={!error || undefined}
       className={cn(
-        "sticky top-0 -bottom-7 z-10 mt-6 ml-auto flex flex-col",
-        compact ? "w-40 max-w-[max(36vw,8rem)]" : "w-80 max-w-[60vw]",
+        // min-w-32: the room of its three buttons, when the height left over it is less.
+        "absolute right-(--margin) bottom-[calc(--spacing(3)+var(--video-lift,0px))] z-10 flex min-w-32 flex-col",
+        // The height left over the picture (a phone held sideways) caps its width: 2.25rem is its offset, gap and
+        // edge, the lift is what stands over the playbar under it (songs.css). An error has no picture: its words set
+        // its height, up to the height left over it, and scroll past that.
+        error
+          ? "max-h-[calc(100cqh-0.75rem-var(--video-lift,0px))] w-80 max-w-[60vw]"
+          : compact
+            ? "w-40 max-w-[min(max(36vw,8rem),calc((100cqh-2.25rem-var(--video-lift,0px))*16/9))]"
+            : "w-80 max-w-[min(60vw,calc((100cqh-2.25rem-var(--video-lift,0px))*16/9))]",
       )}
     >
-      {/* The same element in both sizes, so the focus stays on Small video when it is pressed. */}
+      {/* Over the picture, in both sizes: the same element, so the focus stays on Small video when it is pressed. An
+          error has no picture, and needs the frame for its words: the buttons stand above it. */}
       <div
         data-slot="video-head"
-        className={cn("flex items-center justify-between", compact && "absolute top-1 right-1 z-1")}
+        className={cn("flex items-center justify-end", !error && "absolute top-1 right-1 z-1")}
       >
-        {!compact && <span className="text-sm">Video</span>}
-        <div className="flex items-center">
-          {/* A link, drawn as the buttons beside it: the data attributes give it their look and their touch size. */}
-          <a
-            href={`https://www.youtube.com/watch?v=${id}`}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Open on YouTube"
-            data-variant="ghost"
-            data-size="icon"
-            className="icon-button inline-flex size-8 items-center justify-center"
+        {/* A link, drawn as the buttons beside it: the data attributes give it their look and their touch size. */}
+        <a
+          href={`https://www.youtube.com/watch?v=${id}`}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Open on YouTube"
+          data-variant="ghost"
+          data-size="icon"
+          className="icon-button inline-flex size-8 shrink-0 items-center justify-center"
+        >
+          <ExternalLinkIcon />
+        </a>
+        {!error && (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Small video"
+            aria-pressed={small}
+            onClick={() => setSmall((on) => !on)}
+            className="icon-button"
           >
-            <ExternalLinkIcon />
-          </a>
-          {!error && (
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Small video"
-              aria-pressed={small}
-              onClick={() => setSmall((on) => !on)}
-              className="icon-button"
-            >
-              {small ? <Maximize2Icon /> : <Minimize2Icon />}
-            </Button>
-          )}
-          <Button variant="ghost" size="icon" aria-label="Close video" onClick={onClose} className="icon-button">
-            <XIcon />
+            {small ? <Maximize2Icon /> : <Minimize2Icon />}
           </Button>
-        </div>
+        )}
+        <Button variant="ghost" size="icon" aria-label="Close video" onClick={onClose} className="icon-button">
+          <XIcon />
+        </Button>
       </div>
-      <div data-slot="video-frame" className="relative aspect-video w-full overflow-hidden">
+      <div
+        data-slot="video-frame"
+        className={cn("relative w-full overflow-hidden", error ? "flex min-h-0 flex-1 flex-col" : "aspect-video")}
+      >
         <div ref={host} className="absolute inset-0" />
         {/* The playbar plays the video: a click on it plays or pauses as Play does, and YouTube's own controls stay
             out of the way. */}
@@ -111,7 +132,7 @@ export function VideoPanel({
           <p
             data-slot="video-error"
             role="status"
-            className="absolute inset-0 flex items-center p-2 text-center text-xs"
+            className="relative flex min-h-0 items-center justify-center overflow-y-auto p-2 text-center text-xs"
           >
             {error}
           </p>

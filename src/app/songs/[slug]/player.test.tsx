@@ -329,32 +329,54 @@ test("the video shows by default when the song has one, and the lyrics do not", 
   delete window.YT;
 });
 
-test("the video stands after the score, and shrinks and grows again with the same player", async () => {
+test("the video stands over the corner of the score, with room for it under the score, and shrinks and grows again with the same player", async () => {
   window.YT = { Player: StubPlayer };
-  await renderSettled(<Player files={withVideo(song.slug)} songs={CARDS} />);
-  const panel = screen.getByRole("complementary", { name: "Video" });
-  // A link, as a screen reader should name it: it opens a new tab.
-  expect(screen.getByRole("link", { name: "Open on YouTube" }).getAttribute("target")).toBe("_blank");
-  const made = StubPlayer.made;
-  expect(made).toBeGreaterThan(0);
-  const host = panel.querySelector("[data-slot=video-frame] > div");
-  // In the scroller of the score, after it: the last row can scroll up clear of the video.
-  expect(panel.parentElement?.getAttribute("data-page")).toBe("song");
-  expect(panel.previousElementSibling?.getAttribute("data-slot")).toBe("score");
-  const small = screen.getByRole("button", { name: "Small video" });
-  small.focus();
-  await act(async () => void fireEvent.click(small));
-  expect(small.getAttribute("aria-pressed")).toBe("true");
-  expect(panel.hasAttribute("data-small")).toBe(true);
-  // The small video has no title: its buttons lie over the picture, the same buttons, so the focus stays on them.
-  expect(panel.textContent).not.toContain("Video");
-  expect(screen.getByRole("button", { name: "Small video" })).toBe(small);
-  expect(document.activeElement).toBe(small);
-  await act(async () => void fireEvent.click(small));
-  expect(small.getAttribute("aria-pressed")).toBe("false");
-  expect(panel.hasAttribute("data-small")).toBe(false);
-  expect(panel.textContent).toContain("Video");
-  expect(panel.querySelector("[data-slot=video-frame] > div")).toBe(host);
-  expect(StubPlayer.made).toBe(made);
-  delete window.YT;
+  // A panel 200px tall, as the browser measures it.
+  const Observer = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class {
+    constructor(private report: ResizeObserverCallback) {}
+    observe(el: Element) {
+      if (el.matches("[data-slot=video]"))
+        this.report([{ borderBoxSize: [{ blockSize: 200 }] } as unknown as ResizeObserverEntry], this as never);
+    }
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  try {
+    await renderSettled(<Player files={withVideo(song.slug)} songs={CARDS} />);
+    const panel = screen.getByRole("complementary", { name: "Video" });
+    const main = screen.getByRole("main");
+    const room = () => main.querySelector<HTMLElement>("[data-slot=video-room]");
+    expect(room()?.style.height).toContain("200px");
+    // A link, as a screen reader should name it: it opens a new tab.
+    expect(screen.getByRole("link", { name: "Open on YouTube" }).getAttribute("target")).toBe("_blank");
+    const made = StubPlayer.made;
+    expect(made).toBeGreaterThan(0);
+    const host = panel.querySelector("[data-slot=video-frame] > div");
+    // Over the corner of the score's scroller, not in it: the score's layout cannot move it.
+    expect(panel.previousElementSibling?.getAttribute("data-page")).toBe("song");
+    // No title, in either size: the buttons lie over the picture.
+    expect(panel.hasAttribute("data-overlay")).toBe(true);
+    expect(panel.textContent).not.toContain("Video");
+    const small = screen.getByRole("button", { name: "Small video" });
+    small.focus();
+    await act(async () => void fireEvent.click(small));
+    expect(small.getAttribute("aria-pressed")).toBe("true");
+    expect(panel.className).toContain("w-40");
+    // The same buttons, so the focus stays on them.
+    expect(screen.getByRole("button", { name: "Small video" })).toBe(small);
+    expect(document.activeElement).toBe(small);
+    await act(async () => void fireEvent.click(small));
+    expect(small.getAttribute("aria-pressed")).toBe("false");
+    expect(panel.className).toContain("w-80");
+    expect(panel.hasAttribute("data-overlay")).toBe(true);
+    expect(panel.querySelector("[data-slot=video-frame] > div")).toBe(host);
+    expect(StubPlayer.made).toBe(made);
+    // Closed, the video leaves no room behind.
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Close video" })));
+    expect(room()).toBeNull();
+  } finally {
+    globalThis.ResizeObserver = Observer;
+    delete window.YT;
+  }
 });
