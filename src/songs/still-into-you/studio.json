@@ -1,4 +1,5 @@
 {
+  "sync": [{ "bar": 1, "seconds": 1.312 }, { "bar": 116, "seconds": 204.253 }],
   "comment": "Two guitars on the same 115 bars. Guitar 1 plays the intro arpeggio and the chords; guitar 2 a palm-muted riff, the same chords higher up, and chops in the bridge.",
   "phrases": {
     "rest": "r:16",
