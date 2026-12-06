@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "bun:test";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { type AudioStub, stubAudio } from "../../../test/audio";
 import { route } from "../../../test/navigation";
-import { renderSettled } from "../../../test/render";
+import { actSettled, renderSettled } from "../../../test/render";
 import ScalesPage from "./page";
 
 let audio: AudioStub;
@@ -12,13 +12,13 @@ beforeEach(() => {
 });
 
 const notes = () => screen.getAllByRole("listitem").map((li) => li.textContent);
-const press = (name: string) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
+const press = (name: string) => actSettled(() => fireEvent.click(screen.getByRole("button", { name })));
 /** Picks an option of a select of the title: "Key", "Scale" or "Position". */
 const pick = async (select: string, option: string) => {
   await act(async () => fireEvent.click(screen.getByRole("combobox", { name: select })));
   const item = await screen.findByRole("option", { name: option });
   // A mouse click selects an item only when it starts on the item, as a real click does.
-  await act(async () => {
+  await actSettled(() => {
     fireEvent.pointerDown(item, { pointerType: "mouse" });
     fireEvent.click(item);
   });
@@ -248,13 +248,13 @@ test("two toggles show the score and hide the fretboard; with no score, the view
 
   expect(toggle("Notation and tab").getAttribute("aria-pressed")).toBe("false");
   expect(document.querySelector('[data-slot="score"]')).toBeNull();
-  await act(async () => fireEvent.click(toggle("View")));
+  await press("View");
   expect(notesDisabled()).toBe(true);
   fireEvent.click(toggle("Notation and tab"));
   expect(toggle("Notation and tab").getAttribute("aria-pressed")).toBe("true");
   expect(document.querySelector('[data-slot="score"]')).not.toBeNull();
   // A click outside the menu closed it.
-  if (!screen.queryByRole("button", { name: "Notation" })) await act(async () => fireEvent.click(toggle("View")));
+  if (!screen.queryByRole("button", { name: "Notation" })) await press("View");
   expect(notesDisabled()).toBe(false);
 });
 

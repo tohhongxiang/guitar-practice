@@ -5,7 +5,7 @@ import { barStarts } from "@/lib/songs";
 import { type AudioStub, stubAudio } from "../../../../test/audio";
 import { route } from "../../../../test/navigation";
 import { Player, VersionSwitch } from "./player";
-import { renderSettled } from "../../../../test/render";
+import { actSettled, renderSettled } from "../../../../test/render";
 
 /** The files of a song, as the page gives them to the player. */
 const filesOf = (slug: string) => {
@@ -157,7 +157,7 @@ test("the keys of the playbar play, mute, loop and mark a section, and each tool
   await act(async () => press("Escape"));
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Play" }));
   press("]");
-  act(() => loop.focus());
+  await actSettled(() => loop.focus());
   press("Escape");
   expect(document.activeElement).toBe(loop);
 
@@ -232,7 +232,7 @@ test("Space plays from a button that a click left the focus on, and presses a bu
   fireEvent.keyDown(document.body, { key: " " });
 
   fireEvent.keyDown(document.body, { key: "Tab" });
-  act(() => loop.focus());
+  await actSettled(() => loop.focus());
   // The page does not take the key: the browser presses the button.
   expect(fireEvent.keyDown(loop, { key: " " })).toBe(true);
   expect(audio.playHits).toHaveBeenCalledTimes(1);
