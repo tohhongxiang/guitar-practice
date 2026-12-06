@@ -355,6 +355,15 @@ export function timeline(bars: Bar[], feel = straight) {
   return bars.flatMap((bar, b) => bar.events.map((event) => ({ event, bar: b, start: feel(starts[b] + event.at) })));
 }
 
+/** How far a position has gone into the event that plays there, from 0 to 1: up to the start of the next event. */
+export function along(events: ReturnType<typeof timeline>, pos: number) {
+  const i = events.findLastIndex((e) => e.start <= pos);
+  const e = events[i];
+  if (!e) return 0;
+  const end = events[i + 1]?.start ?? e.start + e.event.length;
+  return end > e.start ? Math.min(1, (pos - e.start) / (end - e.start)) : 0;
+}
+
 export function songHits(bars: Bar[], from: number, sixteenth: number, feel = straight): Hit[] {
   const hits: Hit[] = [];
   const starts = barStarts(bars);

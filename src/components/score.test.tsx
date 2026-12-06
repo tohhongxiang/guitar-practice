@@ -380,17 +380,22 @@ test("draws section letters, texts, repeat counts, slashes, repeat-bar signs and
   }
 });
 
-test("the playhead steps on through a long note, and the lead shows where a count-in is", async () => {
+test("the playhead moves on through a note to the next, and the lead shows where a count-in is", async () => {
   const song = loadSong({
     slug: "t",
     title: "T",
     artist: "A",
     bpm: 100,
     key: "C",
-    parts: [{ name: "G", bars: ["e0:8 e0:8"] }],
+    parts: [{ name: "G", bars: ["e0:8 e0:8", "e0:16"] }],
   });
-  // A position here is a note and how far into it the beats are: 0.5 is halfway through the first note.
-  const score = (pos: number, lead: number | null = null) => (
+  // A position here is a note and how far into it the song is: 0.5 is halfway through the first note.
+  const score = (
+    pos: number,
+    lead: number | null = null,
+    nextAt?: (pos: number) => number,
+    section = null as Section | null,
+  ) => (
     <Score
       song={song}
       bars={song.parts[0].bars}
@@ -398,16 +403,21 @@ test("the playhead steps on through a long note, and the lead shows where a coun
       playhead={{ getPos: () => pos, getLead: () => lead, subscribe: () => () => {} }}
       noteAt={Math.floor}
       passed={(p) => p % 1}
+      nextAt={nextAt}
       follow={false}
       onSeek={() => {}}
       {...noSection}
+      section={section}
     />
   );
   const { container, rerender } = render(score(0));
   await waitFor(() => expect(container.querySelector("[data-slot=score-skeleton]") === null).toBe(true), {
     timeout: 10_000,
   });
-  const left = (slot: string) => parseFloat((container.querySelector(`[data-slot=${slot}]`) as HTMLElement).style.left);
+  const left = (slot: string) => {
+    const { style } = container.querySelector(`[data-slot=${slot}]`) as HTMLElement;
+    return parseFloat(style.left) + (parseFloat(style.translate) || 0);
+  };
   const first = left("playhead");
   rerender(score(1));
   const second = left("playhead");
@@ -418,4 +428,16 @@ test("the playhead steps on through a long note, and the lead shows where a coun
   rerender(score(1, 0));
   expect(container.querySelector("[data-slot=lead]")?.hasAttribute("hidden")).toBe(false);
   expect([left("lead"), left("playhead")]).toEqual([first, second]);
+  // Over the barline to the first note of the next bar.
+  rerender(score(2));
+  const third = left("playhead");
+  rerender(score(1.5));
+  expect(left("playhead")).toBeCloseTo((second + third) / 2);
+  // A repeat back to the first note: the playhead goes on only to the end of the bar, before the next note.
+  rerender(score(1.5, null, () => 0));
+  expect(left("playhead")).toBeGreaterThan(second);
+  expect(left("playhead")).toBeLessThan((second + third) / 2);
+  // So does a section that ends at the bar: its loop goes back.
+  rerender(score(1.5, null, undefined, { from: 0, to: 0 }));
+  expect(left("playhead")).toBeLessThan((second + third) / 2);
 });

@@ -364,6 +364,18 @@ export function preload(midis: number[]) {
 
 export const audioTime = () => engine?.ctx.currentTime ?? 0;
 
+/** The audio clock as the speakers play it, for what is drawn: behind `audioTime` by the latency of the output. What
+ * is scheduled goes by `audioTime`. `currentTime` moves in steps of a few milliseconds: the time of the output,
+ * carried on with the page's clock, moves on each frame. It is never past `currentTime`, so it stops with a stopped
+ * context. */
+export function heardTime() {
+  if (!engine) return 0;
+  const { ctx } = engine;
+  const { contextTime, performanceTime } = ctx.getOutputTimestamp?.() ?? {};
+  if (!contextTime || !performanceTime) return ctx.currentTime;
+  return Math.min(ctx.currentTime, contextTime + (performance.now() - performanceTime) / 1000);
+}
+
 // How far ahead of the audio clock the nodes of the notes are made, and how often, in seconds. A page that plays
 // sound is not slowed down in the background, so a batch each second is in time.
 const AHEAD = 6;

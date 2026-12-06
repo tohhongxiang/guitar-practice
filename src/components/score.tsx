@@ -72,24 +72,36 @@ const segments = (boxes: Box[], { from, to }: Section) =>
     return { top: first.top, height: first.height, left: first.x, width: last.x + last.width - first.x };
   });
 
-/** Puts a stroke over drawn note `i`, `along` of the way to the next note or to the end of its bar, or hides it.
- * Returns the note. */
-function place(stroke: HTMLElement | null, notes: Drawn[], boxes: Box[], i: number, along: number) {
-  if (!stroke) return undefined;
+/** Puts a stroke over drawn note `i`, `along` of the way to `next`, the note that plays after it, or hides it. A
+ * `next` that is not in the same bar or the bar after (a repeat, a jump, another row), or past the end of `section`,
+ * puts the end of the bar in its place. */
+function place(
+  stroke: HTMLElement | null,
+  notes: Drawn[],
+  boxes: Box[],
+  section: Section | null,
+  i: number,
+  next: number,
+  along: number,
+) {
+  if (!stroke) return;
   const d = notes[i];
   if (d) {
-    const box = boxes.find((b) => b.row === d.row && b.x <= d.x && d.x < b.x + b.width);
-    const next = notes[i + 1];
-    const end = Math.min(box ? box.x + box.width : d.x, next?.row === d.row && next.x > d.x ? next.x : Infinity);
-    // The row is measured before the marks change: a measure after a change waits for the style of the page.
+    const boxOf = (n: Drawn) => boxes.findIndex((b) => b.row === n.row && b.x <= n.x && n.x < b.x + b.width);
+    const box = boxOf(d);
+    const n = notes[next];
+    const on = n && n.row === d.row && n.x > d.x && boxOf(n) - box <= 1 && boxOf(n) <= (section?.to ?? Infinity);
+    const end = on ? n.x : box >= 0 ? boxes[box].x + boxes[box].width : d.x;
+    // The row is measured before the marks change: a measure after a change waits for the style of the page. The
+    // stroke moves on each frame with `translate`, which does not lay out the page again.
     Object.assign(stroke.style, {
-      left: `${d.x + along * (end - d.x) - 11}px`,
+      left: `${d.x - 11}px`,
+      translate: `${along * (end - d.x)}px`,
       top: `${d.row.offsetTop}px`,
       height: `${d.row.offsetHeight}px`,
     });
   }
   stroke.hidden = !d;
-  return d;
 }
 
 /** The swing marking as scores print it: two beamed eighths = a triplet quarter and eighth. No font has it whole. */
@@ -126,6 +138,7 @@ export function Score({
   playhead,
   noteAt,
   passed = () => 0,
+  nextAt = (pos) => noteAt(pos) + 1,
   follow,
   onSeek,
   section,
@@ -147,9 +160,10 @@ export function Score({
   playhead: Playhead;
   /** The note that plays at a position: an index in the timeline of `bars`, or -1. */
   noteAt: (pos: number) => number;
-  /** How far the beats at a position have moved into the note that plays there, as a share of it: the playhead moves
-   * on at each beat of a long note or rest. */
+  /** How far a position has moved into the note that plays there, from 0 to 1: the playhead moves on through it. */
   passed?: (pos: number) => number;
+  /** The note that plays after the one at a position, as `noteAt` gives it: the playhead moves on to it. */
+  nextAt?: (pos: number) => number;
   follow: boolean;
   onSeek: (index: number) => void;
   /** The bars to practise: the score draws a box around them, with a button that clears them. */
@@ -168,10 +182,8 @@ export function Score({
   const head = useRef<HTMLDivElement>(null);
   const leadHead = useRef<HTMLDivElement>(null);
   const active = usePosition(playhead, noteAt);
-  const along = usePosition(playhead, passed);
   // Where the song is during a count-in: the playhead waits where the music starts.
   const lead = usePosition(playhead, (_, at) => (at === null ? -1 : noteAt(at)));
-  const leadAlong = usePosition(playhead, (_, at) => (at === null ? 0 : passed(at)));
   // The notes that the playhead marks: a new note clears only these, not the whole score.
   const lit = useRef<SVGElement[]>([]);
   const drawn = useRef<Drawn[]>([]);
@@ -280,16 +292,25 @@ export function Score({
     };
   }, [song, bars, notation, tab, lyrics, width, barMin, tries]);
 
-  // The playhead: a stroke over the note that plays, in its row.
+  // The playhead: a stroke over the note that plays, in its row. It moves on each frame, outside React: a render on
+  // each frame would make the frames late.
+  const move = useEffectEvent(() => {
+    const notes = drawnBars.current === bars ? drawn.current : [];
+    const [pos, at] = [playhead.getPos(), playhead.getLead()];
+    place(head.current, notes, boxes, section, noteAt(pos), nextAt(pos), passed(pos));
+    if (at === null) place(leadHead.current, [], boxes, section, -1, -1, 0);
+    else place(leadHead.current, notes, boxes, section, noteAt(at), nextAt(at), passed(at));
+  });
+  const { subscribe } = playhead;
+  useEffect(() => subscribe(move), [subscribe]);
+  // Also after each render: a new drawing, or another timeline, moves it too.
+  useEffect(() => move());
   useEffect(() => {
-    const d = place(head.current, drawnBars.current === bars ? drawn.current : [], boxes, active, along);
+    const d = drawnBars.current === bars ? drawn.current[active] : undefined;
     for (const el of lit.current) el.classList.remove("vf-active");
     lit.current = d?.els ?? [];
     for (const el of lit.current) el.classList.add("vf-active");
-  }, [active, along, boxes, bars]);
-  useEffect(() => {
-    place(leadHead.current, drawnBars.current === bars ? drawn.current : [], boxes, lead, leadAlong);
-  }, [lead, leadAlong, boxes, bars]);
+  }, [active, boxes, bars]);
 
   // The page goes with the playhead: to each new row of a song that plays, and to a playhead that a click or the end
   // of a drag left out of view. A redraw alone (another part) keeps the page where it is: this does not depend on

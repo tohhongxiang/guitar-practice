@@ -3,6 +3,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { ZodError } from "zod";
 import {
+  along,
   barCount,
   barName,
   barNumber,
@@ -244,6 +245,12 @@ test("versions share the metadata, override it, and can't rename the song", () =
   expect(() => loadVersions("t", metadata, { easy: { parts, title: "U" } })).toThrow("t/easy.json can't set title");
   expect(() => loadVersions("t", { ...metadata, parts }, { studio: { parts } })).toThrow("parts");
   expect(versionsOf("nope")).toEqual([]);
+});
+
+test("the playhead moves on through each note, up to the next one", () => {
+  const events = timeline(loadSong(file(["e0:8 e0:4 e0:4"])).parts[0].bars);
+  expect([0, 4, 8, 11, 12, 14, 99].map((p) => along(events, p))).toEqual([0, 0.5, 0, 0.75, 0, 0.5, 1]);
+  expect(along(events, -1)).toBe(0);
 });
 
 test("a 2/4 bar moves everything after it up, and keeps its downbeat accent", () => {

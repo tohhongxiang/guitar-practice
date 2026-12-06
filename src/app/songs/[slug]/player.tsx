@@ -13,7 +13,7 @@ import type { SongCard } from "@/lib/song-cards";
 import {
   barCount,
   barName,
-  beatsOf,
+  along,
   feelOf,
   loadVersions,
   type Song,
@@ -114,12 +114,6 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
     const current = events.findLast((e) => e.start <= pos)?.event;
     return written.findIndex((w) => w.event === current);
   };
-  const beats = useMemo(() => beatsOf(played), [played]);
-  const passed = (pos: number) => {
-    const e = events.findLast((e) => e.start <= pos);
-    const beat = beats.findLast((b) => b.at <= pos + 1e-6)?.at;
-    return e && beat !== undefined && beat > e.start ? (beat - e.start) / e.event.length : 0;
-  };
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -157,7 +151,11 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
             lyrics={lyrics}
             playhead={transport}
             noteAt={noteAt}
-            passed={passed}
+            passed={(pos) => along(events, pos)}
+            nextAt={(pos) => {
+              const next = events[events.findLastIndex((e) => e.start <= pos) + 1]?.event;
+              return written.findIndex((w) => w.event === next);
+            }}
             follow={state === "playing"}
             section={transport.section}
             onSection={transport.setSection}

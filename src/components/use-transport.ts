@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useReducer, useRef, useState } from "react";
-import { audioTime, playHits, preload, setVolume, stopAll } from "@/lib/audio";
+import { audioTime, heardTime, playHits, preload, setVolume, stopAll } from "@/lib/audio";
 import {
   barStarts,
   barIndexAt,
@@ -25,10 +25,11 @@ type TransportState = "paused" | "loading" | "playing";
 /** What has a volume: a part of the song, or the metronome. */
 type Channel = number | "metronome";
 
-const positionAt = (song: Song, c: Clock) => {
+/** `time`: the audio clock to read. */
+const positionAt = (song: Song, c: Clock, time = audioTime) => {
   if (c.t0 === null) return c.from;
   if (c.video) return songPos(song, c.video.time());
-  const passed = (audioTime() - c.t0) / c.sixteenth;
+  const passed = (time() - c.t0) / c.sixteenth;
   // The count-in, before `from`, keeps the tempo found there.
   return passed < 0 ? c.from + passed / tempoScale(song, c.from) : unwarp(song, warp(song, c.from) + passed);
 };
@@ -124,7 +125,10 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
   /** Where a pass starts: at the section, or at the top of the song. */
   const origin = span?.start ?? 0;
 
-  const now = () => (clock.current ? Math.max(clock.current.from, positionAt(song, clock.current)) : getPos());
+  /** Where the song is: by default, as it is scheduled. With `heardTime`, as the speakers play it, as the playhead
+   * shows it. */
+  const now = (time = audioTime) =>
+    clock.current ? Math.max(clock.current.from, positionAt(song, clock.current, time)) : getPos();
 
   // Each start of the video: one that is paused or started again before it plays is let go.
   const videoStarts = useRef(0);
@@ -135,7 +139,8 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
   };
 
   const pause = () => {
-    const p = now();
+    // A pause stays where the speakers were: Play after it counts in, so nothing plays twice.
+    const p = now(heardTime);
     stopSound();
     clock.current = null;
     setState("paused");
@@ -276,7 +281,7 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
    * plays lets it play on, to where the end is marked. */
   const markSection = (end: keyof Section) => {
     const whole = { from: 0, to: song.parts[0].bars.length - 1 };
-    const next = { ...whole, ...section, [end]: barAt(now()) };
+    const next = { ...whole, ...section, [end]: barAt(now(heardTime)) };
     changeSection(next.from <= next.to ? next : { ...whole, [end]: next[end] });
   };
 
@@ -297,10 +302,14 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
     if (!c || c.t0 === null) return;
     const p = positionAt(song, c);
     if (p < (span?.end ?? total)) {
+      // What shows is what the speakers play, a little behind what is scheduled.
+      const heard = positionAt(song, c, heardTime);
       // A count that goes on after a new speed keeps its number up to its next beat.
       const { count } = c;
-      setCount((n) => (count && p < count.until ? (count.beats.findLast((b) => b.at <= p + 1e-6)?.n ?? n) : null));
-      setPos(Math.max(c.from, p), c.count && p >= c.count.from && p < c.from ? p : null);
+      setCount((n) =>
+        count && heard < count.until ? (count.beats.findLast((b) => b.at <= heard + 1e-6)?.n ?? n) : null,
+      );
+      setPos(Math.max(c.from, heard), c.count && heard >= c.count.from && heard < c.from ? heard : null);
       return;
     }
     clock.current = null;

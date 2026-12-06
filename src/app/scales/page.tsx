@@ -27,7 +27,7 @@ import {
   scalePosition,
   TUNING,
 } from "@/lib/music";
-import { loadSong, timeline } from "@/lib/songs";
+import { along, loadSong, timeline } from "@/lib/songs";
 import { replaceQuery } from "@/lib/utils";
 
 const STRINGS = "EADGBe";
@@ -254,6 +254,7 @@ export default function ScalesPage() {
               tab={tab}
               playhead={transport}
               noteAt={noteAt}
+              passed={(pos) => along(events, pos)}
               follow={state === "playing"}
               section={transport.section}
               onSection={transport.setSection}

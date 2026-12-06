@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from "bun:test";
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { loadSong } from "@/lib/songs";
 import { type AudioStub, stubAudio } from "../../test/audio";
 import { usePosition, useTransport } from "./use-transport";
@@ -56,6 +56,23 @@ test("a section turns Loop on, stops at its first bar, and each of its passes ha
   expect(again.map((h) => h.at * 16)).toEqual([16, 32]);
   expect(counted.filter((c) => !c.bus)).toHaveLength(4);
   expect(result.current.playing).toBe(true);
+});
+
+test("the playhead shows what the speakers play, and a pass ends by what is scheduled", async () => {
+  const { result } = renderHook(() => useTransport(song));
+  await act(async () => result.current.play());
+  audio.audioTime.mockReturnValue(2);
+  await waitFor(() => expect(result.current.getPos()).toBeGreaterThan(0));
+  const scheduled = result.current.getPos();
+  // The speakers play 0.1 s behind: 1.6 sixteenths.
+  audio.heardTime.mockReturnValue(1.9);
+  await waitFor(() => expect(result.current.getPos()).toBeCloseTo(scheduled - 1.6));
+  // A pause stays where the speakers were.
+  act(() => result.current.pause());
+  expect(result.current.getPos()).toBeCloseTo(scheduled - 1.6);
+  await act(async () => result.current.play());
+  audio.audioTime.mockReturnValue(20);
+  await waitFor(() => expect(result.current.playing).toBe(false));
 });
 
 test("Play counts the beats of the count-in: two dotted quarters in 6/8", async () => {
