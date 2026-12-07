@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import guitar from "@tombatossals/chords-db/lib/guitar.json";
+import { CHORDS } from "./chord-shapes";
 import {
-  CHORDS,
   classify,
   detectChords,
   fretsMidi,

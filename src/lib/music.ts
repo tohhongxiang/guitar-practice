@@ -1,5 +1,7 @@
-import guitar from "@tombatossals/chords-db/lib/guitar.json";
 import { Interval, Key, Midi, Note, Scale, Chord as TonalChord } from "tonal";
+import { TUNING } from "./tuning";
+
+export { STRING_NAMES, TUNING } from "./tuning";
 
 export type Position = {
   frets: number[];
@@ -26,7 +28,7 @@ export const ROOTS: Root[] = [
 ];
 
 export const QUALITIES = ["Major", "Minor", "Dominant", "Diminished", "Augmented", "Suspended", "Minor-major"] as const;
-type Quality = (typeof QUALITIES)[number];
+export type Quality = (typeof QUALITIES)[number];
 
 const PREFIXES: [string, Quality][] = [
   ["mmaj", "Minor-major"],
@@ -53,7 +55,7 @@ export const suffixLabel = (suffix: string) => (suffix === "major" ? "" : suffix
 /** The roots as the options of a control. */
 export const ROOT_OPTIONS = ROOTS.map((r) => ({ value: r.key, label: pretty(r.label) }));
 
-type Chord = {
+export type Chord = {
   key: string;
   suffix: string;
   name: string;
@@ -61,22 +63,6 @@ type Chord = {
   extension: string;
   positions: Position[];
 };
-
-const rootOrder = (key: string) => ROOTS.findIndex((r) => r.key === key);
-
-export const CHORDS: Chord[] = Object.values(guitar.chords)
-  .flat()
-  .map((c) => ({
-    key: c.key,
-    suffix: c.suffix,
-    name: c.key + suffixLabel(c.suffix),
-    ...classify(c.suffix),
-    positions: c.positions,
-  }))
-  .sort((a, b) => rootOrder(a.key) - rootOrder(b.key) || QUALITIES.indexOf(a.quality) - QUALITIES.indexOf(b.quality));
-
-export const TUNING = [40, 45, 50, 55, 59, 64];
-export const STRING_NAMES = ["E", "A", "D", "G", "B", "e"];
 
 export type Frets = (number | null)[];
 

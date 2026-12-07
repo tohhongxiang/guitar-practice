@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from "bun:test";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { CHORDS, positionMidi } from "@/lib/music";
+import { CHORDS } from "@/lib/chord-shapes";
+import { positionMidi } from "@/lib/music";
 import { type AudioStub, stubAudio } from "../../../test/audio";
 import ChordsPage from "./page";
 

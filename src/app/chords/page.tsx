@@ -8,7 +8,8 @@ import { KeyGrid } from "@/components/key-grid";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { strum } from "@/lib/audio";
-import { CHORDS, positionMidi, pretty, QUALITIES, ROOT_OPTIONS, suffixLabel } from "@/lib/music";
+import { CHORDS } from "@/lib/chord-shapes";
+import { positionMidi, pretty, QUALITIES, ROOT_OPTIONS, suffixLabel } from "@/lib/music";
 import { cn, counted } from "@/lib/utils";
 
 const ANY = { value: "any", label: "Any" };
