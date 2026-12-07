@@ -5,8 +5,14 @@ import { loadVexFlow, type VF } from "./score-vexflow";
 
 /** A style sheet of the page: its address, and its text if the page has it (a style element). */
 export type Sheet = { href: string; css?: string };
-/** Draw a score, stop the drawing of one, or (`warm`) load VexFlow and the fonts before a score asks. */
-export type Request = { job: number; warm?: Sheet[]; draw?: { input: ScoreInput; fonts: Fonts; sheets: Sheet[] } };
+/** Draw a score, stop the drawing of one, say which bar the page looks at (`look`: with a drawing, or later with its
+ * job alone), or (`warm`) load VexFlow and the fonts before a score asks. */
+export type Request = {
+  job: number;
+  warm?: Sheet[];
+  look?: number;
+  draw?: { input: ScoreInput; fonts: Fonts; sheets: Sheet[] };
+};
 /** Rows of a score, the last ones with `done`; or `failed`, for a score that VexFlow did not load for. */
 export type Reply = { job: number; rows: RowDrawing[]; done: boolean; failed?: true };
 
@@ -52,8 +58,8 @@ declare const self: {
 
 // How long the worker draws before it gives the page its rows and looks for a message that stops the drawing.
 const SLICE = 8;
-/** The drawings that go on. */
-const jobs = new Set<number>();
+/** The drawings that go on, each with the bar that its page looks at. */
+const jobs = new Map<number, number>();
 const channel = new MessageChannel();
 const paused: (() => void)[] = [];
 channel.port1.onmessage = () => paused.shift()?.();
@@ -96,15 +102,16 @@ const load = (sheets: Sheet[]) =>
     throw error;
   }));
 
-self.onmessage = async ({ data: { job, warm, draw } }: MessageEvent<Request>) => {
+self.onmessage = async ({ data: { job, warm, look, draw } }: MessageEvent<Request>) => {
   // A load that fails here is tried again by the first drawing, which says so if it fails too.
   if (warm) return void load(warm).catch(() => {});
-  if (!draw) return void jobs.delete(job);
-  jobs.add(job);
+  if (!draw) return void (look === undefined ? jobs.delete(job) : jobs.has(job) && jobs.set(job, look));
+  jobs.set(job, look ?? 0);
   const post = (rows: RowDrawing[], done: boolean) => self.postMessage({ job, rows, done });
   try {
     const { VF, measure } = await load(draw.sheets);
-    await drawInSlices(render(VF, measure, draw.fonts, draw.input), SLICE, pause, post, () => !jobs.has(job));
+    const rows = render(VF, measure, draw.fonts, draw.input, () => jobs.get(job) ?? 0);
+    await drawInSlices(rows, SLICE, pause, post, () => !jobs.has(job));
   } catch (error) {
     // The page only says that the score did not load: the reason is for whoever looks into it.
     console.error(error);

@@ -3,6 +3,7 @@ import { act, createEvent, fireEvent, render, waitFor } from "@testing-library/r
 import { SONGS } from "@/lib/library";
 import { loadSong, type Section, timeline } from "@/lib/songs";
 import { Score } from "./score";
+import * as engine from "./score-engine";
 import * as vexflow from "./score-vexflow";
 import { fitWidths } from "./score-render";
 import { at, stubMeasurements } from "../../test/score";
@@ -232,6 +233,121 @@ test("only the rows near the view have their drawing in the page, and a scroll b
   scrolled = 9000;
   fireEvent.scroll(document);
   await waitFor(() => expect(drawn()).toEqual([26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36]), { timeout: 10_000 });
+}, 30_000);
+
+test("a score of one bar a row gives each row its place at once, and asks for the rows in view first", async () => {
+  const long = SONGS.find((s) => s.slug === "welcome-to-the-black-parade");
+  if (!long) throw new Error("the test needs a long song");
+  const longBars = long.parts[0].bars;
+  const firstNote = (bar: number) => longBars.slice(0, bar).reduce((sum, b) => sum + b.events.length, 0);
+  // A phone: the score is 358px wide.
+  const wide = globalThis.ResizeObserver;
+  class Narrow extends wide {
+    constructor(report: (entries: { contentRect: { width: number } }[]) => void) {
+      super((() => report([{ contentRect: { width: 358 } }])) as unknown as ResizeObserverCallback);
+    }
+  }
+  Object.assign(globalThis, { ResizeObserver: Narrow });
+  // Each row is 300px under the one before, and the page is scrolled this far.
+  let scrolled = 0;
+  const placed = spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    const row = this.hasAttribute("data-row");
+    const top = row && this.parentElement ? [...this.parentElement.children].indexOf(this) * 300 - scrolled : 0;
+    return { top, bottom: row ? top + 290 : 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: top } as DOMRect;
+  });
+  // The engine of this test draws the rows that the test asks it for.
+  let give: engine.OnRows = () => {};
+  let fail = () => {};
+  const look = mock<(bar: number) => void>(() => {});
+  const draws = spyOn(engine, "drawScore").mockImplementation((_input, _score, onRows, onFail) => {
+    give = onRows;
+    fail = onFail;
+    return { stop: () => {}, look };
+  });
+  const row = (bar: number) => ({
+    bar,
+    svg: `<svg><g id="n${bar}"></g></svg>`,
+    height: 200,
+    bars: [{ x: 8, width: 349 }],
+    notes: longBars[bar].events.map((_, k) => ({ x: 100 + 10 * k, ids: [`n${bar}`] })),
+  });
+  const onSeek = mock<(index: number) => void>(() => {});
+  try {
+    const score = (notation: boolean, note = -1) => (
+      <Score
+        song={long}
+        bars={longBars}
+        notation={notation}
+        {...at(note)}
+        follow={false}
+        onSeek={onSeek}
+        {...noSection}
+      />
+    );
+    const { container, rerender } = render(score(true));
+    const rows = () => [...container.querySelectorAll<HTMLElement>("[data-row]")];
+    const skeleton = () => container.querySelector("[data-slot=score-skeleton]") !== null;
+    await waitFor(() => expect(draws).toHaveBeenCalled());
+    // Each bar has its row before the engine gives a drawing, under the skeleton.
+    expect([rows().length, skeleton()]).toEqual([longBars.length, true]);
+    // An engine that fails before its first row: the message stands in place of the rows, and Try again brings them.
+    act(() => fail());
+    expect([rows().length, container.querySelector("[role=alert]") !== null]).toEqual([0, true]);
+    fireEvent.click(container.querySelector("[data-slot=empty] button") as Element);
+    await waitFor(() => expect(rows().length).toBe(longBars.length));
+
+    act(() => give([row(0)], false));
+    // Each row is as high as a row of the skeleton until its drawing comes. The score still draws.
+    await waitFor(() => expect(skeleton()).toBe(false));
+    expect(rows().length).toBe(longBars.length);
+    expect(container.querySelector("[aria-busy]") === null).toBe(false);
+    expect(rows().map((r) => r.style.height)).toEqual(["200px", ...longBars.slice(1).map(() => "290px")]);
+    expect(rows().flatMap((r, i) => (r.querySelector("svg") ? [i] : []))).toEqual([0]);
+
+    // The page goes to row 30: the engine hears of the row over it.
+    scrolled = 9000;
+    fireEvent.scroll(document);
+    expect(look).toHaveBeenLastCalledWith(29);
+    // A press on a row with no drawing yet goes to the first note of its bar.
+    const pointer = { isPrimary: true, button: 0, pointerId: 1, clientX: 120, clientY: 0 };
+    fireEvent.pointerDown(rows()[30], pointer);
+    fireEvent.pointerUp(rows()[30], pointer);
+    expect(onSeek).toHaveBeenLastCalledWith(firstNote(30));
+    // The playhead waits for the drawing: the notes of the row are not at their places yet.
+    const playhead = container.querySelector("[data-slot=playhead]") as HTMLElement;
+    rerender(score(true, firstNote(30)));
+    expect(playhead.hidden).toBe(true);
+
+    // Its drawing comes before those of the rows over it, and the row works.
+    act(() => give([row(30), row(31)], false));
+    await waitFor(() => expect(rows()[30].querySelector("#n30") === null).toBe(false));
+    expect(playhead.hidden).toBe(false);
+    expect(rows()[30].style.height).toBe("200px");
+    expect(rows()[29].querySelector("svg")).toBeNull();
+    fireEvent.pointerDown(rows()[30], pointer);
+    fireEvent.pointerUp(rows()[30], pointer);
+    expect(onSeek).toHaveBeenLastCalledWith(firstNote(30) + 2);
+
+    // Another view before the score is whole: the rows of the new drawing take the place of the old rows at once,
+    // so the page keeps its length, and the engine starts where the page is.
+    rerender(score(false));
+    expect(rows().length).toBe(longBars.length);
+    expect(rows().every((r) => r.style.height === "165px")).toBe(true);
+    expect(draws.mock.calls.at(-1)?.[4]).toBe(29);
+
+    act(() =>
+      give(
+        longBars.map((_, bar) => row(bar)),
+        true,
+      ),
+    );
+    await waitFor(() => expect(container.querySelector("[aria-busy]") === null).toBe(true));
+    expect(rows().every((r) => r.style.height === "200px")).toBe(true);
+  } finally {
+    Object.assign(globalThis, { ResizeObserver: wide });
+    placed.mockRestore();
+    draws.mockRestore();
+  }
 }, 30_000);
 
 test("a worker that cannot draw leaves the score to the page", async () => {

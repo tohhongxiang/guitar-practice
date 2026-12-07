@@ -6,7 +6,13 @@ import { loadVexFlow } from "./score-vexflow";
 
 let measure: Measure | undefined;
 
-export async function drawHere(input: ScoreInput, fonts: Fonts, onRows: OnRows, stopped: () => boolean) {
+export async function drawHere(
+  input: ScoreInput,
+  fonts: Fonts,
+  onRows: OnRows,
+  stopped: () => boolean,
+  view: () => number,
+) {
   const VF = await loadVexFlow();
   // The fonts that the layout measures: those of VexFlow, and those the design draws the texts in.
   const used = ["30px Bravura", "14px Academico", "bold 14px Academico", `14px ${fonts.typed}`, `18px ${fonts.pencil}`];
@@ -18,5 +24,5 @@ export async function drawHere(input: ScoreInput, fonts: Fonts, onRows: OnRows, 
     measureWith(VF, measure);
   }
   const pause = () => new Promise<void>((resume) => setTimeout(resume));
-  await drawInSlices(render(VF, measure, fonts, input), 8, pause, onRows, stopped);
+  await drawInSlices(render(VF, measure, fonts, input, view), 8, pause, onRows, stopped);
 }

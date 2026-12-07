@@ -60,21 +60,35 @@ export function warmScore() {
 
 /**
  * Draws a score, row by row. `onRows` gets the rows as they are drawn, the last ones with `done`. `onFail` is for a
- * score that could not be drawn, as with no network to load VexFlow. Gives the function that stops the drawing.
+ * score that could not be drawn, as with no network to load VexFlow. `view` is the bar that the page looks at: a score
+ * of one bar a row draws its rows from there on first. Gives `stop`, which stops the drawing, and `look`, which says
+ * that the page looks at another bar now.
  */
-export function drawScore(input: ScoreInput, score: HTMLElement, onRows: OnRows, onFail: () => void) {
+export function drawScore(input: ScoreInput, score: HTMLElement, onRows: OnRows, onFail: () => void, view = 0) {
   const fonts = scoreFonts(score);
   const onPage = () => {
     let stopped = false;
     import("./score-here")
-      .then(({ drawHere }) => drawHere(input, fonts, onRows, () => stopped))
+      .then(({ drawHere }) =>
+        drawHere(
+          input,
+          fonts,
+          onRows,
+          () => stopped,
+          () => view,
+        ),
+      )
       .catch(() => stopped || onFail());
     return () => {
       stopped = true;
     };
   };
-  if (!canWork()) return onPage();
-  const job = ++jobs;
+  const job = canWork() ? ++jobs : 0;
+  const look = (bar: number) => {
+    if (bar !== view && waiting.has(job)) worker?.postMessage({ job, look: bar } satisfies Request);
+    view = bar;
+  };
+  if (!job) return { stop: onPage(), look };
   let stop = () => {
     if (waiting.delete(job)) worker?.postMessage({ job } satisfies Request);
   };
@@ -90,6 +104,6 @@ export function drawScore(input: ScoreInput, score: HTMLElement, onRows: OnRows,
     if (drawn) onFail();
     else stop = onPage();
   });
-  work().postMessage({ job, draw: { input, fonts, sheets: pageSheets() } } satisfies Request);
-  return () => stop();
+  work().postMessage({ job, look: view, draw: { input, fonts, sheets: pageSheets() } } satisfies Request);
+  return { stop: () => stop(), look };
 }

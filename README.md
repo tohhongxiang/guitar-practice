@@ -153,7 +153,7 @@ flowchart TD
 - **Music data.** Chord shapes come from `@tombatossals/chords-db`. The `tonal` library supplies the theory.
 - **Songs.** `loadVersions` merges each version file with the song's `metadata.json`. Zod checks the result, then the app expands it into parts and bars. A file with an error stops the load.
 - **Playback.** `lib/songs.ts` changes bars into timed notes. `lib/audio.ts` plays these notes with the guitar samples.
-- **Score.** A Web Worker draws the score. `score-render.ts` lays out each row with VexFlow and gives the row to the page as the text of an SVG. `score.tsx` keeps in the page only the rows near the view. A browser whose workers cannot measure text draws the rows on the page, a few milliseconds at a time.
+- **Score.** A Web Worker draws the score. `score-render.ts` lays out each row with VexFlow and gives the row to the page as the text of an SVG. `score.tsx` keeps in the page only the rows near the view. Where a row holds one bar (a phone), each row has its place from the start, and the worker draws the rows in view first. A browser whose workers cannot measure text draws the rows on the page, a few milliseconds at a time.
 
 ### Design
 
