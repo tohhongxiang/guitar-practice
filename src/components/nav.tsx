@@ -2,7 +2,7 @@
 
 import { GuitarIcon, MoonIcon, SunIcon } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { SlidingPill } from "@/components/sliding-pill";
 import { PAGES } from "@/lib/pages";
@@ -18,6 +18,13 @@ function toggleTheme() {
 
 export function Nav() {
   const pathname = usePathname();
+  const router = useRouter();
+  // A page loads when the pointer, a finger or the focus comes to its link, not as soon as the link shows: the bar is
+  // on every page, and the scripts of four other pages held each page up as it started.
+  const load = (e: React.SyntheticEvent) => {
+    const href = (e.target as Element).closest("a")?.getAttribute("href");
+    if (href) router.prefetch(href);
+  };
   // A click moves the pill at once, before the page arrives. It counts only until the path changes.
   const [click, setClick] = useState<{ from: string; to: string }>();
   const under = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
@@ -26,9 +33,10 @@ export function Nav() {
 
   return (
     <header data-slot="nav" className="shrink-0">
-      <nav className="flex items-center">
+      <nav className="flex items-center" onPointerOver={load} onFocus={load}>
         <Link
           href="/"
+          prefetch={false}
           data-slot="nav-brand"
           aria-current={pathname === "/" ? "page" : undefined}
           onClick={() => setClick({ from: pathname, to: "/" })}
@@ -46,6 +54,7 @@ export function Nav() {
             <Link
               key={p.href}
               href={p.href}
+              prefetch={false}
               data-slot="nav-link"
               aria-label={p.short && p.label}
               aria-current={pathname === p.href ? "page" : under(pathname, p.href) ? "true" : undefined}
