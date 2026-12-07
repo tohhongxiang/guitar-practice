@@ -484,3 +484,22 @@ test("with a video, a change of speed changes its rate where it is; the end of a
   expect(video.calls.pause).toBeGreaterThan(0);
   expect(result.current.playing).toBe(false);
 });
+
+test("the screen stays on while the song plays, and again when the page shows after it was hidden", async () => {
+  const released: number[] = [];
+  let asked = 0;
+  const request = async () => {
+    const id = ++asked;
+    return { release: async () => void released.push(id) };
+  };
+  Object.defineProperty(navigator, "wakeLock", { value: { request }, configurable: true });
+  const { result } = renderHook(() => useTransport(song));
+  expect(asked).toBe(0);
+  await act(async () => result.current.play());
+  expect(asked).toBe(1);
+  act(() => void document.dispatchEvent(new Event("visibilitychange")));
+  expect(asked).toBe(2);
+  await act(async () => result.current.pause());
+  expect(released).toEqual([2]);
+  delete (navigator as { wakeLock?: unknown }).wakeLock;
+});
