@@ -3,6 +3,8 @@
   :root {
     --margin: var(--space-4);
     --tool-gap: var(--space-1-5);
+    /* The next system moves up: the tab of the next bar comes into view (the chord names move down, in the song part). */
+    --row-gap: var(--space-4);
 
     [data-slot="nav"] > nav {
       gap: 0;
@@ -195,9 +197,6 @@
        view, and the names still sit clearly nearer their own staff than the tab above. */
     [data-slot="score"] text[font-family="sans-serif"][font-size="12pt"] {
       translate: 0 6px;
-    }
-    [data-slot="score"] [data-row] + [data-row] {
-      margin-top: var(--space-4);
     }
     /* The meta at the left, the versions beside it at the right. The names of the versions wrap before they take more
        than 40% of the row from the credit. */

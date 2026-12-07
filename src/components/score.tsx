@@ -545,7 +545,7 @@ export function Score({
       <div
         ref={host}
         {...handlers}
-        className="cursor-pointer touch-pan-y touch-pinch-zoom select-none [&_[data-row]+[data-row]]:mt-9 [&_svg]:overflow-visible [&_.vf-active_text]:fill-spot [&_[fill=black]]:fill-current [&_[stroke=black]]:stroke-current"
+        className="cursor-pointer touch-pan-y touch-pinch-zoom select-none [&_[data-row]+[data-row]]:mt-(--row-gap) [&_svg]:overflow-visible [&_.vf-active_text]:fill-spot [&_[fill=black]]:fill-current [&_[stroke=black]]:stroke-current"
       />
       {/* On the first row of the section: where the playhead waits, so in view on a phone, which has no Escape key. */}
       {section && !draft && boxed.length > 0 && (
@@ -588,9 +588,8 @@ const SKELETON = {
   notation: { staff: 71, tab: 178, height: 290 },
   tab: { staff: 0, tab: 67, height: 165 },
 };
-// The rows that the skeleton draws: what a tall screen shows. The space between two rows.
+// The rows that the skeleton draws: what a tall screen shows.
 const SKELETON_ROWS = 6;
-const ROW_GAP = 36;
 
 /** Grey staves with a mark for each note, where the score will put them, until the first rows of the score are on the
  * page. Then it is the room that the rows still to come will take, so the page is as long as the song from the start. */
@@ -622,8 +621,11 @@ function ScoreSkeleton({
     <div
       data-slot="score-skeleton"
       aria-hidden
-      className={cn("animate-pulse text-ink-soft/50 motion-reduce:animate-none [&>svg+svg]:mt-9", skip > 0 && "mt-9")}
-      style={{ height: left * (at.height + ROW_GAP) - ROW_GAP }}
+      className={cn(
+        "animate-pulse text-ink-soft/50 motion-reduce:animate-none [&>svg+svg]:mt-(--row-gap)",
+        skip > 0 && "mt-(--row-gap)",
+      )}
+      style={{ height: `calc(${left} * (${at.height}px + var(--row-gap)) - var(--row-gap))` }}
     >
       {rows.map((row, r) => (
         <svg key={r} width={width} height={at.height} className="block" stroke="currentColor" fill="currentColor">
