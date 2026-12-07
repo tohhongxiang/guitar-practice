@@ -304,3 +304,17 @@
     gap: 0;
   }
 }
+
+/* A phone, upright or on its side, while a song plays: the running head slides up out of the screen, and the score
+   takes its room. It comes back at the pause. */
+@media (max-width: 47.99rem), (max-height: 31.99rem) {
+  :root [data-slot="nav"] {
+    transition:
+      margin-top 0.24s var(--ease),
+      visibility 0.24s;
+  }
+  :root[data-playing] [data-slot="nav"] {
+    margin-top: calc(-1 * (var(--head) + var(--hairline)));
+    visibility: hidden;
+  }
+}

@@ -71,6 +71,12 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
   // The video plays at the volume of the part on show.
   const level = transport.volumes[part];
   useEffect(() => video?.setVolume(level), [video, level]);
+  // While the song plays, a small screen gives the running head's room to the score (phone.css).
+  useEffect(() => {
+    if (state !== "playing") return;
+    document.documentElement.toggleAttribute("data-playing", true);
+    return () => document.documentElement.removeAttribute("data-playing");
+  }, [state]);
   // A stopped video shows the frame at the playhead.
   useEffect(() => {
     if (!video || playing) return;

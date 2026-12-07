@@ -2,6 +2,7 @@
 @media (prefers-reduced-motion: reduce) {
   :root {
     [data-slot="pill"],
+    [data-slot="nav"],
     [data-variant],
     [data-slot="slider-thumb"],
     [data-slot="song-title"] {
