@@ -478,12 +478,15 @@ export function Score({
       pass = { row, section, from, end, next };
     }
     const along = pass.next ? (pos - pass.from) / (pass.end - pass.from) : 0;
-    // The first row of a section comes after its last one: the row over it is not in view.
-    const [a, b] = [topIn(box, section && boxes[section.from]?.row === row ? row : before(row)), topIn(box, row)];
+    const [a, b] = [topIn(box, before(row)), topIn(box, row)];
     const off = a + along * (b - a) - ROW_MARGIN - box.scrollTop;
     box.scrollTop += Math.abs(off) <= CATCH ? off : Math.sign(off) * Math.max(CATCH, Math.abs(off) / 5);
     glided.current = { top: box.scrollTop, pass };
   });
+  // A pause ends the glide: a scroll of the reader before the next Play holds nothing.
+  useEffect(() => {
+    if (!follow) glided.current = {};
+  }, [follow]);
   const { subscribe } = playhead;
   useEffect(
     () =>

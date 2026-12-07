@@ -546,14 +546,14 @@ test("while the song plays, the page glides from the row before the playhead's r
       pos = p;
       for (let i = 0; i < 60; i++) for (const l of listeners) l();
     });
-  const score = (section: Section | null) => (
+  const score = (section: Section | null, follow = true) => (
     <Score
       song={four}
       bars={fourBars}
       notation
       playhead={playhead}
       noteAt={(p) => eventAt(events, p)}
-      follow
+      follow={follow}
       onSeek={() => {}}
       {...noSection}
       section={section}
@@ -572,12 +572,19 @@ test("while the song plays, the page glides from the row before the playhead's r
     expect(scrolled).toBe(700);
     play(36);
     expect(scrolled).toBeCloseTo(300 + 75 - 12);
-    // A section of one bar plays again and again: the page stays still, with its row at the top of the view.
+    // A scroll during a pause holds nothing: Play takes the page back to the playhead.
+    rerender(score(null, false));
+    scrolled = 0;
+    rerender(score(null));
+    play(36);
+    expect(scrolled).toBeCloseTo(300 + 75 - 12);
+    // A section of one bar plays again and again: the page stays still, with the row before it in view, where its
+    // count-in plays.
     rerender(score({ from: 2, to: 2 }));
     play(40);
-    expect(scrolled).toBeCloseTo(600 - 12);
+    expect(scrolled).toBeCloseTo(300 - 12);
     play(46);
-    expect(scrolled).toBeCloseTo(600 - 12);
+    expect(scrolled).toBeCloseTo(300 - 12);
   } finally {
     rect.mockRestore();
     keys.forEach((key, i) => {
