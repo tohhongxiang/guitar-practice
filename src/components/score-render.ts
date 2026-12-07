@@ -32,7 +32,7 @@ import {
   wave,
 } from "./score-marks";
 import { BAR_NUMBER_ROOM, rowLayout } from "./score-layout";
-import { type Fonts, type Measure, type RowContext, rowContext, type SvgNode } from "./score-svg";
+import { type Fonts, type Measure, rowContext, type SvgNode } from "./score-svg";
 import type { VF } from "./score-vexflow";
 
 /** A row as drawn: the text of its SVG and its height, the index of its first bar, where each of its bars is, and
@@ -55,11 +55,12 @@ export type ScoreInput = {
   width: number;
   barMin: number;
 };
-type Anchor<N> = End<N> & { row: RowContext };
-/** What a string sounds: where it was last drawn, its fret, and whether it is bent in steps (`bent`: see tabText). */
-type Held = { stave?: Anchor<VexFlow.StaveNote>; tab?: Anchor<VexFlow.TabNote>; fret: number | null; bent?: boolean };
-/** What goes on from one bar to the next: each string's sound, and the last slash, which a tied slash joins. */
-type Carry = { strings: Held[]; slash?: Anchor<VexFlow.StaveNote> };
+/** What a string sounds: its fret, whether the tab printed a number for it, and whether it is bent in steps (`bent`:
+ * see tabText). */
+type Held = { fret: number | null; printed: boolean; bent?: boolean };
+/** What goes on from one bar to the next: each string's sound, and whether a slash is there for a tied slash to join.
+ * It says nothing of where a note was drawn: a row needs the bars before it, not their drawing. */
+type Carry = { strings: (Held | undefined)[]; slash: boolean };
 // Bravura's one-bar repeat sign.
 const SIMILE = "\uE500";
 
@@ -103,6 +104,31 @@ function tabText(n: SongNote, bent: boolean) {
   if (n.harmonic) return `<${n.fret}>`;
   return n.trill === undefined ? String(n.fret) : `${n.fret}(${n.trill})`;
 }
+/** What a string holds once it sounds a note. `printed`: the tab prints the note. `inTab`: the tab prints a note of
+ * its chord. A note that is tied to the one before, or lets its bend down, goes on with what the string held. */
+const hold = (n: SongNote, prev: Held | undefined, printed: boolean, inTab: boolean): Held =>
+  (n.tie || n.release) && prev
+    ? { ...prev, printed: printed || prev.printed, bent: stepBend(n) }
+    : { fret: n.fret, printed: inTab };
+
+/** What goes on into bar `end`, from the bars before it. */
+function carryInto(bars: Bar[], notation: boolean, end: number) {
+  let carry: Carry = { strings: [], slash: false };
+  for (const bar of bars.slice(0, end)) {
+    // A one-bar repeat sign stands for the notes: nothing ties across it.
+    if (bar.simile) carry = { strings: [], slash: false };
+    else
+      for (const e of bar.events) {
+        const printed = e.notes.map((n) => tabText(n, !!carry.strings[n.string]?.bent) !== null);
+        e.notes.forEach((n, i) => {
+          carry.strings[n.string] = hold(n, carry.strings[n.string], printed[i], printed.includes(true));
+        });
+        if (e.slash) carry.slash = notation;
+      }
+  }
+  return carry;
+}
+
 // The width of one character of a fret number as the design types it (score.css), and the clear space after a number.
 const TAB_DIGIT = 8;
 const TAB_GAP = 4;
@@ -141,11 +167,15 @@ export function fitWidths(need: number[], total: number) {
   return need.map((x) => Math.max(x, rest / n));
 }
 
+/** Draws the rows of a score, from the first one on. A score with one bar a row draws each row alone: its next row is
+ * always the first one with no drawing from bar `view()` on, the bar that the page looks at, and the rows over it
+ * come last. */
 export function* render(
   VF: VF,
   measure: Measure,
   fonts: Fonts,
   { song, bars, notation, tab: showTab, lyrics: showLyrics, width, barMin }: ScoreInput,
+  view: () => number = () => 0,
 ): Generator<RowDrawing, void> {
   const { lead, perRow, evenW } = rowLayout(width, notation, barMin, bars.length);
   /** The width that the bars of a full row share. */
@@ -166,7 +196,10 @@ export function* render(
   const staveY = chordY + 16;
   const tabY = notation ? staveY + 95 : chordY;
   const height = new VF.TabStave(0, tabY, 100).getYForLine(5) + 34;
-  let carry: Carry = { strings: [] };
+  // The bars with no drawing yet, of a score that can draw its rows in any order.
+  const todo = perRow === 1 ? bars.map(() => true) : undefined;
+  const start = Math.max(0, todo?.indexOf(true, view()) ?? 0);
+  let carry = carryInto(bars, notation, start);
   // Tab numbers are centred on a note's x, noteheads start there: move the tab half a head right to line them up.
   const halfHead = notation ? new VF.StaveNote({ keys: ["b/4"], duration: "q" }).getGlyphWidth() / 2 : 0;
 
@@ -178,7 +211,7 @@ export function* render(
   let shares: number[] | undefined;
   let tries = 0;
   let kept: number[] = [];
-  for (let first = 0; first < bars.length; ) {
+  for (let first = start; first < bars.length; ) {
     const carried = { strings: [...carry.strings], slash: carry.slash };
     const whole = Math.min(perRow, bars.length - first);
     count ||= whole;
@@ -200,7 +233,12 @@ export function* render(
     ctx.setStrokeStyle("currentColor");
     ctx.setBackgroundFillStyle("var(--paper)");
     const overTab = rowMarks(ctx);
-    const onThisRow = <N>(from: Anchor<N>) => (from.row === ctx ? from : null);
+    // Where this row drew the last note of each string, on the staff and in the tab, and its last slash: a tie or a
+    // slide starts there. One that comes from the row before has no start in this row.
+    const on: { stave: End<VexFlow.StaveNote>[]; tab: End<VexFlow.TabNote>[]; slash?: End<VexFlow.StaveNote> } = {
+      stave: [],
+      tab: [],
+    };
     // The gap between the staves is laid out once the row is drawn: these record what went into it.
     const notationParts: SvgNode[] = [];
     const labels: (() => Overlay[])[] = [];
@@ -232,7 +270,7 @@ export function* render(
 
       const staveNotes: VexFlow.StemmableNote[] = [];
       // A one-bar repeat sign stands for the notes: nothing ties across it.
-      if (bar.simile) carry = { strings: [] };
+      if (bar.simile) carry = { strings: [], slash: false };
       const held = carry.strings;
       const tabNotes: (VexFlow.TabNote | VexFlow.GhostNote)[] = [];
       const staveLinks: StaveLink[] = [];
@@ -331,10 +369,10 @@ export function* render(
         tabNotes.push(tn);
 
         if (e.slash) {
-          const prev = carry.slash;
-          if (e.slash === "tied" && prev)
-            staveLinks.push({ kind: "curve", from: onThisRow(prev), to: { note: sn, index: 0 } });
-          carry.slash = notation ? { note: sn, index: 0, row: ctx } : undefined;
+          if (e.slash === "tied" && carry.slash)
+            staveLinks.push({ kind: "curve", from: on.slash ?? null, to: { note: sn, index: 0 } });
+          carry.slash = notation;
+          on.slash = { note: sn, index: 0 };
         }
 
         const graced = notes
@@ -436,16 +474,16 @@ export function* render(
           // A note the string sounds without a new stroke is joined to the one before: a tie, a slur, a slide.
           if (prev && (n.tie || n.hammer || n.slide || (n.release && prev.bent))) {
             const toHigherFret = (n.fret ?? 0) > (prev.fret ?? 0);
-            if (prev.stave) {
-              const between = { from: onThisRow(prev.stave), to: { note: sn, index: si } };
+            if (notation) {
+              const between = { from: on.stave[n.string] ?? null, to: { note: sn, index: si } };
               const middleOfChord = (notes.length - 1) / 2;
               const side = si < middleOfChord ? "below" : si > middleOfChord ? "above" : undefined;
               staveLinks.push(
                 n.slide ? { kind: "slide", toHigherFret, ...between } : { kind: "curve", side, ...between },
               );
             }
-            if (prev.tab && ti >= 0 && tn instanceof VF.TabNote && (n.slide || n.hammer)) {
-              const between = { from: onThisRow(prev.tab), to: { note: tn, index: ti } };
+            if (prev.printed && ti >= 0 && tn instanceof VF.TabNote && (n.slide || n.hammer)) {
+              const between = { from: on.tab[n.string] ?? null, to: { note: tn, index: ti } };
               if (n.slide) tabLinks.push({ kind: "slide", toHigherFret, ...between });
               else {
                 const letter = chordHasLetter ? undefined : toHigherFret ? "H" : "P";
@@ -454,21 +492,13 @@ export function* render(
               }
             }
           }
-          const stavePart = notation ? { note: sn, index: si, row: ctx } : undefined;
-          held[n.string] =
-            (n.tie || n.release) && prev
-              ? {
-                  ...prev,
-                  stave: stavePart,
-                  // What follows leaves from a number printed in brackets.
-                  ...(ti >= 0 && tn instanceof VF.TabNote && { tab: { note: tn, index: ti, row: ctx } }),
-                  bent: stepBend(n),
-                }
-              : {
-                  stave: stavePart,
-                  tab: tn instanceof VF.TabNote ? { note: tn, index: ti, row: ctx } : undefined,
-                  fret: n.fret,
-                };
+          const goesOn = (n.tie || n.release) && prev;
+          held[n.string] = hold(n, prev, ti >= 0, tn instanceof VF.TabNote);
+          on.stave[n.string] = { note: sn, index: si };
+          // A note that goes on with what the string held, and prints no number: what follows leaves from the number
+          // printed before it.
+          if (tn instanceof VF.TabNote && (ti >= 0 || !goesOn)) on.tab[n.string] = { note: tn, index: ti };
+          else if (!goesOn) delete on.tab[n.string];
         });
       }
 
@@ -701,6 +731,12 @@ export function* render(
     drawing.svg = ctx.markup();
     drawing.height = bottom;
     yield drawing;
+    if (!todo) continue;
+    todo[drawing.bar] = false;
+    let next = todo.indexOf(true, view());
+    if (next < 0) next = todo.indexOf(true);
+    if (next < 0) return;
+    if (next !== first) carry = carryInto(bars, notation, (first = next));
   }
 }
 
