@@ -270,8 +270,8 @@
       padding-inline: var(--space-1);
     }
     /* A scale has no chord names: the next system moves up into their space. */
-    [data-slot="scroller"] [data-slot="score"] [data-row] + [data-row] {
-      margin-top: calc(-1 * var(--space-6));
+    [data-slot="scroller"] [data-slot="score"] {
+      --row-gap: calc(-1 * var(--space-6));
     }
 
     main[data-slot="page"][data-page="song"] > [data-slot="score-gap"] {

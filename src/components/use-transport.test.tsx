@@ -497,9 +497,17 @@ test("the screen stays on while the song plays, and again when the page shows af
   expect(asked).toBe(0);
   await act(async () => result.current.play());
   expect(asked).toBe(1);
-  act(() => void document.dispatchEvent(new Event("visibilitychange")));
+  // The browser lets the lock go when the page is hidden. The page asks for none until it shows again.
+  const shown = (state: string) => {
+    Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+  };
+  shown("hidden");
+  expect(asked).toBe(1);
+  shown("visible");
   expect(asked).toBe(2);
   await act(async () => result.current.pause());
   expect(released).toEqual([2]);
   delete (navigator as { wakeLock?: unknown }).wakeLock;
+  Reflect.deleteProperty(document, "visibilityState");
 });

@@ -1,7 +1,7 @@
 import { expect, mock, spyOn, test } from "bun:test";
 import { act, createEvent, fireEvent, render, waitFor } from "@testing-library/react";
 import { SONGS } from "@/lib/library";
-import { loadSong, type Section, timeline } from "@/lib/songs";
+import { eventAt, loadSong, type Section, timeline } from "@/lib/songs";
 import { Score } from "./score";
 import * as vexflow from "./score-vexflow";
 import { fitWidths } from "./score-render";
@@ -499,4 +499,91 @@ test("the playhead moves on through a note to the next, and the lead shows where
   // So does a section that ends at the bar: its loop goes back.
   rerender(score(1.5, null, undefined, { from: 0, to: 0 }));
   expect(left("playhead")).toBeLessThan((second + third) / 2);
+});
+
+test("while the song plays, the page glides from the row before the playhead's row to that row", async () => {
+  // Four rows of one bar each, 300px apart, in a view 800px high that the page scrolls.
+  const four = loadSong({
+    slug: "g",
+    title: "G",
+    artist: "T",
+    bpm: 100,
+    key: "C",
+    parts: [{ name: "G", bars: ["e0:16", "e1:16", "e2:16", "e3:16"] }],
+  });
+  const fourBars = four.parts[0].bars;
+  const events = timeline(fourBars);
+  let scrolled = 0;
+  const page = document.documentElement;
+  const keys = ["scrollTop", "clientHeight"];
+  const originals = keys.map((key) => Object.getOwnPropertyDescriptor(page, key));
+  Object.defineProperty(page, "scrollTop", {
+    configurable: true,
+    get: () => scrolled,
+    set: (v: number) => {
+      scrolled = Math.max(0, v);
+    },
+  });
+  Object.defineProperty(page, "clientHeight", { configurable: true, value: 800 });
+  const rect = spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    const row = this.hasAttribute("data-row");
+    const top = row && this.parentElement ? [...this.parentElement.children].indexOf(this) * 300 - scrolled : 0;
+    return { top, bottom: row ? top + 290 : 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: top } as DOMRect;
+  });
+  let pos = 0;
+  const listeners = new Set<() => void>();
+  const playhead = {
+    getPos: () => pos,
+    getLead: () => null,
+    subscribe: (l: () => void) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+  };
+  /** The playhead goes to `p`, for as many frames as the page takes to get where it goes. */
+  const play = (p: number) =>
+    act(() => {
+      pos = p;
+      for (let i = 0; i < 60; i++) for (const l of listeners) l();
+    });
+  const score = (section: Section | null) => (
+    <Score
+      song={four}
+      bars={fourBars}
+      notation
+      playhead={playhead}
+      noteAt={(p) => eventAt(events, p)}
+      follow
+      onSeek={() => {}}
+      {...noSection}
+      section={section}
+      barMin={2000}
+    />
+  );
+  try {
+    const { container, rerender } = render(score(null));
+    await waitFor(() => expect(container.querySelectorAll("[data-row] svg")).toHaveLength(4), { timeout: 10_000 });
+    // Half way through the second bar: half way from the first row to the second, less the room over a row.
+    play(24);
+    expect(scrolled).toBeCloseTo(150 - 12);
+    // The reader scrolls: the page stays there while the playhead is in the same row, and goes on at the next one.
+    scrolled = 700;
+    play(28);
+    expect(scrolled).toBe(700);
+    play(36);
+    expect(scrolled).toBeCloseTo(300 + 75 - 12);
+    // A section of one bar plays again and again: the page stays still, with its row at the top of the view.
+    rerender(score({ from: 2, to: 2 }));
+    play(40);
+    expect(scrolled).toBeCloseTo(600 - 12);
+    play(46);
+    expect(scrolled).toBeCloseTo(600 - 12);
+  } finally {
+    rect.mockRestore();
+    keys.forEach((key, i) => {
+      const original = originals[i];
+      if (original) Object.defineProperty(page, key, original);
+      else Reflect.deleteProperty(page, key);
+    });
+  }
 });
