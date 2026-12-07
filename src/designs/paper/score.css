@@ -1,4 +1,22 @@
 /* 11. The song and the score */
+/* The fonts of VexFlow, which it names in each row it draws: Bravura for the music signs, Academico for the texts it
+   measures. They are files of the design, so the worker that draws the score loads the same ones (score-engine.ts). */
+@font-face {
+  font-family: Bravura;
+  src: url("./bravura.woff2") format("woff2");
+  font-display: block;
+}
+@font-face {
+  font-family: Academico;
+  src: url("./academico.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: Academico;
+  src: url("./academico-bold.woff2") format("woff2");
+  font-weight: bold;
+  font-display: swap;
+}
 :root {
   [data-slot="versions"] {
     gap: var(--space-2);
@@ -43,13 +61,13 @@
        The music signs on the tab (pick strokes, a dead note, vibrato) are texts too, in Bravura at 30pt: they keep their size. */
     .vf-tabnote text:not([font-size="30pt"], [font-family*="Bravura"]),
     text[font-family="Academico"] {
-      font-family: var(--font-paper-typed), Bravura, monospace;
+      font-family: var(--font-score-typed);
       font-size: 14px;
       letter-spacing: -0.04em;
     }
     /* The bar numbers: typed too. They inherit VexFlow's text face from the SVG, so they are set here by place. */
     svg > g > text {
-      font-family: var(--font-paper-typed), Bravura, monospace;
+      font-family: var(--font-score-typed);
     }
     /* The words over the tab (P.M., let ring, a change of capo or tempo) and the dynamics are pencilled in the hand.
        VexFlow measured them in a sans-serif: the hand at 13px has about the same width, so the dashes still clear them. */
@@ -62,14 +80,15 @@
       font-size: 18px;
     }
     /* The chord names over the staff: the cue a player reads while playing, a step larger than the marks on the tab.
-       The layout measures each name as this rule draws it (score-render.ts). */
+       The layout measures each name as this rule draws it: fontOf in score-svg.ts has the rules for the texts of a
+       score, and a change to one here is a change there. */
     text[font-family="sans-serif"][font-size="12pt"] {
       fill: var(--ink);
       font-size: 18px;
       font-weight: 500;
     }
     /* The lyrics under the tab: pencilled, as the words written under a tune. The layout measures each word as
-       this rule draws it (score-render.ts). */
+       this rule draws it (score-svg.ts). */
     text[font-family="lyric"] {
       fill: var(--ink);
       font-family: var(--font-pencil);

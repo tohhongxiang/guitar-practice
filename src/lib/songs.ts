@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Click, Hit } from "./audio";
-import { STRING_NAMES, TUNING } from "./music";
+import { STRING_NAMES, TUNING } from "./tuning";
 
 const BAR = 16;
 const BEAT = 4;
@@ -125,6 +125,9 @@ export type Song = {
   parts: Part[];
 };
 
+/** Whether a bar has a section letter or words over it, in the band over the chord names. */
+export const headed = (bar: Bar) => !!(bar.section || bar.text || bar.times);
+
 const isDynamic = (mark: Mark): mark is Dynamic => Object.hasOwn(DYNAMICS, mark.name);
 
 const sixteenths = (s: string) => {
@@ -137,10 +140,18 @@ const NOTE = new RegExp(
     .join("")
     .replace(/[\\\]^-]/g, "\\$&")}]|[NP]\d+)*)$`,
 );
-const techniques = (marks = "") =>
-  Object.fromEntries(
-    Object.entries(MARKS).map(([name, letters]) => [name, [...letters].some((l) => marks.includes(l))]),
-  ) as Record<Technique, boolean>;
+// A long song has thousands of notes and few ways to play them: each run of marks is read once.
+const marked = new Map<string, Record<Technique, boolean>>();
+function techniques(marks = "") {
+  let found = marked.get(marks);
+  if (!found) {
+    found = Object.fromEntries(
+      Object.entries(MARKS).map(([name, letters]) => [name, [...letters].some((l) => marks.includes(l))]),
+    ) as Record<Technique, boolean>;
+    marked.set(marks, found);
+  }
+  return found;
+}
 const ACCENT = 1.4;
 // How far each string of a rolled chord sounds after the one below it, in sixteenths.
 const ROLL = 1 / 4;
@@ -165,7 +176,16 @@ const slideOff = (n: SongNote) => (n.slideUp ? "up" : n.slideOut ? "down" : unde
 /** How far a bend goes, in semitones: a whole step unless marked half or quarter. */
 export const bendAmount = (n: SongNote) => (n.halfBend ? 1 : n.quarterBend ? 0.5 : n.bend || n.preBend ? 2 : 0);
 
+// The notes of each chord as it is written, read once: a song plays the same few chords many times.
+const chords = new Map<string, SongNote[]>();
+/** The notes of an event. Each event has notes of its own. */
 function parseNotes(notes: string, src: string): SongNote[] {
+  let found = chords.get(notes);
+  if (!found) chords.set(notes, (found = readNotes(notes, src)));
+  return found.map((n) => ({ ...n }));
+}
+
+function readNotes(notes: string, src: string): SongNote[] {
   if (notes === "r") return [];
   if (notes === "ps") return [{ string: 0, fret: null, scrape: true, ...techniques() }];
   return notes.split("+").map((n) => {
@@ -285,6 +305,21 @@ export const noteMidi = (n: SongNote, chord: SongNote[], capo = 0) =>
       ? HARMONICS[n.fret]
       : n.fret + overtone(n) + (stepBend(n) ? bendAmount(n) : 0));
 
+/** The pitches of the notes of a song as they are fretted, grace notes too: the samples to load when its page opens.
+ * This does not play the song through, as `schedule` does: a bend or a slide to a pitch that no note frets loads its
+ * sample at Play. */
+export function songMidis(song: Song) {
+  const midis = new Set<number>();
+  for (const { bars } of song.parts)
+    for (const bar of bars)
+      for (const { notes } of bar.events)
+        for (const n of notes) {
+          midis.add(noteMidi(n, notes, bar.capo));
+          if (n.grace !== undefined) midis.add(TUNING[n.string] + (bar.capo ?? 0) + n.grace);
+        }
+  return [...midis];
+}
+
 /** How far above the fretted note an artificial or pinched harmonic sounds. */
 const overtone = (n: SongNote) =>
   n.touch !== undefined ? HARMONICS[n.touch - (n.fret ?? 0)] : n.artificial ? 12 : n.pinch ? PINCH : 0;
@@ -355,9 +390,21 @@ export function timeline(bars: Bar[], feel = straight) {
   return bars.flatMap((bar, b) => bar.events.map((event) => ({ event, bar: b, start: feel(starts[b] + event.at) })));
 }
 
+/** The event that plays at a position: the last one of a timeline that starts at or before it, or -1. The playhead
+ * asks on each frame, so this halves the timeline at each step: a long song has thousands of events. */
+export function eventAt(events: { start: number }[], pos: number) {
+  let [low, high] = [0, events.length];
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (events[middle].start <= pos) low = middle + 1;
+    else high = middle;
+  }
+  return low - 1;
+}
+
 /** How far a position has gone into the event that plays there, from 0 to 1: up to the start of the next event. */
 export function along(events: ReturnType<typeof timeline>, pos: number) {
-  const i = events.findLastIndex((e) => e.start <= pos);
+  const i = eventAt(events, pos);
   const e = events[i];
   if (!e) return 0;
   const end = events[i + 1]?.start ?? e.start + e.event.length;

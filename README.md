@@ -119,7 +119,8 @@ flowchart TD
         list["Song list and sidebar"]
         player["Song player"]
         transport["transport.tsx, use-transport.ts, use-hotkeys.ts<br/>play, pause, speed, position, section, keys"]
-        score["score.tsx<br/>notation and tab"]
+        score["score.tsx<br/>the rows near the view"]
+        engine["score-worker.ts, score-render.ts<br/>draws the rows in a worker"]
 
         music["lib/music.ts"]
         songs["lib/songs.ts"]
@@ -137,12 +138,13 @@ flowchart TD
     transport --> songs
     transport --> audio
     score --> songs
-    score --> music
-    songs --> music
+    score -- bars --> engine
+    engine -- rows as SVG --> score
+    engine --> music
 
     music --> libs["chords-db, tonal"]
     songs --> json[("src/songs/*/*.json")]
-    score --> vexflow["VexFlow"]
+    engine --> vexflow["VexFlow"]
     audio --> samples[("public/samples/guitar")]
     audio --> webaudio["Web Audio API"]
 ```
@@ -151,6 +153,7 @@ flowchart TD
 - **Music data.** Chord shapes come from `@tombatossals/chords-db`. The `tonal` library supplies the theory.
 - **Songs.** `loadVersions` merges each version file with the song's `metadata.json`. Zod checks the result, then the app expands it into parts and bars. A file with an error stops the load.
 - **Playback.** `lib/songs.ts` changes bars into timed notes. `lib/audio.ts` plays these notes with the guitar samples.
+- **Score.** A Web Worker draws the score. `score-render.ts` lays out each row with VexFlow and gives the row to the page as the text of an SVG. `score.tsx` keeps in the page only the rows near the view. A browser whose workers cannot measure text draws the rows on the page, a few milliseconds at a time.
 
 ### Design
 

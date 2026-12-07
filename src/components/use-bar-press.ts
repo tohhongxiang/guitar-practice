@@ -1,7 +1,12 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 import type { Section } from "@/lib/songs";
 import { scroller } from "@/lib/utils";
-import type { BarBox, Drawn } from "./score-render";
+
+/** Where a bar is drawn: its row, and its place in the row. */
+export type BarBox = { row: HTMLElement; x: number; width: number };
+/** A note as drawn: its row and its place in it, its bar (an index in the bars drawn), and the ids of the parts of
+ * the row that draw it. */
+export type Drawn = { ids: string[]; x: number; row: HTMLElement; bar: number };
 
 type Point = { x: number; y: number };
 /** A press on the score: its bar, where it began, where the pointer is now, the box that scrolls the score, and whether

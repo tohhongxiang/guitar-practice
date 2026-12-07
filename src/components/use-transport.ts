@@ -10,10 +10,12 @@ import {
   schedule,
   secondsPerSixteenth,
   sectionSpan,
+  songMidis,
   tempoScale,
   unwarp,
   warp,
 } from "@/lib/songs";
+import { whenIdle } from "@/lib/utils";
 import { songPos, videoTime } from "@/lib/video-sync";
 import type { VideoClock } from "./youtube";
 
@@ -332,8 +334,9 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
     return () => cancelAnimationFrame(raf);
   }, [state]);
 
-  // The samples load while the page is open, not at the tap on Play.
-  useEffect(() => preload(schedule(song, 0, 1, null).hits.map((h) => h.midi)), [song]);
+  // The samples load while the page is open, not at the tap on Play: once the page has nothing else to do, as making
+  // the audio holds a slow phone up for tens of milliseconds.
+  useEffect(() => whenIdle(() => preload(songMidis(song))), [song]);
 
   useEffect(() => volumes.forEach((v, i) => setVolume(v, i)), [volumes]);
   useEffect(() => setVolume(metronome, "metronome"), [metronome]);

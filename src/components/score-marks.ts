@@ -1,11 +1,12 @@
 // The marks VexFlow does not draw itself: chord names, headings, signs over the staves, and the lines and letters laid
 // over the tab of a row.
-import type * as VexFlow from "vexflow/bravura";
+import type * as VexFlow from "vexflow/core";
 import { pretty } from "@/lib/music";
 import type { Bar } from "@/lib/songs";
+import { type RowContext, SvgNode } from "./score-svg";
 import type { VF } from "./score-vexflow";
 
-export type Context = VexFlow.RenderContext;
+export type Context = RowContext;
 export type BarDrawing = {
   ctx: Context;
   bar: Bar;
@@ -15,11 +16,6 @@ export type BarDrawing = {
 };
 // The clear space after a chord name.
 export const NAME_GAP = 6;
-
-let pen: CanvasRenderingContext2D | null | undefined;
-
-/** Whether a bar has a section letter or words over it, in the band over the chord names. */
-export const headed = (bar: Bar) => !!(bar.section || bar.text || bar.times);
 
 /** Something laid over the tab: it spans x0..x1 and reaches `height` above its baseline and `depth` below. */
 export type Overlay = { x0: number; x1: number; height: number; depth: number; draw: (y: number) => void };
@@ -127,26 +123,6 @@ export function rowMarks(ctx: Context) {
 }
 type RowMarks = ReturnType<typeof rowMarks>;
 
-/** Where each part of a group's drawing reaches: its x-range, top and bottom. */
-export function ink(g: SVGGElement) {
-  pen ??= document.createElement("canvas").getContext("2d");
-  return [...g.querySelectorAll<SVGGraphicsElement>("path, rect, text")].flatMap((el) => {
-    if (el instanceof SVGTextElement && pen) {
-      // SVG boxes text by its font's full height, several times a music glyph's: measure the glyph itself.
-      const style = getComputedStyle(el);
-      pen.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-      const m = pen.measureText(el.textContent ?? "");
-      const [x, y] = [Number(el.getAttribute("x")), Number(el.getAttribute("y"))];
-      return [{ x0: x, x1: x + m.width, top: y - m.actualBoundingBoxAscent, bottom: y + m.actualBoundingBoxDescent }];
-    }
-    const box = el.getBBox();
-    // VexFlow leaves some empty paths, boxed at 0,0
-    return box.width || box.height
-      ? [{ x0: box.x, x1: box.x + box.width, top: box.y, bottom: box.y + box.height }]
-      : [];
-  });
-}
-
 /** The x of a time in a bar (in sixteenths from its start): at its note, or between two notes. */
 function timeX({ bar, tab, tabNotes }: BarDrawing, t: number) {
   const k = bar.events.findLastIndex((e) => e.at <= t + 1e-6);
@@ -181,19 +157,19 @@ export function drawName(ctx: Context, name: string, x: number, y: number) {
 // The least size a name or an instruction is drawn at, in px: smaller is hard to read.
 const LEAST_SIZE = 11;
 /** Draws a text smaller, by `scale`, but not smaller than LEAST_SIZE. */
-const shrink = (text: SVGTextElement, scale: number) =>
-  (text.style.fontSize = `${Math.max(LEAST_SIZE, parseFloat(getComputedStyle(text).fontSize) * scale)}px`);
+const shrink = (ctx: Context, text: SvgNode, scale: number) =>
+  (text.style.fontSize = `${Math.max(LEAST_SIZE, ctx.sizeOf(text) * scale)}px`);
 
 /** The last resort for the chord names of a row, in order: a name that would still run into the next name, or past
  * `right`, moves left off its note, and so do the names before it. Names that are longer together than the row, as
  * four long names over the one bar of a row on a phone, are drawn smaller until they fit, down to the least size. */
-export function fitNames(names: SVGTextElement[], right: number) {
+export function fitNames(ctx: Context, names: SvgNode[], right: number) {
   const room = right - NAME_GAP * (names.length - 1);
-  const total = names.reduce((sum, name) => sum + name.getComputedTextLength(), 0);
-  if (total > room) for (const name of names) shrink(name, room / total);
+  const total = names.reduce((sum, name) => sum + ctx.widthOf(name), 0);
+  if (total > room) for (const name of names) shrink(ctx, name, room / total);
   let limit = right;
   for (const name of names.toReversed()) {
-    const x = Math.min(Number(name.getAttribute("x")), limit - name.getComputedTextLength());
+    const x = Math.min(Number(name.getAttribute("x")), limit - ctx.widthOf(name));
     name.setAttribute("x", String(x));
     limit = x - NAME_GAP;
   }
@@ -202,7 +178,7 @@ export function fitNames(names: SVGTextElement[], right: number) {
   for (const name of names) {
     const x = Math.max(Number(name.getAttribute("x")), start);
     name.setAttribute("x", String(x));
-    start = x + name.getComputedTextLength() + NAME_GAP;
+    start = x + ctx.widthOf(name) + NAME_GAP;
   }
 }
 
@@ -342,22 +318,22 @@ export function drawHeadings(ctx: Context, bar: Bar, x: number, width: number, r
   const timesX = times ? x + width - ctx.measureText(times).width - 4 : right;
   if (bar.text) {
     ctx.fillText(bar.text, textX, 14);
-    // The score draws in SVG: the text is the last element drawn. Its font is the design's, measured as drawn.
-    const text = (ctx as VexFlow.SVGContext).parent.lastElementChild as SVGTextElement;
+    // Its font is the design's, measured as the page draws it.
+    const text = ctx.lastText();
     // It ends before "Play 3 times" on its bar, or at the end of the row.
     const room = Math.min(right, timesX - 8) - textX;
-    if (text.getComputedTextLength() > room) shrink(text, room / text.getComputedTextLength());
+    if (ctx.widthOf(text) > room) shrink(ctx, text, room / ctx.widthOf(text));
     // Still too long at the least size: it ends with an ellipsis after its last whole word, and keeps all of it as
     // its title.
-    if (text.getComputedTextLength() > room) {
+    if (ctx.widthOf(text) > room) {
       const words = bar.text.split(" ");
-      while (words.length > 1 && text.getComputedTextLength() > room) {
+      while (words.length > 1 && ctx.widthOf(text) > room) {
         words.pop();
         text.textContent = `${words.join(" ")}…`;
       }
-      const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+      const title = new SvgNode("title");
       title.textContent = bar.text;
-      text.append(title);
+      text.appendChild(title);
     }
   }
   if (times) ctx.fillText(times, timesX, 14);

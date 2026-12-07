@@ -58,6 +58,9 @@
   /* The hand for marks in the music: a note sign in it (the tempo's crotchet) comes from the notation's own font. */
   --font-pencil:
     var(--font-paper-hand), var(--font-paper-hand-ext), var(--font-paper-accidentals), Bravura, "Segoe Print", cursive;
+  /* The typed numbers of a score: a music sign in them (a dead note) comes from the notation's own font. The score
+     engine measures texts in this stack and in the pencil's (score-engine.ts). */
+  --font-score-typed: var(--font-paper-typed), Bravura, monospace;
   /* The typed steps. A typewriter letter is wide: these are a step under the steps of the hand. */
   --type-xs: 0.75rem;
   --type-sm: 0.9375rem;

@@ -5,15 +5,21 @@ import { type BarEntry, loadSong } from "@/lib/songs";
 
 const textWidth = (text: string | null) => (text ?? "").length * 6;
 
-// happy-dom has the text measurements of SVG, and they all give 0: the stubs go where it keeps them.
-const svgText = Object.getPrototypeOf(Object.getPrototypeOf(SVGTextElement.prototype)) as object;
+/** The width that the score gives a text it drew, in these tests: 6px a letter at 16px, as the canvas stub measures.
+ * The score sizes a text as the design draws it (score-svg.ts): a fret number is typed at 14px with its letters 0.56px
+ * closer, a word of the lyrics is 15px, a chord name 18px, or the size the score shrank it to. */
+export function drawnWidth(text: Element) {
+  const fret = !!text.closest(".vf-tabnote");
+  const size =
+    parseFloat((text as SVGElement).style.fontSize) ||
+    (fret ? 14 : text.getAttribute("font-family") === "lyric" ? 15 : 18);
+  return (text.textContent ?? "").length * ((6 * size) / 16 - (fret ? 0.56 : 0));
+}
 
 export function stubMeasurements() {
   const stubbed: [object, string][] = [
     [globalThis, "ResizeObserver"],
     [HTMLCanvasElement.prototype, "getContext"],
-    [svgText, "getComputedTextLength"],
-    [svgText, "getSubStringLength"],
     [document, "fonts"],
     [HTMLElement.prototype, "scrollIntoView"],
   ];
@@ -39,25 +45,18 @@ export function stubMeasurements() {
       configurable: true,
       value: () => ({
         font: "",
-        measureText: (text: string) => ({
-          width: textWidth(text),
-          actualBoundingBoxAscent: 8,
-          actualBoundingBoxDescent: 2,
-          fontBoundingBoxAscent: 9,
-          fontBoundingBoxDescent: 3,
-        }),
+        // VexFlow gives its sizes in pt, and its texts keep one width. The score gives the sizes of the design in px:
+        // a text that it draws smaller is narrower.
+        measureText(text: string) {
+          return {
+            width: (textWidth(text) * Number(/([\d.]+)px/.exec(this.font)?.[1] ?? 16)) / 16,
+            actualBoundingBoxAscent: 8,
+            actualBoundingBoxDescent: 2,
+            fontBoundingBoxAscent: 9,
+            fontBoundingBoxDescent: 3,
+          };
+        },
       }),
-    });
-    Object.defineProperty(svgText, "getComputedTextLength", {
-      configurable: true,
-      // happy-dom gives every text 16px: a text that the score draws smaller is narrower.
-      value(this: SVGElement) {
-        return (textWidth(this.textContent) * parseFloat(getComputedStyle(this).fontSize)) / 16;
-      },
-    });
-    Object.defineProperty(svgText, "getSubStringLength", {
-      configurable: true,
-      value: (_from: number, chars: number) => chars * 6,
     });
     Object.defineProperty(document, "fonts", { configurable: true, value: { load: async () => [] } });
     Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: () => {} });

@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { Score } from "@/components/score";
+import { warmScore } from "@/components/score-engine";
 import { FileMusicIcon, ListMusicIcon, MonitorPlayIcon, TextIcon } from "lucide-react";
 import { Transport, type View } from "@/components/transport";
 import { useTransport } from "@/components/use-transport";
@@ -14,6 +14,7 @@ import {
   barCount,
   barName,
   along,
+  eventAt,
   feelOf,
   loadVersions,
   type Song,
@@ -21,9 +22,13 @@ import {
   tempoRange,
   timeline,
 } from "@/lib/songs";
-import { capital, counted, replaceQuery } from "@/lib/utils";
+import { replaceQuery, useQuery } from "@/lib/query";
+import { capital, counted } from "@/lib/utils";
 import { videoTime } from "@/lib/video-sync";
 import { SongSearch } from "./song-search";
+
+// A song page always shows a score: the worker that draws it starts as the page loads, not when the page is ready.
+if (typeof window !== "undefined") warmScore();
 
 /** Links between a song's versions, the first being the default; nothing for a song with only one. */
 export function VersionSwitch({ versions, current }: { versions: Song[]; current: Song }) {
@@ -57,7 +62,7 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
   const { state, pause, subscribe, getPos, playing } = transport;
   // The shown part lives in the URL (?part=lead-2) so a reload keeps it.
   const slugs = song.parts.map((p) => p.name.toLowerCase().replaceAll(" ", "-"));
-  const part = Math.max(0, slugs.indexOf(useSearchParams().get("part") ?? ""));
+  const part = Math.max(0, slugs.indexOf(useQuery().get("part") ?? ""));
   const setPart = (i: number) => replaceQuery(new URLSearchParams(i ? { part: slugs[i] } : {}));
   // What the page shows. The score needs one of the notation and the tab: the last of the two cannot be hidden.
   const [notation, setNotation] = useState(true);
@@ -109,8 +114,13 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
   const events = useMemo(() => timeline(played, feelOf(song)), [played, song]);
   // The score draws each printed event once; a repeat plays it again.
   const written = useMemo(() => timeline(bars), [bars]);
-  const writtenOf = (k: number) => written.findIndex((w) => w.event === events[k]?.event);
-  const playingAt = (pos: number) => events.findLastIndex((e) => e.start <= pos);
+  // The printed event of each played one. The playhead asks on each frame: no search of the song then.
+  const printed = useMemo(() => {
+    const index = new Map(written.map((w, i) => [w.event, i]));
+    return events.map((e) => index.get(e.event) ?? -1);
+  }, [events, written]);
+  const writtenOf = (k: number) => printed[k] ?? -1;
+  const playingAt = (pos: number) => eventAt(events, pos);
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -146,32 +156,36 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
           </p>
           <VersionSwitch versions={versions} current={song} />
           <div data-slot="score-gap" className="h-8" />
-          <Score
-            song={song}
-            bars={bars}
-            notation={notation}
-            tab={tab}
-            lyrics={lyrics}
-            playhead={transport}
-            // The printed note that plays at a position. Only the score follows it: the page does not render again at
-            // each note.
-            noteAt={(pos) => writtenOf(playingAt(pos))}
-            passed={(pos) => along(events, pos)}
-            nextAt={(pos) => writtenOf(playingAt(pos) + 1)}
-            follow={state === "playing"}
-            section={transport.section}
-            onSection={transport.setSection}
-            onClear={transport.clearSection}
-            onSeek={(i) => {
-              // A repeated event plays more than once: go to the time it plays nearest to now.
-              const times = events.filter((e) => e.event === written[i]?.event).map((e) => e.start);
-              // A click moves the playhead there and stops: Play starts from it.
-              if (!times.length) return;
-              const pos = transport.getPos();
-              pause();
-              transport.setPos(times.reduce((a, b) => (Math.abs(b - pos) < Math.abs(a - pos) ? b : a)));
-            }}
-          />
+          {/* The score and the playbar are each a part that React makes live on its own: a part at a time, with room
+              for a tap between two, not the whole page in one go. */}
+          <Suspense>
+            <Score
+              song={song}
+              bars={bars}
+              notation={notation}
+              tab={tab}
+              lyrics={lyrics}
+              playhead={transport}
+              // The printed note that plays at a position. Only the score follows it: the page does not render again at
+              // each note.
+              noteAt={(pos) => writtenOf(playingAt(pos))}
+              passed={(pos) => along(events, pos)}
+              nextAt={(pos) => writtenOf(playingAt(pos) + 1)}
+              follow={state === "playing"}
+              section={transport.section}
+              onSection={transport.setSection}
+              onClear={transport.clearSection}
+              onSeek={(i) => {
+                // A repeated event plays more than once: go to the time it plays nearest to now.
+                const times = events.filter((e) => e.event === written[i]?.event).map((e) => e.start);
+                // A click moves the playhead there and stops: Play starts from it.
+                if (!times.length) return;
+                const pos = transport.getPos();
+                pause();
+                transport.setPos(times.reduce((a, b) => (Math.abs(b - pos) < Math.abs(a - pos) ? b : a)));
+              }}
+            />
+          </Suspense>
           {/* Room at the end for the video over the corner, as tall as it is with its offset and a gap, less the pb-10
               under it: the last row scrolls clear of it. Content, not padding, so the scroller keeps its own height. */}
           {videoHeight > 0 && (
@@ -194,16 +208,18 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
         )}
       </div>
 
-      <Transport
-        transport={transport}
-        label="Song position"
-        valueText={(v) => `${capital(barName(bars, transport.barAt(v)))} of ${counted(barCount(bars), "bar")}`}
-        part={part}
-        views={views}
-        onPart={setPart}
-        speedMenu
-        videoLoading={!!song.video && showVideo && !video}
-      />
+      <Suspense>
+        <Transport
+          transport={transport}
+          label="Song position"
+          valueText={(v) => `${capital(barName(bars, transport.barAt(v)))} of ${counted(barCount(bars), "bar")}`}
+          part={part}
+          views={views}
+          onPart={setPart}
+          speedMenu
+          videoLoading={!!song.video && showVideo && !video}
+        />
+      </Suspense>
     </div>
   );
 }

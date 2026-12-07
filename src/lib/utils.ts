@@ -9,9 +9,16 @@ export const capital = (words: string) => words.charAt(0).toUpperCase() + words.
 /** The words of a search, in lower case. */
 export const queryWords = (query: string) => query.toLowerCase().split(/\s+/).filter(Boolean);
 
-/** Writes the query of the URL in place, with no new entry in the history. An empty query leaves the path alone. */
-export const replaceQuery = (params: URLSearchParams) =>
-  window.history.replaceState(null, "", params.size ? `?${params}` : window.location.pathname);
+/** Runs a task when the page has nothing else to do: after it is drawn and its controls work. A browser that cannot
+ * say so (Safari) runs it a little later. Gives the function that calls the task off. */
+export function whenIdle(task: () => void) {
+  if (typeof requestIdleCallback === "undefined") {
+    const timer = setTimeout(task, 200);
+    return () => clearTimeout(timer);
+  }
+  const id = requestIdleCallback(task, { timeout: 2000 });
+  return () => cancelIdleCallback(id);
+}
 
 /** The box that scrolls an element: its nearest ancestor that scrolls up and down, or the page. */
 export function scroller(el: HTMLElement) {

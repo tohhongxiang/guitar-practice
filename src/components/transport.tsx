@@ -74,9 +74,10 @@ function SeekBar({
   valueText: (pos: number) => string;
 }) {
   const { song, total, seconds, playing, pause, getPos, setPos, start } = transport;
-  // The seek bar moves in steps of a quarter of a sixteenth: less than a pixel on a song, and a few renders a beat, not
-  // one at each frame.
-  const pos = usePosition(transport, (p) => Math.floor(p * 4) / 4);
+  // While the song plays, the seek bar moves in steps of a quarter of a sixteenth, or of a thousandth of a long song:
+  // less than a pixel, and a few renders a second, not one at each frame. A song that waits shows where it is exactly.
+  const step = Math.max(1 / 4, total / 1000);
+  const pos = usePosition(transport, (p) => (playing ? Math.floor(p / step) * step : p));
   // A drag that began during playback starts again from where it ended.
   const wasPlaying = useRef(false);
   const seek = (v: number) => {

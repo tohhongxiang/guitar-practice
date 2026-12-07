@@ -3,7 +3,6 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import { CARDS, FILES, SONGS } from "@/lib/library";
 import { barStarts } from "@/lib/songs";
 import { type AudioStub, stubAudio } from "../../../../test/audio";
-import { route } from "../../../../test/navigation";
 import { Player, VersionSwitch } from "./player";
 import { actSettled, renderSettled } from "../../../../test/render";
 
@@ -262,7 +261,7 @@ test("a select that Tab went to keeps its letters, and the other keys of the pag
 });
 
 test("the URL picks the shown part, and picking a part writes it to the URL", async () => {
-  route.search = "part=guitar-2";
+  window.history.replaceState(null, "", "?part=guitar-2");
   await renderSettled(<Player files={filesOf(song.slug)} songs={CARDS} />);
   fireEvent.click(screen.getByRole("button", { name: song.parts[1].name }));
   fireEvent.click(await screen.findByRole("button", { name: song.parts[0].name, pressed: false }));
@@ -273,9 +272,10 @@ test("the URL picks the shown part, and picking a part writes it to the URL", as
 });
 
 test("a part the song lacks shows the first one", async () => {
-  route.search = "part=banjo";
+  window.history.replaceState(null, "", "?part=banjo");
   await renderSettled(<Player files={filesOf(song.slug)} songs={CARDS} />);
   expect(screen.getByRole("button", { name: `Guitar: ${song.parts[0].name}` })).toBeTruthy();
+  window.history.replaceState(null, "", "/");
 });
 
 test("versions link to each other, the default one at the song's own address", async () => {

@@ -16,8 +16,8 @@ import { cn } from "@/lib/utils";
 export const SongSearch = memo(function SongSearch({ slug, songs: all }: { slug: string; songs: SongCard[] }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
-  // The order of the songs index: by title.
-  const songs = findSongs(all, query).sort(byTitle);
+  // The order of the songs index: by title. Only an open drawer lists the songs.
+  const songs = open ? findSongs(all, query).sort(byTitle) : [];
   return (
     <div data-slot="song-bar" className="flex items-center justify-between gap-2">
       <Link

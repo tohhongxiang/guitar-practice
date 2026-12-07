@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { drawBars, stubMeasurements } from "../../test/score";
+import { drawBars, drawnWidth, stubMeasurements } from "../../test/score";
 
 stubMeasurements();
 
@@ -40,7 +40,7 @@ const heads = (root: ParentNode) =>
 const frets = (root: ParentNode) =>
   all(root, `${TAB} ${FRET_NUMBER}`).map((el) => ({
     x: num(el, "x"),
-    right: num(el, "x") + (el as SVGTextElement).getComputedTextLength(),
+    right: num(el, "x") + drawnWidth(el),
     y: num(el, "y"),
     text: el.textContent,
   }));
@@ -388,7 +388,7 @@ const words = (score: HTMLElement) =>
   all(score, `${LYRICS} > text`).map((el) => ({
     text: el.textContent,
     left: num(el, "x"),
-    right: num(el, "x") + (el as SVGTextElement).getComputedTextLength(),
+    right: num(el, "x") + drawnWidth(el),
     y: num(el, "y"),
   }));
 
@@ -509,7 +509,7 @@ test("chord names longer together than their row are drawn smaller to fit it, do
   for (const name of names(crowded)) {
     expect(parseFloat(name.style.fontSize)).toBeGreaterThanOrEqual(11);
     expect(num(name, "x")).toBeGreaterThanOrEqual(-0.5);
-    expect(num(name, "x") + name.getComputedTextLength()).toBeLessThanOrEqual(right + 0.5);
+    expect(num(name, "x") + drawnWidth(name)).toBeLessThanOrEqual(right + 0.5);
   }
   const least = await drawBars([{ chords: chords("Bbmaj9(#11)(b13)(add2)/Ab"), notes: "e0:1*16" }]);
   expect(new Set(names(least).map((n) => n.style.fontSize))).toEqual(new Set(["11px"]));

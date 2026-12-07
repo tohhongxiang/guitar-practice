@@ -401,9 +401,10 @@ test("usePosition follows the playhead and renders again only when its number ch
   expect(result.current.transport.getPos()).toBeCloseTo(17.6);
 });
 
-test("the samples of the song's notes load when the page opens, not at Play", () => {
+test("the samples of the song's notes load when the page opens, not at Play", async () => {
   renderHook(() => useTransport(song));
-  expect(audio.preload).toHaveBeenCalledWith([64, 65, 66, 67]);
+  // Once the page has nothing else to do.
+  await waitFor(() => expect(audio.preload).toHaveBeenCalledWith([64, 65, 66, 67]));
 });
 
 /** A video that plays at once, or `late` seconds after it is asked to, and whose time the test sets. */

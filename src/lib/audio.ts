@@ -1,5 +1,3 @@
-import { Midi } from "tonal";
-
 // The MIDI notes of the samples in public/samples/guitar.
 const SAMPLES = [37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84];
 const SAMPLE_GAIN = 2;
@@ -131,11 +129,14 @@ function loopable(buffer: AudioBuffer) {
   return buffer;
 }
 
+// The names of the sample files: a note with a flat, then its octave ("Eb3").
+const NOTE_NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+
 function load(ctx: AudioContext, midi: number) {
   const m = sampleMidi(midi);
   let buffer = buffers.get(m);
   if (!buffer) {
-    buffer = fetch(`/samples/guitar/${Midi.midiToNoteName(m)}.mp3`)
+    buffer = fetch(`/samples/guitar/${NOTE_NAMES[m % 12]}${Math.floor(m / 12) - 1}.mp3`)
       .then((r) => r.arrayBuffer())
       .then((b) => ctx.decodeAudioData(b))
       .then((b) => loopable(trimmed(ctx, b)));
@@ -357,9 +358,14 @@ export function stopAll() {
 
 /** Makes the audio and loads the samples of these notes while the page is open, so Play does not wait for them. The
  * audio stays suspended until Play resumes it: only a tap may start it. */
-export function preload(midis: number[]) {
+export async function preload(midis: number[]) {
   const { ctx } = getEngine();
-  for (const midi of new Set(midis)) void load(ctx, midi);
+  // A sample at a time, with room for the page between two: making the audio and starting every load at once held a
+  // slow phone up for longer than a tap should wait.
+  for (const midi of new Set(midis.map(sampleMidi))) {
+    await new Promise((next) => setTimeout(next));
+    void load(ctx, midi);
+  }
 }
 
 export const audioTime = () => engine?.ctx.currentTime ?? 0;

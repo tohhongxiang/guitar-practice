@@ -201,6 +201,65 @@ test("the rows of the first drawing work while the rows under them still draw", 
   });
 }, 30_000);
 
+test("only the rows near the view have their drawing in the page, and a scroll brings the next ones", async () => {
+  const long = SONGS.find((s) => s.slug === "welcome-to-the-black-parade");
+  if (!long) throw new Error("the test needs a long song");
+  // The test page has no layout: here each row is 300px under the one before, and the page is scrolled this far.
+  let scrolled = 0;
+  spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    const row = this.hasAttribute("data-row");
+    const top = row && this.parentElement ? [...this.parentElement.children].indexOf(this) * 300 - scrolled : 0;
+    return { top, bottom: row ? top + 290 : 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: top } as DOMRect;
+  });
+  const { container } = render(
+    <Score
+      song={long}
+      bars={long.parts[0].bars}
+      notation
+      {...at(-1)}
+      follow={false}
+      onSeek={() => {}}
+      {...noSection}
+    />,
+  );
+  await waitFor(() => expect(container.querySelector("[data-slot=score-skeleton]") === null).toBe(true), {
+    timeout: 20_000,
+  });
+  const drawn = () =>
+    [...container.querySelectorAll("[data-row]")].flatMap((row, i) => (row.querySelector("svg") ? [i] : []));
+  // The view is 768px high: a row shows up to one and a half views from it.
+  await waitFor(() => expect(drawn()).toEqual([0, 1, 2, 3, 4, 5, 6]), { timeout: 10_000 });
+  scrolled = 9000;
+  fireEvent.scroll(document);
+  await waitFor(() => expect(drawn()).toEqual([26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36]), { timeout: 10_000 });
+}, 30_000);
+
+test("a worker that cannot draw leaves the score to the page", async () => {
+  // A browser with workers and a canvas for them, and a worker that fails each drawing, as one with no fonts does.
+  class NoFonts {
+    onmessage?: (event: { data: object }) => void;
+    postMessage({ job, draw }: { job: number; draw?: object }) {
+      if (draw) queueMicrotask(() => this.onmessage?.({ data: { job, rows: [], done: true, failed: true } }));
+    }
+    terminate() {}
+  }
+  const real = globalThis.Worker;
+  Object.assign(globalThis, { Worker: NoFonts, OffscreenCanvas: class {} });
+  try {
+    const { container } = render(
+      <Score song={song} bars={bars} notation {...at(-1)} follow={false} onSeek={() => {}} {...noSection} />,
+    );
+    await waitFor(() => expect(container.querySelector("[data-slot=score-skeleton]") === null).toBe(true), {
+      timeout: 10_000,
+    });
+    expect(container.querySelectorAll("[data-row] svg").length).toBeGreaterThan(1);
+    expect(container.querySelector("[role=alert]")).toBeNull();
+  } finally {
+    Object.assign(globalThis, { Worker: real });
+    Reflect.deleteProperty(globalThis, "OffscreenCanvas");
+  }
+});
+
 test("a score whose VexFlow did not load says so, and draws after Try again, with the focus on the score", async () => {
   const load = spyOn(vexflow, "loadVexFlow")
     .mockRejectedValueOnce(new Error("offline"))

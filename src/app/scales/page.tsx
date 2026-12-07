@@ -28,8 +28,8 @@ import {
   scalePosition,
   TUNING,
 } from "@/lib/music";
-import { along, loadSong, timeline } from "@/lib/songs";
-import { replaceQuery } from "@/lib/utils";
+import { along, eventAt, loadSong, timeline } from "@/lib/songs";
+import { replaceQuery } from "@/lib/query";
 
 const PER_BAR = 4;
 // The tempo the scale is written at. The tempo menu of the playbar plays it faster or slower, in bpm.
@@ -134,7 +134,7 @@ export default function ScalesPage() {
     [root, scale],
   );
   const tonic = song.key.replace(/m$/, "");
-  const noteAt = (pos: number) => events.findLastIndex((e) => e.start <= pos);
+  const noteAt = (pos: number) => eventAt(events, pos);
   const active = usePosition(transport, noteAt);
   const playing = events[active]?.event.notes[0];
   // The position that plays: each plays its box up and back down, so it holds twice its notes, less one.

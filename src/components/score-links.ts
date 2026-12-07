@@ -1,4 +1,4 @@
-import type * as VexFlow from "vexflow/bravura";
+import type * as VexFlow from "vexflow/core";
 import type { SongNote } from "@/lib/songs";
 import { type Context, type Overlay, textOverlay } from "./score-marks";
 import type { VF } from "./score-vexflow";
@@ -38,11 +38,11 @@ const tieNotes = ({ from, to }: Between<VexFlow.Note>): VexFlow.TieNotes => ({
 
 /** VexFlow measures a tab note by the widest number of its chord, in a face the design replaces (score.css), so the
  * ends it gives a curve or a slide are not at the number. */
-function fretEdges(note: VexFlow.Note, index: number, firstChars?: number): [number, number] {
-  const text = note.getSVGElement()?.querySelectorAll<SVGTextElement>(":scope > text")[index];
+function fretEdges(ctx: Context, note: VexFlow.Note, index: number, firstChars?: number): [number, number] {
+  const text = ctx.groupOf(note)?.children.filter((child) => child.nodeName === "text")[index];
   if (!text) return [note.getTieLeftX() + 2, note.getTieRightX() - 2];
   const left = Number(text.getAttribute("x"));
-  return [left, left + (firstChars ? text.getSubStringLength(0, firstChars) : text.getComputedTextLength())];
+  return [left, left + ctx.widthOf(text, firstChars || undefined)];
 }
 
 function line(ctx: Context, x0: number, y0: number, x1: number, y1: number) {
@@ -124,8 +124,8 @@ export function drawTabLink(VF: VF, ctx: Context, link: TabLink, lettersOverTab:
     case "curve":
     case "slide": {
       const { from, to } = link;
-      const x1 = fretEdges(to.note, to.index)[0] - 2;
-      const x0 = from ? fretEdges(from.note, from.index)[1] + 2 : x1 - 20;
+      const x1 = fretEdges(ctx, to.note, to.index)[0] - 2;
+      const x0 = from ? fretEdges(ctx, from.note, from.index)[1] + 2 : x1 - 20;
       const tie =
         link.kind === "curve"
           ? new VF.TabTie(tieNotes(link))
@@ -142,15 +142,21 @@ export function drawTabLink(VF: VF, ctx: Context, link: TabLink, lettersOverTab:
       const { from, to } = link;
       const tie = new VF.TabTie(tieNotes(link));
       Object.assign(tie.renderOptions, { cp2: 12, yShift: 5 });
-      const fromX = middle(fretEdges(from.note, from.index));
-      renderTieBetween(ctx, tie, fromX, middle(fretEdges(to.note, to.index, link.fretChars)));
+      const fromX = middle(fretEdges(ctx, from.note, from.index));
+      renderTieBetween(ctx, tie, fromX, middle(fretEdges(ctx, to.note, to.index, link.fretChars)));
       return;
     }
     case "grace-slide": {
       const { from, to } = link;
       const y = to.note.getYs()[to.index];
       const rise = link.toHigherFret ? 4 : -4;
-      line(ctx, fretEdges(from.note, from.index)[1] + 1, y + rise, fretEdges(to.note, to.index)[0] - 1, y - rise);
+      line(
+        ctx,
+        fretEdges(ctx, from.note, from.index)[1] + 1,
+        y + rise,
+        fretEdges(ctx, to.note, to.index)[0] - 1,
+        y - rise,
+      );
       return;
     }
     case "free-slides": {

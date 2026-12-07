@@ -2,14 +2,14 @@
 
 import { CloudOffIcon, XIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { EmptyState } from "@/components/empty-state";
 import { Button, IconButton } from "@/components/ui/button";
-import { type Bar, noteMidi, type Section, type Song } from "@/lib/songs";
+import { type Bar, headed, noteMidi, type Section, type Song } from "@/lib/songs";
 import { cn, scroller } from "@/lib/utils";
-import { headed } from "./score-marks";
-import { BAR_NUMBER_ROOM, type BarBox, type Drawing, type Drawn, render, rowLayout } from "./score-render";
-import { loadVexFlow } from "./score-vexflow";
-import { useBarPress } from "./use-bar-press";
+import { drawScore, scoreFonts } from "./score-engine";
+import { BAR_NUMBER_ROOM, rowLayout } from "./score-layout";
+import { type BarBox, type Drawn, useBarPress } from "./use-bar-press";
 import { type Playhead, usePosition } from "./use-transport";
 
 const BAR_MIN = 240;
@@ -53,25 +53,70 @@ function restoreTopRow(host: HTMLElement, kept: ReturnType<typeof topRow>) {
   view.scrollTop += row.getBoundingClientRect().top - view.getBoundingClientRect().top - kept.offset;
 }
 
-/** An empty, hidden copy of the score's host over it, with its width and its styles: the place to draw a new score
- * while the old one stays in view. */
-function hiddenCopy(host: HTMLElement) {
-  const copy = host.cloneNode(false) as HTMLElement;
-  copy.inert = true;
-  Object.assign(copy.style, { position: "absolute", top: "0", left: "0", right: "0", visibility: "hidden" });
-  host.after(copy);
-  return copy;
+/** A row of the score on the page. Its element stays, as high as its drawing. The drawing is in the page only while
+ * the row is near the view: a long song would fill the page with more than the browser moves smoothly. */
+type Row = { el: HTMLElement; svg: string; shown: boolean };
+
+// How far from the view a row still has its drawing in the page, in heights of the view.
+const NEAR = 1.5;
+// How long one frame spends on the drawings of rows that are near the view, but not in it, in ms. The browser lays
+// out and paints each one it gets: on a slow phone that is most of a frame for one row.
+const SHOW_MS = 5;
+
+/** Puts the drawings of the rows near the view in the page and takes out those of the rows `shown` before, now far
+ * from it. The rows in the view get theirs at once: the page never shows a row with no drawing. Of the others, a
+ * frame takes one, and more for as long as it has time: `more` says that rows still wait. Gives the rows that are near
+ * now, from the first to before the last. */
+function showRows(rows: Row[], shown: { from: number; to: number }, host: HTMLElement) {
+  const box = scroller(host);
+  const view = box === document.documentElement ? { top: 0, bottom: innerHeight } : box.getBoundingClientRect();
+  const reach = (view.bottom - view.top) * NEAR;
+  // The rows go down the page in order: the first one that ends in reach, then each row on that starts in it.
+  let [low, high] = [0, rows.length];
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (rows[middle].el.getBoundingClientRect().bottom < view.top - reach) low = middle + 1;
+    else high = middle;
+  }
+  // The rows that wait for their drawing, with how far each is from the view: 0 in it.
+  const waiting: { row: Row; far: number }[] = [];
+  let to = low;
+  for (; to < rows.length; to++) {
+    const { top, bottom } = rows[to].el.getBoundingClientRect();
+    if (top > view.bottom + reach) break;
+    if (!rows[to].shown) waiting.push({ row: rows[to], far: Math.max(view.top - bottom, top - view.bottom, 0) });
+  }
+  for (let i = shown.from; i < Math.min(shown.to, rows.length); i++)
+    if ((i < low || i >= to) && rows[i].shown) {
+      rows[i].el.replaceChildren();
+      rows[i].shown = false;
+    }
+  const end = performance.now() + SHOW_MS;
+  let left = waiting.length;
+  for (const { row, far } of waiting.sort((a, b) => a.far - b.far)) {
+    if (far > 0 && left < waiting.length && performance.now() > end) break;
+    row.el.innerHTML = row.svg;
+    row.shown = true;
+    left--;
+    // The row is laid out now, so that its time counts.
+    row.el.getBoundingClientRect();
+  }
+  return { from: low, to, more: left > 0 };
 }
 
-/** A bar on the page: its box in its row, and where that row stands in the score. */
-type Box = BarBox & { top: number; height: number };
-
 /** A section as one box a row: from its first bar in the row to its last. */
-const segments = (boxes: Box[], { from, to }: Section) =>
-  [...Map.groupBy(boxes.slice(from, to + 1), (box) => box.row).values()].map((row) => {
-    const [first, last] = [row[0], row[row.length - 1]];
-    return { top: first.top, height: first.height, left: first.x, width: last.x + last.width - first.x };
+const segments = (boxes: BarBox[], { from, to }: Section) =>
+  [...Map.groupBy(boxes.slice(from, to + 1), (box) => box.row).values()].map((bars) => {
+    const [first, last] = [bars[0], bars[bars.length - 1]];
+    const { offsetTop: top, offsetHeight: height } = first.row;
+    return { top, height, left: first.x, width: last.x + last.width - first.x };
   });
+
+/** Where each stroke stands: the note it is over and the note it moves on to, in which drawing and section. */
+const placed = new WeakMap<
+  HTMLElement,
+  { over?: Drawn; to?: Drawn; boxes: BarBox[]; section: Section | null; reach: number }
+>();
 
 /** Puts a stroke over drawn note `i`, `along` of the way to `next`, the note that plays after it, or hides it. A
  * `next` that is not in the same bar or the bar after (a repeat, a jump, another row), or past the end of `section`,
@@ -79,30 +124,32 @@ const segments = (boxes: Box[], { from, to }: Section) =>
 function place(
   stroke: HTMLElement | null,
   notes: Drawn[],
-  boxes: Box[],
+  boxes: BarBox[],
   section: Section | null,
   i: number,
   next: number,
   along: number,
 ) {
   if (!stroke) return;
-  const d = notes[i];
-  if (d) {
-    const boxOf = (n: Drawn) => boxes.findIndex((b) => b.row === n.row && b.x <= n.x && n.x < b.x + b.width);
-    const box = boxOf(d);
-    const n = notes[next];
-    const on = n && n.row === d.row && n.x > d.x && boxOf(n) - box <= 1 && boxOf(n) <= (section?.to ?? Infinity);
-    const end = on ? n.x : box >= 0 ? boxes[box].x + boxes[box].width : d.x;
-    // The row is measured before the marks change: a measure after a change waits for the style of the page. The
-    // stroke moves on each frame with `translate`, which does not lay out the page again.
-    Object.assign(stroke.style, {
-      left: `${d.x - 11}px`,
-      translate: `${along * (end - d.x)}px`,
-      top: `${d.row.offsetTop}px`,
-      height: `${d.row.offsetHeight}px`,
-    });
+  const [over, to] = [notes[i], notes[next]];
+  let at = placed.get(stroke);
+  // The stroke is laid out again only for another note. On each frame it moves with `translate`, which the browser
+  // does with no new layout of the page.
+  if (!at || at.over !== over || at.to !== to || at.boxes !== boxes || at.section !== section) {
+    const on = over && to && to.row === over.row && to.x > over.x && to.bar - over.bar <= 1;
+    const box = over && boxes[over.bar];
+    const end = over && (on && to.bar <= (section?.to ?? Infinity) ? to.x : box ? box.x + box.width : over.x);
+    at = { over, to, boxes, section, reach: over && end !== undefined ? end - over.x : 0 };
+    placed.set(stroke, at);
+    if (over)
+      Object.assign(stroke.style, {
+        left: `${over.x - 11}px`,
+        top: `${over.row.offsetTop}px`,
+        height: `${over.row.offsetHeight}px`,
+      });
+    stroke.hidden = !over;
   }
-  stroke.hidden = !d;
+  if (over) stroke.style.translate = `${along * at.reach}px`;
 }
 
 /** The swing marking as scores print it: two beamed eighths = a triplet quarter and eighth. No font has it whole. */
@@ -185,8 +232,12 @@ export function Score({
   const active = usePosition(playhead, noteAt);
   // Where the song is during a count-in: the playhead waits where the music starts.
   const lead = usePosition(playhead, (_, at) => (at === null ? -1 : noteAt(at)));
-  // The notes that the playhead marks: a new note clears only these, not the whole score.
-  const lit = useRef<SVGElement[]>([]);
+  // The rows on the page, and which of them have their drawing in it.
+  const rows = useRef<Row[]>([]);
+  const shown = useRef({ from: 0, to: 0, more: false });
+  const showing = useRef(0);
+  // The note that the playhead marks, and the parts of the page that draw it: a new note clears only these.
+  const lit = useRef<{ note?: Drawn; els: Element[] }>({ els: [] });
   const drawn = useRef<Drawn[]>([]);
   // The bars that `drawn` is the drawing of. The first drawing gives its rows as they show. A redraw for other bars
   // (another part) gives none until it is whole.
@@ -195,7 +246,7 @@ export function Score({
   const followed = useRef<string>(undefined);
   const [width, setWidth] = useState(0);
   // The bars of the last drawing. A new drawing makes a new list.
-  const [boxes, setBoxes] = useState<Box[]>([]);
+  const [boxes, setBoxes] = useState<BarBox[]>([]);
   // A click on a note moves the playhead. A drag across bars draws a section.
   // While another part draws, the old part stays in view: a note of it is not a note of the part that plays.
   const seekDrawn = (index: number) => {
@@ -205,90 +256,152 @@ export function Score({
   const dragging = draft !== null;
   // Bars of the first drawing that are on the page already: the skeleton stands for the rest. None once it is whole.
   const [barsDrawn, setBarsDrawn] = useState<number | null>(0);
-  // The load of VexFlow that failed, if one did: the score offers to load it again, which counts up `tries`.
+  // The drawing that failed, if one did: the score offers to draw again, which counts up `tries`.
   const [failed, setFailed] = useState<number | null>(null);
   const [tries, setTries] = useState(0);
   // The width of the drawing in view: 0 before the first one.
   const drawnWidth = useRef(0);
 
+  /** Marks the parts of the page that draw a note, and clears the note marked before. */
+  const light = (note: Drawn | undefined) => {
+    for (const el of lit.current.els) el.classList.remove("vf-active");
+    const els = note ? note.ids.flatMap((id) => note.row.querySelector(`#${id}`) ?? []) : [];
+    for (const el of els) el.classList.add("vf-active");
+    lit.current = { note, els };
+  };
+  /** Gives the rows near the view their drawing, in this frame and in the next ones while rows still wait. A row
+   * that comes back into the page has lost the mark of its note. */
+  const show = () => {
+    cancelAnimationFrame(showing.current);
+    if (!host.current) return;
+    shown.current = showRows(rows.current, shown.current, host.current);
+    if (shown.current.more) showing.current = requestAnimationFrame(show);
+    const { note, els } = lit.current;
+    if (note && !els[0]?.isConnected) light(note);
+  };
+
   useEffect(() => {
-    if (!wrap.current) return;
-    const ro = new ResizeObserver(([e]) => setWidth(Math.floor(e.contentRect.width)));
-    ro.observe(wrap.current);
+    const score = wrap.current;
+    if (!score) return;
+    const ro = new ResizeObserver(([e]) => {
+      // The styles of the page are up to date here: the fonts of the score are read at no cost.
+      scoreFonts(score);
+      setWidth(Math.floor(e.contentRect.width));
+    });
+    ro.observe(score);
     return () => ro.disconnect();
+  }, []);
+
+  // Each scroll and each new size of the window brings other rows near the view. Which box scrolls the score is the
+  // design's choice, and can change with the window: the scrolls of every box are heard.
+  const near = useEffectEvent(show);
+  useEffect(() => {
+    const onScroll = () => near();
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      document.removeEventListener("scroll", onScroll, { capture: true });
+      window.removeEventListener("resize", onScroll);
+      cancelAnimationFrame(showing.current);
+    };
   }, []);
 
   useEffect(() => {
     const target = host.current;
     const score = wrap.current;
     if (!width || !target || !score) return;
-    let cancelled = false;
-    let stage: HTMLElement | undefined;
     // Busy until the drawing is whole, for assistive technology (and tests).
     score.setAttribute("aria-busy", "true");
-    loadVexFlow().then(
-      (VF) => {
-        if (cancelled) return;
-        // A load after one that failed: the message goes, and the focus on its button goes to the score.
-        if (score.querySelector("[data-slot=empty]")?.contains(document.activeElement)) score.focus();
-        setFailed(null);
-        // A drawing goes a few rows a task, so the page stays live. The first one goes onto the page, so the rows in view
-        // show at once. A redraw (another part, the notation, a new width) goes out of sight, and takes the place of the
-        // old score when it is whole: the page never shows half a score in place of one.
-        const first = !drawnWidth.current;
-        // What is in view says if it has the notation (score.css). The old score of a redraw keeps its width until the
-        // new one is whole: on a narrower page the score clips it to its own width.
-        const shown = () => score.toggleAttribute("data-notation", notation);
-        if (first) shown();
-        else {
-          stage = hiddenCopy(target);
-          score.toggleAttribute("data-narrower", width < drawnWidth.current);
+    // The engine draws the rows off the page, and gives them as they are ready. The first drawing goes onto the page
+    // row by row, so the rows in view show at once. A redraw (another part, the notation, a new width) is kept until
+    // it is whole, then takes the place of the old score: the page never shows half a score in place of one.
+    const first = !drawnWidth.current;
+    // What is in view says if it has the notation (score.css). The old score of a redraw keeps its width until the
+    // new one is whole: on a narrower page the score clips it to its own width.
+    const showsNotation = () => score.toggleAttribute("data-notation", notation);
+    const fresh: Row[] = [];
+    if (first) {
+      // A first drawing that starts again (a new width before it was whole) has no rows yet.
+      target.replaceChildren();
+      setBarsDrawn(0);
+      rows.current = fresh;
+      shown.current = { from: 0, to: 0, more: false };
+      showsNotation();
+    } else score.toggleAttribute("data-narrower", width < drawnWidth.current);
+    const notes: Drawn[] = [];
+    const drawnBoxes: BarBox[] = [];
+    /** The page uses the new drawing: its rows, its notes and its bars. */
+    const take = () => {
+      rows.current = fresh;
+      drawn.current = notes;
+      drawnBars.current = bars;
+      setBoxes([...drawnBoxes]);
+    };
+    let onPage = 0;
+    let whole = false;
+    let frame = 0;
+    /** Once a frame: the rows that came since the last one go onto the page. */
+    const commit = () => {
+      frame = 0;
+      // The rows of the first drawing work as soon as they show: the playhead, a click and a drag do not wait for
+      // the rows under them.
+      // The page renders with the new rows at once: a press on a row that is on the page finds its bars.
+      flushSync(() => {
+        if (first) {
+          target.append(...fresh.slice(onPage).map((row) => row.el));
+          onPage = fresh.length;
+          take();
+          setBarsDrawn(drawnBoxes.length);
         }
-        const rows = render(VF, stage ?? target, song, bars, notation, width, barMin, { tab, lyrics });
-        const take = (drawing: Drawing) => {
-          drawn.current = drawing.notes;
-          drawnBars.current = bars;
-          setBoxes(drawing.bars.map((box) => ({ ...box, top: box.row.offsetTop, height: box.row.offsetHeight })));
-        };
-        const step = () => {
-          if (cancelled) return;
-          const end = performance.now() + 12;
-          let next = rows.next();
-          while (!next.done && performance.now() < end) next = rows.next();
-          if (!next.done) {
-            // The rows of the first drawing work as soon as they show: the playhead, a click and a drag do not wait
-            // for the rows under them.
-            if (first) {
-              setBarsDrawn(next.value.bars.length);
-              take(next.value);
-            }
-            setTimeout(step);
-            return;
-          }
-          const kept = topRow(target);
-          if (stage) {
-            target.replaceChildren(...stage.childNodes);
-            stage.remove();
-            shown();
+        if (whole) {
+          if (!first) {
+            const kept = topRow(target);
+            target.replaceChildren(...fresh.map((row) => row.el));
+            shown.current = { from: 0, to: 0, more: false };
+            showsNotation();
+            restoreTopRow(target, kept);
+            take();
           }
           score.removeAttribute("aria-busy");
           score.removeAttribute("data-narrower");
           drawnWidth.current = width;
-          restoreTopRow(target, kept);
-          take(next.value);
           setBarsDrawn(null);
-        };
-        step();
+        }
+      });
+      near();
+    };
+    const input = { song: { key: song.key, tempos: song.tempos }, bars, notation, tab, lyrics, width, barMin };
+    const stop = drawScore(
+      input,
+      score,
+      (drawings, done) => {
+        // A drawing after one that failed: the message goes, and the focus on its button goes to the score.
+        if (score.querySelector("[data-slot=empty]")?.contains(document.activeElement)) score.focus();
+        setFailed(null);
+        for (const { bar, svg, height, bars: inRow, notes: ofRow } of drawings) {
+          const el = document.createElement("div");
+          el.dataset.row = "";
+          el.dataset.bar = String(bar);
+          Object.assign(el.style, { height: `${height}px`, scrollMarginTop: "12px" });
+          fresh.push({ el, svg, shown: false });
+          // A note is in the bar that starts last before it.
+          for (const note of ofRow) {
+            const at = inRow.findLastIndex((box) => box.x <= note.x);
+            notes.push({ ...note, row: el, bar: drawnBoxes.length + Math.max(0, at) });
+          }
+          for (const box of inRow) drawnBoxes.push({ ...box, row: el });
+        }
+        whole = done;
+        frame ||= requestAnimationFrame(commit);
       },
       () => {
-        if (cancelled) return;
         score.removeAttribute("aria-busy");
         setFailed(tries);
       },
     );
     return () => {
-      cancelled = true;
-      stage?.remove();
+      stop();
+      cancelAnimationFrame(frame);
       score.removeAttribute("data-narrower");
     };
   }, [song, bars, notation, tab, lyrics, width, barMin, tries]);
@@ -307,10 +420,7 @@ export function Score({
   // Also after each render: a new drawing, or another timeline, moves it too.
   useEffect(() => move());
   useEffect(() => {
-    const d = drawnBars.current === bars ? drawn.current[active] : undefined;
-    for (const el of lit.current) el.classList.remove("vf-active");
-    lit.current = d?.els ?? [];
-    for (const el of lit.current) el.classList.add("vf-active");
+    light(drawnBars.current === bars ? drawn.current[active] : undefined);
   }, [active, boxes, bars]);
 
   // The page goes with the playhead: to each new row of a song that plays, and to a playhead that a click or the end
@@ -417,8 +527,12 @@ const SKELETON = {
   notation: { staff: 71, tab: 178, height: 290 },
   tab: { staff: 0, tab: 67, height: 165 },
 };
+// The rows that the skeleton draws: what a tall screen shows. The space between two rows.
+const SKELETON_ROWS = 6;
+const ROW_GAP = 36;
 
-/** Grey staves with a mark for each note, where the score will put them, until VexFlow has drawn it. */
+/** Grey staves with a mark for each note, where the score will put them, until the first rows of the score are on the
+ * page. Then it is the room that the rows still to come will take, so the page is as long as the song from the start. */
 function ScoreSkeleton({
   bars,
   notation,
@@ -435,10 +549,10 @@ function ScoreSkeleton({
 }) {
   const at = notation ? SKELETON.notation : SKELETON.tab;
   const { lead, perRow, evenW: barW } = rowLayout(width, notation, barMin, bars.length);
-  const rest = bars.slice(skip);
-  const rows = Array.from({ length: Math.ceil(rest.length / perRow) }, (_, r) =>
-    rest.slice(r * perRow, (r + 1) * perRow),
-  );
+  const left = Math.ceil((bars.length - skip) / perRow);
+  const rows = skip
+    ? []
+    : Array.from({ length: Math.min(left, SKELETON_ROWS) }, (_, r) => bars.slice(r * perRow, (r + 1) * perRow));
   const lines = (top: number, count: number, gap: number) =>
     Array.from({ length: count }, (_, i) => (
       <line key={`${top}-${i}`} x1={BAR_NUMBER_ROOM} x2={width - 1} y1={top + i * gap} y2={top + i * gap} />
@@ -448,6 +562,7 @@ function ScoreSkeleton({
       data-slot="score-skeleton"
       aria-hidden
       className={cn("animate-pulse text-ink-soft/50 motion-reduce:animate-none [&>svg+svg]:mt-9", skip > 0 && "mt-9")}
+      style={{ height: left * (at.height + ROW_GAP) - ROW_GAP }}
     >
       {rows.map((row, r) => (
         <svg key={r} width={width} height={at.height} className="block" stroke="currentColor" fill="currentColor">

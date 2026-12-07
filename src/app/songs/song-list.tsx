@@ -12,7 +12,8 @@ import { Select, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
 import { byTitle, findSongs, type SongCard, sourceMatches } from "@/lib/song-cards";
 import { bpmText } from "@/lib/songs";
-import { counted, replaceQuery } from "@/lib/utils";
+import { replaceQuery } from "@/lib/query";
+import { counted } from "@/lib/utils";
 
 const SORTS = [
   { value: "title", label: "Title", compare: byTitle },

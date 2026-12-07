@@ -1,10 +1,12 @@
-// Draws a score with VexFlow: notation and tab, row by row. The marks VexFlow does not draw are in score-marks.ts.
-import type * as VexFlow from "vexflow/bravura";
+// Draws a score with VexFlow: notation and tab, row by row, each row as the text of an SVG. It needs no page, so it
+// runs in a worker (score-worker.ts). The marks VexFlow does not draw are in score-marks.ts.
+import type * as VexFlow from "vexflow/core";
 import { chordTones, keyScale, pretty, TUNING, written } from "@/lib/music";
 import {
   type Bar,
   barNumber,
   bendAmount,
+  headed,
   NOTE_VALUES,
   noteMidi,
   type Song,
@@ -22,8 +24,6 @@ import {
   drawNavigation,
   drawTabMarks,
   fitNames,
-  headed,
-  ink,
   lyricXs,
   NAME_GAP,
   nameXs,
@@ -31,22 +31,37 @@ import {
   rowMarks,
   wave,
 } from "./score-marks";
+import { BAR_NUMBER_ROOM, rowLayout } from "./score-layout";
+import { type Fonts, type Measure, type RowContext, rowContext, type SvgNode } from "./score-svg";
 import type { VF } from "./score-vexflow";
 
-export type Drawn = { els: SVGElement[]; x: number; row: HTMLElement };
-/** Where a bar is drawn: its row, and its place in the row. */
-export type BarBox = { row: HTMLElement; x: number; width: number };
-/** The notes and the bars drawn so far, in the order they play. A row adds to them only once it is final. */
-export type Drawing = { notes: Drawn[]; bars: BarBox[] };
-type Anchor<N> = End<N> & { row: HTMLElement };
+/** A row as drawn: the text of its SVG and its height, the index of its first bar, where each of its bars is, and
+ * where each of its notes is, with the ids of the groups that draw the note. */
+export type RowDrawing = {
+  bar: number;
+  svg: string;
+  height: number;
+  bars: { x: number; width: number }[];
+  notes: { x: number; ids: string[] }[];
+};
+/** What a score is drawn from. `tab`: the tab is drawn; without it, only its layout is kept, for where the notes
+ * are. `lyrics`: the words. `barMin`: the least width of a bar. */
+export type ScoreInput = {
+  song: Pick<Song, "key" | "tempos">;
+  bars: Bar[];
+  notation: boolean;
+  tab: boolean;
+  lyrics: boolean;
+  width: number;
+  barMin: number;
+};
+type Anchor<N> = End<N> & { row: RowContext };
 /** What a string sounds: where it was last drawn, its fret, and whether it is bent in steps (`bent`: see tabText). */
 type Held = { stave?: Anchor<VexFlow.StaveNote>; tab?: Anchor<VexFlow.TabNote>; fret: number | null; bent?: boolean };
 /** What goes on from one bar to the next: each string's sound, and the last slash, which a tied slash joins. */
 type Carry = { strings: Held[]; slash?: Anchor<VexFlow.StaveNote> };
 // Bravura's one-bar repeat sign.
 const SIMILE = "\uE500";
-
-const LEAD = { notation: 100, tab: 40 };
 
 /** The beams of a bar, in the groups of its meter. A pickup is the end of a bar: its groups count from where that bar
  * would start, so a pickup of three eighths has a flag on the "and" of 3 and a beam over beat 4. */
@@ -88,7 +103,6 @@ function tabText(n: SongNote, bent: boolean) {
   if (n.harmonic) return `<${n.fret}>`;
   return n.trill === undefined ? String(n.fret) : `${n.fret}(${n.trill})`;
 }
-export const BAR_NUMBER_ROOM = 8;
 // The width of one character of a fret number as the design types it (score.css), and the clear space after a number.
 const TAB_DIGIT = 8;
 const TAB_GAP = 4;
@@ -110,13 +124,6 @@ const LYRIC_GAP = 6;
 const HYPHEN_ROOM = 14;
 const HYPHEN = 5;
 
-/** As many even bars to a row as fit, never more than the piece has, so a short piece fills the width. */
-export function rowLayout(width: number, notation: boolean, barMin: number, barCount: number) {
-  const lead = notation ? LEAD.notation : LEAD.tab;
-  const perRow = Math.max(1, Math.min(barCount, Math.floor((width - lead) / barMin)));
-  return { lead, perRow, evenW: (width - BAR_NUMBER_ROOM - lead - 1) / perRow };
-}
-
 /** Widths for bars that share `total`: each bar gets at least what it needs, and the bars stay as even as they can. */
 export function fitWidths(need: number[], total: number) {
   let rest = total;
@@ -136,16 +143,10 @@ export function fitWidths(need: number[], total: number) {
 
 export function* render(
   VF: VF,
-  host: HTMLElement,
-  song: Song,
-  bars: Bar[],
-  notation: boolean,
-  width: number,
-  barMin: number,
-  /** `tab`: the tab is drawn; without it, only its layout is kept, for where the notes are. `lyrics`: the words. */
-  { tab: showTab = true, lyrics: showLyrics = true }: { tab?: boolean; lyrics?: boolean } = {},
-): Generator<Drawing, Drawing> {
-  host.replaceChildren();
+  measure: Measure,
+  fonts: Fonts,
+  { song, bars, notation, tab: showTab, lyrics: showLyrics, width, barMin }: ScoreInput,
+): Generator<RowDrawing, void> {
   const { lead, perRow, evenW } = rowLayout(width, notation, barMin, bars.length);
   /** The width that the bars of a full row share. */
   const rowW = evenW * perRow;
@@ -165,8 +166,6 @@ export function* render(
   const staveY = chordY + 16;
   const tabY = notation ? staveY + 95 : chordY;
   const height = new VF.TabStave(0, tabY, 100).getYForLine(5) + 34;
-  const drawn: Drawn[] = [];
-  const boxes: BarBox[] = [];
   let carry: Carry = { strings: [] };
   // Tab numbers are centred on a note's x, noteheads start there: move the tab half a head right to line them up.
   const halfHead = notation ? new VF.StaveNote({ keys: ["b/4"], duration: "q" }).getGlyphWidth() / 2 : 0;
@@ -194,24 +193,19 @@ export function* render(
       startX: number;
       endX: number;
     }[] = [];
-    const row = document.createElement("div");
-    row.dataset.row = "";
-    row.dataset.bar = String(first);
-    row.style.scrollMarginTop = "12px";
-    host.append(row);
-    const renderer = new VF.Renderer(row, VF.Renderer.Backends.SVG);
-    renderer.resize(width, height);
-    const ctx = renderer.getContext();
+    const ctx = rowContext(VF, measure, fonts);
+    const drawing: RowDrawing = { bar: first, svg: "", height: 0, bars: [], notes: [] };
+    ctx.resize(width, height);
     ctx.setFillStyle("currentColor");
     ctx.setStrokeStyle("currentColor");
     ctx.setBackgroundFillStyle("var(--paper)");
     const overTab = rowMarks(ctx);
-    const onThisRow = <N>(from: Anchor<N>) => (from.row === row ? from : null);
+    const onThisRow = <N>(from: Anchor<N>) => (from.row === ctx ? from : null);
     // The gap between the staves is laid out once the row is drawn: these record what went into it.
-    const notationParts: SVGGElement[] = [];
+    const notationParts: SvgNode[] = [];
     const labels: (() => Overlay[])[] = [];
     // Each bar's tab: drawn at the row's end, once the chord names are placed, then moved under what stacks over it.
-    const tabs: { tab: VexFlow.TabStave; draw: () => SVGGElement[]; after: () => void }[] = [];
+    const tabs: { tab: VexFlow.TabStave; draw: () => SvgNode[]; after: () => void }[] = [];
 
     bars.slice(first, first + count).forEach((bar, i) => {
       const b = first + i;
@@ -340,7 +334,7 @@ export function* render(
           const prev = carry.slash;
           if (e.slash === "tied" && prev)
             staveLinks.push({ kind: "curve", from: onThisRow(prev), to: { note: sn, index: 0 } });
-          carry.slash = notation ? { note: sn, index: 0, row } : undefined;
+          carry.slash = notation ? { note: sn, index: 0, row: ctx } : undefined;
         }
 
         const graced = notes
@@ -460,19 +454,19 @@ export function* render(
               }
             }
           }
-          const stavePart = notation ? { note: sn, index: si, row } : undefined;
+          const stavePart = notation ? { note: sn, index: si, row: ctx } : undefined;
           held[n.string] =
             (n.tie || n.release) && prev
               ? {
                   ...prev,
                   stave: stavePart,
                   // What follows leaves from a number printed in brackets.
-                  ...(ti >= 0 && tn instanceof VF.TabNote && { tab: { note: tn, index: ti, row } }),
+                  ...(ti >= 0 && tn instanceof VF.TabNote && { tab: { note: tn, index: ti, row: ctx } }),
                   bent: stepBend(n),
                 }
               : {
                   stave: stavePart,
-                  tab: tn instanceof VF.TabNote ? { note: tn, index: ti, row } : undefined,
+                  tab: tn instanceof VF.TabNote ? { note: tn, index: ti, row: ctx } : undefined,
                   fret: n.fret,
                 };
         });
@@ -519,7 +513,7 @@ export function* render(
       for (const [stroke, room] of rolls) stroke.setXShift(room - stroke.getXShift());
 
       if (stave) {
-        notationParts.push(ctx.openGroup("notation"));
+        notationParts.push(ctx.open("notation"));
         stave.setContext(ctx).draw();
         sv.draw(ctx, stave);
         for (const beam of beams) beam.setContext(ctx).draw();
@@ -535,7 +529,7 @@ export function* render(
         ctx.restore();
       };
       if (bar.simile && stave) drawSimile(stave.getYForLine(2));
-      const drawing: BarDrawing = { ctx, bar, stave, tab, tabNotes };
+      const barDrawing: BarDrawing = { ctx, bar, stave, tab, tabNotes };
       const tempo = tempos.get(b);
       const capo = bar.capo ?? 0;
       const changes = [
@@ -546,46 +540,40 @@ export function* render(
         tab,
         // The staff isn't measured: in tab-only rows it carries the endings.
         draw: () => {
-          const staff = ctx.openGroup("tabstaff");
+          const staff = ctx.open("tabstaff");
           tab.setContext(ctx).draw();
           ctx.closeGroup();
-          const marks = ctx.openGroup("tabmarks");
+          const marks = ctx.open("tabmarks");
           tv.draw(ctx, tab);
           for (const link of tabLinks) drawTabLink(VF, ctx, link, overTab.letters);
-          drawTabMarks(drawing, overTab);
+          drawTabMarks(barDrawing, overTab);
           if (bar.simile && !stave) drawSimile(tab.getYForLine(2.5));
           ctx.closeGroup();
           return [staff, marks];
         },
         after: () => {
-          boxes.push({ row, x, width: w });
+          drawing.bars.push({ x, width: w });
           bar.events.forEach((_, k) => {
-            const tn = tabNotes[k];
-            drawn.push({
-              els: [notation && staveNotes[k].getSVGElement(), tn instanceof VF.TabNote && tn.getSVGElement()].filter(
-                (el) => el instanceof SVGElement,
-              ),
-              x: tn.getAbsoluteX(),
-              row,
-            });
+            const ids = [staveNotes[k], tabNotes[k]].flatMap((note) => ctx.groupOf(note)?.getAttribute("id") ?? []);
+            drawing.notes.push({ ids, x: tabNotes[k].getAbsoluteX() });
           });
         },
       });
-      labels.push(() => drawLabels(drawing, startX, chordY, changes));
+      labels.push(() => drawLabels(barDrawing, startX, chordY, changes));
       anchors.push({
         names: bar.chords.map((c) => pretty(c.name)),
-        xs: nameXs(drawing),
-        lyrics: showLyrics ? lyricXs(drawing) : [],
+        xs: nameXs(barDrawing),
+        lyrics: showLyrics ? lyricXs(barDrawing) : [],
         startX,
         endX: tab.getNoteEndX(),
       });
     });
     const textWidth = (key: string, draw: () => void, group?: string) => {
       if (!nameWidths.has(key)) {
-        const probe = ctx.openGroup(group);
+        const probe = ctx.open(group);
         draw();
         ctx.closeGroup();
-        nameWidths.set(key, probe.querySelector("text")?.getComputedTextLength() ?? 0);
+        nameWidths.set(key, ctx.widthOf(probe.all("text")[0]));
         probe.remove();
       }
       return nameWidths.get(key) ?? 0;
@@ -647,7 +635,6 @@ export function* render(
         tries++;
       }
       carry = carried;
-      row.remove();
       continue;
     }
 
@@ -656,18 +643,18 @@ export function* render(
     // With the tab hidden, nothing of it is drawn: its marks (P.M., let ring, the letters of a slur) go with it.
     const drafts = showTab ? tabs.map((t) => t.draw()) : [];
     overTab.end();
-    const names = ctx.openGroup();
+    const names = ctx.open();
     const labelOverlays = labels.flatMap((draw) => draw());
     ctx.closeGroup();
-    fitNames([...names.querySelectorAll("text")], width + NAME_EDGE);
-    const notationInk = notationParts.flatMap(ink);
+    fitNames(ctx, names.all("text"), width + NAME_EDGE);
+    const notationInk = notationParts.flatMap((part) => ctx.ink(part));
     // Vibrato shows over both staves, as printed: on the notation, over its notes and their ties.
     for (const { x0, x1 } of notation ? overTab.vibrato.list : []) {
       const top = Math.min(...notationInk.filter((p) => p.x1 > x0 && p.x0 < x1).map((p) => p.top));
       wave(ctx, x0, x1, Math.max(chordY + 8, top - 6));
     }
     const overlays = [...(showTab ? overTab.overlays() : []), ...labelOverlays];
-    const sky = drafts.flatMap(([, marks]) => ink(marks));
+    const sky = drafts.flatMap(([, marks]) => ctx.ink(marks));
     const floor = Math.min(...tabs.map(({ tab }) => tab.getYForLine(0))) - 4;
     const placed = overlays.map((o) => {
       const under = sky.filter((s) => s.x1 > o.x0 - 3 && s.x0 < o.x1 + 3);
@@ -692,11 +679,11 @@ export function* render(
         ...tabs.map(({ tab }) => tab.getYForLine(tab.getNumLines() - 1)),
         ...drafts
           .flat()
-          .flatMap(ink)
+          .flatMap((part) => ctx.ink(part))
           .map((p) => p.bottom),
       );
       const top = showTab ? tabBottom + shift + 6 : above + 6;
-      ctx.openGroup("lyrics");
+      ctx.open("lyrics");
       for (let v = 0; v < verses; v++)
         drawVerse(
           anchors.flatMap((a) => a.lyrics[v] ?? []),
@@ -705,13 +692,36 @@ export function* render(
       ctx.closeGroup();
       bottom = Math.max(bottom, top + verses * LYRIC_LINE + 8);
     }
-    renderer.resize(width, bottom);
+    ctx.resize(width, bottom);
     first += anchors.length;
     count = 0;
     shares = undefined;
     tries = 0;
     kept = [];
-    yield { notes: drawn, bars: boxes };
+    drawing.svg = ctx.markup();
+    drawing.height = bottom;
+    yield drawing;
   }
-  return { notes: drawn, bars: boxes };
+}
+
+/** Draws rows for `ms` at a time and gives each batch to `post`, the last one with `done`. Between two batches it
+ * waits for `pause`, so that what else there is to do is done; it stops when `stopped` says so. */
+export async function drawInSlices(
+  rows: Generator<RowDrawing, void>,
+  ms: number,
+  pause: () => Promise<void>,
+  post: (rows: RowDrawing[], done: boolean) => void,
+  stopped: () => boolean,
+) {
+  for (let done = false; !done && !stopped(); ) {
+    const batch: RowDrawing[] = [];
+    const end = performance.now() + ms;
+    do {
+      const next = rows.next();
+      if (next.done) done = true;
+      else batch.push(next.value);
+    } while (!done && performance.now() < end);
+    post(batch, done);
+    if (!done) await pause();
+  }
 }
