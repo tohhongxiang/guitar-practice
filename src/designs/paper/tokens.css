@@ -98,6 +98,7 @@
   --control-sm: 2rem;
   --control: 2.25rem;
   --head: 3.75rem; /* the running head */
+  --row-gap: 2.25rem; /* between two rows of a score */
   --icon: 1.25rem;
   --sidebar: 17.5rem;
   --measure: 56rem; /* the column of the title page */

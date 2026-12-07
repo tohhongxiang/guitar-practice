@@ -334,6 +334,22 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
     return () => cancelAnimationFrame(raf);
   }, [state]);
 
+  // The screen stays on while the song plays: the hands are on the guitar, not on the phone. The browser lets the lock
+  // go when the page is hidden, so the page asks again when it shows.
+  useEffect(() => {
+    if (!playing || !navigator.wakeLock) return;
+    let lock: Promise<WakeLockSentinel | undefined> = Promise.resolve(undefined);
+    const ask = () => {
+      if (document.visibilityState === "visible") lock = navigator.wakeLock.request("screen").catch(() => undefined);
+    };
+    ask();
+    document.addEventListener("visibilitychange", ask);
+    return () => {
+      document.removeEventListener("visibilitychange", ask);
+      lock.then((l) => l?.release());
+    };
+  }, [playing]);
+
   // The samples load while the page is open, not at the tap on Play: once the page has nothing else to do, as making
   // the audio holds a slow phone up for tens of milliseconds.
   useEffect(() => whenIdle(() => preload(songMidis(song))), [song]);

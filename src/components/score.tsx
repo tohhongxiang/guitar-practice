@@ -21,15 +21,38 @@ function inView(el: HTMLElement) {
   return r.top >= view.top && r.bottom <= view.bottom;
 }
 
+// The room that the page leaves over a row at the top of the view.
+const ROW_MARGIN = 12;
+// How far the glide moves the page in one frame, at least, to catch up with the playhead: a play from a row out of
+// view, a loop back to the start of a section. A smaller step puts the page where the playhead is.
+const CATCH = 24;
+
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /** Scrolls a row to the top of its view. Chrome ignores reduced motion for a smooth scroll: the jump is chosen here.
  * A score whose rows have their place before their drawing gets the jump too: the rows over the row get their true
  * height on the way, and a smooth scroll would end at the place where the row was. */
 const reveal = (row: HTMLElement) =>
-  row.scrollIntoView({
-    block: "start",
-    behavior:
-      matchMedia("(prefers-reduced-motion: reduce)").matches || row.closest("[data-estimated]") ? "auto" : "smooth",
-  });
+  row.scrollIntoView({ block: "start", behavior: reduced() || row.closest("[data-estimated]") ? "auto" : "smooth" });
+
+/** The row before a row, or the row itself for the first one. */
+const before = (row: HTMLElement) => (row.previousElementSibling as HTMLElement | null) ?? row;
+
+/** A row that the page glides to while the song plays: the view holds it whole with the row before it. In a smaller
+ * view, or with reduced motion, the page jumps from row to row. */
+function glides(row: HTMLElement) {
+  const height = row.getBoundingClientRect().bottom - before(row).getBoundingClientRect().top;
+  return !reduced() && height + ROW_MARGIN <= scroller(row).clientHeight;
+}
+
+/** The top of an element in the content of the box that scrolls it. */
+function topIn(box: HTMLElement, el: HTMLElement) {
+  const view = box === document.documentElement ? 0 : box.getBoundingClientRect().top;
+  return el.getBoundingClientRect().top - view + box.scrollTop;
+}
+
+// How far the glide looks back and on for the ends of the playhead's pass through a row, in sixteenths.
+const LOOK = 256;
 
 /** A row above another, that fits in view with it. */
 function fitsAbove(row: HTMLElement, other: HTMLElement) {
@@ -260,6 +283,13 @@ export function Score({
   const drawnBars = useRef<Bar[]>(undefined);
   // The row that the page followed the playhead to, by its first bar: a redraw makes new rows.
   const followed = useRef<string>(undefined);
+  // Where the glide last put the page, the row in which a scroll of the reader holds the page, and the pass of the
+  // playhead through its row: from when to when, in sixteenths, and if the next row plays after it.
+  const glided = useRef<{
+    top?: number;
+    held?: HTMLElement;
+    pass?: { row: HTMLElement; section: Section | null; from: number; end: number; next: boolean };
+  }>({});
   const [width, setWidth] = useState(0);
   // The bars of the last drawing. A new drawing makes a new list.
   const [boxes, setBoxes] = useState<BarBox[]>([]);
@@ -344,7 +374,7 @@ export function Score({
       const el = document.createElement("div");
       el.dataset.row = "";
       el.dataset.bar = String(bar);
-      el.style.scrollMarginTop = "12px";
+      el.style.scrollMarginTop = `${ROW_MARGIN}px`;
       const row = { el, svg: "", shown: false };
       fresh.push(row);
       return row;
@@ -375,6 +405,8 @@ export function Score({
       drawn.current = notes;
       drawnBars.current = bars;
       setBoxes([...drawnBoxes]);
+      // A redraw keeps the page at its row (restoreTopRow): that is no scroll of the reader.
+      glided.current = {};
     };
     let onPage = 0;
     if (first) {
@@ -500,8 +532,55 @@ export function Score({
     if (at === null) place(leadHead.current, [], boxes, section, -1, -1, 0);
     else place(leadHead.current, notes, boxes, section, noteAt(at), nextAt(at), passed(at));
   });
+
+  /** While the song plays, the page moves on with the playhead in each frame: the top of the view goes from the row
+   * before the playhead's row to that row, in the time that the playhead takes to cross it. The row that plays is
+   * whole in view, and the next row comes up with the music, with no jump at its first note. The page stays still on
+   * a row that the next row does not follow: the end of a section, a jump back, the end of the song. A scroll of the
+   * reader holds the page until the next row. */
+  const glide = useEffectEvent(() => {
+    const notes = drawnBars.current === bars ? drawn.current : [];
+    const pos = playhead.getPos();
+    const rowAt = (p: number) => notes[noteAt(p)]?.row;
+    const row = rowAt(pos);
+    if (!follow || dragging || !row || !glides(row)) {
+      glided.current = {};
+      return;
+    }
+    const box = scroller(row);
+    const { top, held } = glided.current;
+    let { pass } = glided.current;
+    if (held === row) return;
+    if (top !== undefined && Math.abs(box.scrollTop - top) > 2) {
+      glided.current = { held: row };
+      return;
+    }
+    if (pass?.row !== row || pass.section !== section || pos < pass.from || pos >= pass.end) {
+      let [from, end] = [Math.floor(pos), Math.floor(pos) + 1];
+      while (from > 0 && pos - from < LOOK && rowAt(from - 1) === row) from--;
+      while (end - pos < LOOK && rowAt(end) === row) end++;
+      const next = rowAt(end) === row.nextElementSibling && !(section && boxes[section.to]?.row === row);
+      pass = { row, section, from, end, next };
+    }
+    const along = pass.next ? (pos - pass.from) / (pass.end - pass.from) : 0;
+    const [a, b] = [topIn(box, before(row)), topIn(box, row)];
+    const off = a + along * (b - a) - ROW_MARGIN - box.scrollTop;
+    box.scrollTop += Math.abs(off) <= CATCH ? off : Math.sign(off) * Math.max(CATCH, Math.abs(off) / 5);
+    glided.current = { top: box.scrollTop, pass };
+  });
+  // A pause ends the glide: a scroll of the reader before the next Play holds nothing.
+  useEffect(() => {
+    if (!follow) glided.current = {};
+  }, [follow]);
   const { subscribe } = playhead;
-  useEffect(() => subscribe(move), [subscribe]);
+  useEffect(
+    () =>
+      subscribe(() => {
+        move();
+        glide();
+      }),
+    [subscribe],
+  );
   // Also after each render: a new drawing, or another timeline, moves it too.
   useEffect(() => move());
   useEffect(() => {
@@ -524,7 +603,7 @@ export function Score({
       followed.current = undefined;
       return;
     }
-    if (follow ? row.dataset.bar !== followed.current : !inView(row)) reveal(row);
+    if (follow ? row.dataset.bar !== followed.current && !glides(row) : !inView(row)) reveal(row);
     followed.current = follow ? row.dataset.bar : undefined;
   }, [active, lead, follow, dragging, bars]);
 
@@ -587,7 +666,7 @@ export function Score({
       <div
         ref={host}
         {...handlers}
-        className="cursor-pointer touch-pan-y touch-pinch-zoom select-none [&_[data-row]+[data-row]]:mt-9 [&_svg]:overflow-visible [&_.vf-active_text]:fill-spot [&_[fill=black]]:fill-current [&_[stroke=black]]:stroke-current"
+        className="cursor-pointer touch-pan-y touch-pinch-zoom select-none [&_[data-row]+[data-row]]:mt-(--row-gap) [&_svg]:overflow-visible [&_.vf-active_text]:fill-spot [&_[fill=black]]:fill-current [&_[stroke=black]]:stroke-current"
       />
       {/* On the first row of the section: where the playhead waits, so in view on a phone, which has no Escape key. */}
       {section && !draft && boxed.length > 0 && (
@@ -629,9 +708,8 @@ const SKELETON = {
   notation: { staff: 71, tab: 178, height: 290 },
   tab: { staff: 0, tab: 67, height: 165 },
 };
-// The rows that the skeleton draws: what a tall screen shows. The space between two rows.
+// The rows that the skeleton draws: what a tall screen shows.
 const SKELETON_ROWS = 6;
-const ROW_GAP = 36;
 
 /** Grey staves with a mark for each note, where the score will put them, until the first rows of the score are on the
  * page. Then it is the room that the rows still to come will take, so the page is as long as the song from the start. */
@@ -668,12 +746,12 @@ function ScoreSkeleton({
       aria-hidden
       // No anchor for the scroll: rows that come in over it would take the page down with it.
       className={cn(
-        "animate-pulse text-ink-soft/50 [overflow-anchor:none] motion-reduce:animate-none [&>svg+svg]:mt-9",
-        skip > 0 && "mt-9",
+        "animate-pulse text-ink-soft/50 [overflow-anchor:none] motion-reduce:animate-none [&>svg+svg]:mt-(--row-gap)",
+        skip > 0 && "mt-(--row-gap)",
         // A press goes to the row under it.
         over && "pointer-events-none absolute",
       )}
-      style={over ? undefined : { height: left * (at.height + ROW_GAP) - ROW_GAP }}
+      style={over ? undefined : { height: `calc(${left} * (${at.height}px + var(--row-gap)) - var(--row-gap))` }}
     >
       {rows.map((row, r) => (
         <svg key={r} width={width} height={at.height} className="block" stroke="currentColor" fill="currentColor">
