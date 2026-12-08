@@ -13,7 +13,6 @@ const FINGERS = ["Index", "Middle", "Ring", "Pinky"];
 
 export function ChordDiagram({ position }: { position: Position }) {
   const { frets, fingers, barres, baseFret } = position;
-  // The finger of the barre at a fret, and the strings it holds; the db leaves a few barred notes with finger 0.
   const barreFinger = (fret: number) => fingers[frets.indexOf(fret)];
   const barred = (s: number) => barres.includes(frets[s]) && (fingers[s] === barreFinger(frets[s]) || !fingers[s]);
   return (
@@ -90,7 +89,6 @@ export function ChordDiagram({ position }: { position: Position }) {
         );
       })}
       {frets.map((f, s) =>
-        // The bar above already shows a barred string.
         f > 0 && !barred(s) ? (
           <g key={s}>
             <circle cx={sx(s)} cy={fy(f)} r={8} fill={fingerColor(fingers[s])} />

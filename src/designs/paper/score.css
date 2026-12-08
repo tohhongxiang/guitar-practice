@@ -1,6 +1,3 @@
-/* 11. The song and the score */
-/* The fonts of VexFlow, which it names in each row it draws: Bravura for the music signs, Academico for the texts it
-   measures. They are files of the design, so the worker that draws the score loads the same ones (score-engine.ts). */
 @font-face {
   font-family: Bravura;
   src: url("./bravura.woff2") format("woff2");
@@ -51,26 +48,19 @@
     .vf-stave {
       opacity: 0.72;
     }
-    /* Ledger lines come in a fixed grey: draw them in the ink of the staff. */
     .vf-stavenote > path[stroke="#444"] {
       stroke: currentColor;
       opacity: 0.72;
     }
-    /* Fret numbers and marks are typed, as in the chord diagrams. The box behind a number is measured for a narrower
-       face: the typed one is a little smaller and closer, so the tab lines still stop short of it.
-       The music signs on the tab (pick strokes, a dead note, vibrato) are texts too, in Bravura at 30pt: they keep their size. */
     .vf-tabnote text:not([font-size="30pt"], [font-family*="Bravura"]),
     text[font-family="Academico"] {
       font-family: var(--font-score-typed);
       font-size: 14px;
       letter-spacing: -0.04em;
     }
-    /* The bar numbers: typed too. They inherit VexFlow's text face from the SVG, so they are set here by place. */
     svg > g > text {
       font-family: var(--font-score-typed);
     }
-    /* The words over the tab (P.M., let ring, a change of capo or tempo) and the dynamics are pencilled in the hand.
-       VexFlow measured them in a sans-serif: the hand at 13px has about the same width, so the dashes still clear them. */
     text:is([font-family="sans-serif"], [font-family="serif"]) {
       font-family: var(--font-pencil);
       font-size: 13px;
@@ -79,16 +69,11 @@
     text[font-family="serif"] {
       font-size: 18px;
     }
-    /* The chord names over the staff: the cue a player reads while playing, a step larger than the marks on the tab.
-       The layout measures each name as this rule draws it: fontOf in score-svg.ts has the rules for the texts of a
-       score, and a change to one here is a change there. */
     text[font-family="sans-serif"][font-size="12pt"] {
       fill: var(--ink);
       font-size: 18px;
       font-weight: 500;
     }
-    /* The lyrics under the tab: pencilled, as the words written under a tune. The layout measures each word as
-       this rule draws it (score-svg.ts). */
     text[font-family="lyric"] {
       fill: var(--ink);
       font-family: var(--font-pencil);
@@ -97,9 +82,6 @@
     }
   }
 
-  /* The tempo mark is pencilled over the chord names. With the notation on, the clef leaves free space over the
-     first staff, left of the first chord name: the mark moves down into it. A mark with a style ("Soul") is too long
-     for that space: it would lie on the first chord name, so it keeps its own line. */
   [data-slot="score-tempo"] {
     font-family: var(--font-pencil);
     position: relative;
@@ -114,7 +96,6 @@
     margin-bottom: calc(-1 * var(--space-6));
   }
 
-  /* The playhead is a stroke of the marker pen over one system: from the top line of the staff to the bottom line of the tab. */
   [data-slot="playhead"],
   [data-slot="lead"] {
     background:
@@ -130,15 +111,10 @@
       calc(100% - var(--system-top) - var(--system-bottom)) no-repeat;
     mix-blend-mode: var(--playhead-blend);
   }
-  /* Where the song is during a count-in: the same stroke, fainter, before the playhead that waits for the music. */
   [data-slot="lead"] {
     opacity: 0.5;
   }
 
-  /* A section to practise is a box in pencil around its bars, on a light wash: the mark a player draws on a sheet.
-     The marker pen stays the playhead, which moves inside the box. The box covers one system, as the playhead does,
-     with the numbers of its bars: its top line is over them. It is a little wider than its bars, so its sides stand
-     clear of the bar lines. */
   [data-slot="section"]::before {
     content: "";
     position: absolute;
@@ -148,7 +124,6 @@
     border-image: var(--box-ink);
     background: var(--wash);
   }
-  /* A section that goes on in the next row has no line at its end, and none at its start in that row. */
   [data-slot="section"][data-open~="end"]::before {
     right: 0;
     border-image-width: 12px 0 12px 12px;
@@ -164,9 +139,6 @@
   [data-slot="section"][data-open="start end"]::before {
     border-image-width: 12px 0;
   }
-  /* The button that clears a section hangs from the bottom line of its box, at the end of its first row: under the
-     tab, where no note or number is in its way. The pencilled ring is the icon, a little under the line. The
-     button around it is the target, which a phone makes larger. */
   [data-slot="score"] [data-slot="section-clear"] {
     width: var(--control-xs);
     height: var(--control-xs);
@@ -190,8 +162,6 @@
     &:active {
       background: none;
     }
-    /* Its key stands before it: after it, the key would leave the sheet. It shows while the pointer or the keys are
-       on the button. */
     &::before {
       top: 50%;
       right: 100%;
@@ -215,8 +185,6 @@
     }
   }
 
-  /* The score and the fretboard of a scale scroll under its head: they fade in at the top, as they fade out at the foot. */
-  /* The head of a scale: its width decides whether the title is one line or two. */
   [data-slot="scale-head"] {
     container: scale-head / inline-size;
   }
@@ -224,8 +192,6 @@
     mask-image: linear-gradient(to bottom, transparent, #000 var(--fade));
   }
 
-  /* The title of a scale, its notes under it, and its two views: beside the title where the head has room for the
-     widest title and the views, else at the end of the line of the notes. */
   [data-slot="scale-title"] {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -238,8 +204,6 @@
     > ol {
       grid-area: notes;
     }
-    /* On the line of the notes, the views are centred on its letters, not on the letters and the typed "root" under
-       them: they are one line of the notes high (its size and the line height it inherits). */
     > [data-slot="scale-views"] {
       grid-area: views;
       align-self: start;
@@ -249,7 +213,6 @@
     }
   }
 
-  /* The title of a scale is two selects, the key and the scale, in one pencilled box with a rule between them. */
   [data-slot="title-picker"] {
     border-radius: var(--box-radius);
     border-image: var(--box);
@@ -268,7 +231,6 @@
         height: 0.6em;
       }
     }
-    /* One line, with room for the tails of g, j and y: a select cuts what overflows its value. */
     [data-slot="select-value"] {
       overflow: visible;
       line-height: 1.3;
@@ -277,12 +239,9 @@
       border-left: var(--hairline) solid var(--rule-strong);
     }
   }
-  /* What a scale shows: round toggles in a ruled ring. */
   [data-slot="scale-views"] .icon-button {
     border-color: var(--rule-strong);
   }
-  /* A score or a fretboard that its toggle shows rises in. A starting style is only for an element new in the page, so
-     the part that was already shown stays still. */
   [data-slot="scroller"][data-toggled] > :is([data-slot="score"], [data-slot="fretboard"]) {
     transition:
       opacity var(--slow) var(--ease),
@@ -294,8 +253,6 @@
   }
 }
 
-/* A short screen (a phone or a tablet on its side) has no room for a head that stays in place: there the page is the one box that
-   scrolls, and the head goes up with the score and the fretboard. */
 @media (max-height: 44.99rem) {
   :root main[data-slot="page"][data-page="scales"] {
     overflow-y: auto;
@@ -308,10 +265,6 @@
   }
 }
 
-/* A head narrower than the widest title and the views beside it is two lines in its box: the key and the position, then
-   the scale under them on a line of its own. The widest title, "A♯/B♭ Natural minor (Aeolian) All positions", is 1045px
-   on one line (the hand at --text-2xl); a gap and the two square views as high as the title (70px) make 75rem. The
-   title's lines are chosen by the room, not by the scale, so a new scale never reshapes the title. */
 @container scale-head (width < 75rem) {
   :root {
     [data-slot="title-picker"] {
@@ -321,7 +274,6 @@
         "key position"
         "scale scale";
 
-      /* Each select fills its cell, with its chevron at the end: a select is as wide as its name elsewhere (w-fit). */
       [data-slot="select-trigger"] {
         width: auto;
         min-width: 0;
@@ -338,7 +290,6 @@
         border-top: var(--hairline) solid var(--rule-strong);
         border-left: 0;
       }
-      /* A name too long for a phone narrower than 360px ends in an ellipsis, as the value of every select does. */
       [data-slot="select-value"] {
         overflow: hidden;
       }
@@ -346,8 +297,6 @@
   }
 }
 
-/* A head too narrow for the seven notes of F♯ major and the two views on one line (327px on a phone): the views go
-   under the notes, at the end of their own line. */
 @container scale-head (width < 20.5rem) {
   :root [data-slot="scale-title"] {
     grid-template-areas:
@@ -357,8 +306,6 @@
   }
 }
 
-/* A head with room for the title on one line and the views beside it (above). The views are then a second box beside
-   the title, as high as it, in its pencil: two square cells with a rule between them, and larger icons. */
 @container scale-head (width >= 75rem) {
   :root [data-slot="scale-title"] {
     grid-template-areas:
@@ -393,7 +340,6 @@
   }
 }
 
-/* Under a wide sheet the numbers of a song start a line of their own, so no line ends with a separator. */
 @media (max-width: 63.99rem) {
   :root [data-slot="page-lede-numbers"] {
     display: block;

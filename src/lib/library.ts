@@ -1,5 +1,3 @@
-// The songs of the app: every song folder in src/songs, loaded and checked when this module loads. The pages read it
-// on the server: a song page sends only the files of its song to the browser, and the lists only cards.
 import asuNoYozora from "@/songs/asu-no-yozora-shoukaihan/studio.json";
 import asuNoYozoraInfo from "@/songs/asu-no-yozora-shoukaihan/metadata.json";
 import bornToBeWild from "@/songs/born-to-be-wild/studio.json";
@@ -48,7 +46,6 @@ import { join } from "node:path";
 import { cardOf } from "./song-cards";
 import { loadVersions, type Song, type SongFiles } from "./songs";
 
-/** The files of each song folder, as they are: a song page parses only its own. */
 export const FILES: SongFiles[] = [
   { slug: "asu-no-yozora-shoukaihan", metadata: asuNoYozoraInfo, versions: { studio: asuNoYozora } },
   { slug: "born-to-be-wild", metadata: bornToBeWildInfo, versions: { studio: bornToBeWild } },
@@ -73,7 +70,6 @@ export const FILES: SongFiles[] = [
   { slug: "what-you-know", metadata: whatYouKnowInfo, versions: { studio: whatYouKnow } },
 ];
 
-// The words of a song are in lyrics.txt in its folder, as they are written: the version files say where they are sung.
 for (const files of FILES) {
   const path = join(process.cwd(), "src/songs", files.slug, "lyrics.txt");
   if (existsSync(path)) files.words = readFileSync(path, "utf8");
@@ -81,17 +77,13 @@ for (const files of FILES) {
 
 const LIBRARY = FILES.map(({ slug, metadata, versions, words }) => loadVersions(slug, metadata, versions, words));
 
-/** One entry per song: its default version. */
 export const SONGS: Song[] = LIBRARY.map(([song]) => song);
 
 export const versionsOf = (slug: string): Song[] => LIBRARY.find(([song]) => song.slug === slug) ?? [];
 
-/** A version of a song by name; with no name, its default version. */
 export const songVersion = (slug: string, version?: string) =>
   version ? versionsOf(slug).find((s) => s.version === version) : versionsOf(slug)[0];
 
-/** What the lists of songs show of each song. */
 export const CARDS = SONGS.map(cardOf);
 
-/** The files of a song folder. */
 export const filesOf = (slug: string) => FILES.find((f) => f.slug === slug);

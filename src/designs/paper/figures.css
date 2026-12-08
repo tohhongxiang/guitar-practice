@@ -1,4 +1,3 @@
-/* 13b. Small numbers are typed */
 :root {
   [data-slot="song-meta"],
   [data-slot="seek"],
@@ -7,12 +6,10 @@
     font-family: var(--font-type);
     font-variant-numeric: tabular-nums;
   }
-  /* The typewriter is light: the times of the transport take its bold. */
   [data-slot="seek"] {
     color: var(--ink);
     font-weight: 700;
   }
-  /* The fret number at the left of a diagram ("5fr") stands 3px further out, clear of the round end of a barre. */
   [data-slot="chord-diagram"] text[text-anchor="end"] {
     transform: translateX(-3px);
   }

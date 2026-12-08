@@ -52,7 +52,6 @@ export const pretty = (s: string) => s.replace(/#/g, "♯").replace(/(?<=[A-Gm0-
 
 export const suffixLabel = (suffix: string) => (suffix === "major" ? "" : suffix === "minor" ? "m" : suffix);
 
-/** The roots as the options of a control. */
 export const ROOT_OPTIONS = ROOTS.map((r) => ({ value: r.key, label: pretty(r.label) }));
 
 export type Chord = {
@@ -75,7 +74,6 @@ export const midiName = (midi: number) => Midi.midiToNoteName(midi, { sharps: tr
 
 export function detectChords(frets: Frets) {
   const notes = [...new Set(fretsMidi(frets).map(midiName))];
-  // tonal writes C major as "CM"
   return TonalChord.detect(notes).map((n) => n.replace(/^([A-G][#b]?)M(\/|$)/, "$1$2"));
 }
 
@@ -122,14 +120,11 @@ export const SCALES = SCALE_GROUPS.flatMap((g) => g.scales);
 
 export const noteNames = (root: string, { tonal }: ScaleShape) => Scale.get(`${root} ${tonal}`).notes.map(pretty);
 
-/** The name of a note as the scale spells it: B flat in A Locrian, not A sharp. */
 export const nameIn = (root: string, { tonal }: ScaleShape, midi: number) =>
   Scale.get(`${root} ${tonal}`).notes.find((n) => Note.chroma(n) === midi % 12) ?? midiName(midi);
 
-/** A scale with a minor third and no major third is a minor scale. */
 const isMinor = (steps: number[]) => steps.includes(3) && !steps.includes(4);
 
-/** The key signature for a scale: the major or minor key on its root, in the spelling with fewer sharps or flats. */
 export function scaleKey(root: string, { steps }: ScaleShape) {
   const minor = isMinor(steps);
   const marks = (tonic: string) => Math.abs((minor ? Key.minorKey(tonic) : Key.majorKey(tonic)).alteration);
@@ -139,17 +134,12 @@ export function scaleKey(root: string, { steps }: ScaleShape) {
 
 type TabNote = { string: number; fret: number; root: boolean };
 
-/** Where each of the five positions starts, in frets from the root on the low E string. A minor scale has the boxes
- * of the minor pentatonic, any other scale the boxes of the major pentatonic. */
 const POSITION_FRETS = { major: [-1, 1, 4, 6, 9], minor: [0, 2, 4, 7, 9] };
 export const POSITIONS = 5;
 
-/** The first fret of the window of position `n` (0 to 4). A window at fret 12 is at the open strings instead, the same
- * shape an octave lower, so every window fits the neck. */
 export const positionFret = (root: string, { steps }: ScaleShape, n: number) =>
   (Note.chroma(root) - Note.chroma("E") + POSITION_FRETS[isMinor(steps) ? "minor" : "major"][n] + 24) % 12;
 
-/** Position `n` (0 to 4) of a scale: every note of the scale in a window of five frets, from the lowest to the highest. */
 export function scalePosition(root: string, scale: ScaleShape, n: number): TabNote[] {
   const rootFret = (Note.chroma(root) - Note.chroma("E") + 12) % 12;
   const low = positionFret(root, scale, n);
@@ -159,7 +149,6 @@ export function scalePosition(root: string, scale: ScaleShape, n: number): TabNo
       scale.steps.includes(degree(note.pitch)),
     ),
   );
-  // The G and B strings overlap by one fret: a note on both is played on the B string, at the lower fret.
   return notes
     .filter((note) => !notes.some((other) => other.pitch === note.pitch && other.fret < note.fret))
     .map(({ string, fret, pitch }) => ({ string, fret, root: degree(pitch) === 0 }));
@@ -168,10 +157,8 @@ export function scalePosition(root: string, scale: ScaleShape, n: number): TabNo
 export const keyScale = (key: string) =>
   key.endsWith("m") ? Key.minorKey(key.slice(0, -1)).natural.scale : Key.majorKey(key).scale;
 
-/** The notes of a chord by its name ("C7": C E G Bb); none for a name that is not a chord ("N.C."). */
 export const chordTones = (name: string | undefined) => (name ? TonalChord.get(name).notes : []);
 
-/** How a sounding pitch is written for guitar: an octave up, spelt as the key has it, or else as the chord (`tones`). */
 export function written(midi: number, scale: readonly string[], muted = false, tones: readonly string[] = []) {
   const m = midi + 12;
   const pc =

@@ -2,7 +2,6 @@ import { expect, test } from "bun:test";
 import { loadSong } from "./songs";
 import { songPos, videoTime } from "./video-sync";
 
-// 120 bpm: a sixteenth is 0.125 s, a bar of 4/4 2 s.
 const song = (sync: { bar: number; seconds: number }[], extra = {}) =>
   loadSong({
     slug: "t",
@@ -25,7 +24,6 @@ test("one sync point: the video keeps the written tempo from it, both ways", () 
 });
 
 test("between two points the video is stretched to fit them, and goes on at that rate past them", () => {
-  // Bars 1 to 3 take 5 s in the video, not 4: a slower cover.
   const s = song([
     { bar: 1, seconds: 3 },
     { bar: 3, seconds: 8 },
@@ -37,7 +35,6 @@ test("between two points the video is stretched to fit them, and goes on at that
 });
 
 test("a tempo change of the song shows in the video between two points", () => {
-  // Bar 3 on is at 60 bpm: each of its bars takes twice as long.
   const s = song(
     [
       { bar: 1, seconds: 0 },

@@ -1,8 +1,3 @@
-// Crumpled-sheet texture for the Paper design: writes crease-light.avif and crease-dark.avif next to this file.
-// node src/designs/paper/tex/crumple.mjs [dbg]   (sharp comes with Next.js: it is not a direct dependency)
-// The tile wraps at its edges (each crease is drawn again a tile away), so it repeats down a long page with no seam.
-// Height field = soft tents along crease segments (facets meet at a soft ridge or valley) + a few long folds.
-// Shading = slope towards a light at the upper left. Written as an RGBA overlay: brown shade or pale light.
 import fs from "node:fs";
 import sharp from "sharp";
 const W = 1200,
@@ -17,7 +12,7 @@ function crease(x0, y0, ang, len, amp, soft, reach) {
     nx = -dy,
     ny = dx,
     s2 = soft * soft;
-  const ext = len / 2 + reach * 2; // less than a tile, so the copies one tile away are all that wrap in
+  const ext = len / 2 + reach * 2;
   for (const ox of [-W, 0, W])
     for (const oy of [-H, 0, H]) {
       const cx = x0 + ox,
@@ -36,10 +31,8 @@ function crease(x0, y0, ang, len, amp, soft, reach) {
     }
 }
 const A = Number(process.env.AMP || 1);
-// Long folds: the sheet was folded and opened.
 for (let i = 0; i < 3; i++)
   crease(rnd() * W, rnd() * H, rnd() * Math.PI, 1000, (rnd() < 0.5 ? 1 : -1) * 0.12 * A, 3, 300);
-// Crumples: shorter creases in all directions, each with its own facets.
 for (let i = 0; i < 60; i++) {
   const len = 180 + rnd() * 700;
   crease(

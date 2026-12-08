@@ -1,4 +1,3 @@
-/* 8. Chords */
 :root {
   [data-slot="chord-row"] {
     border-color: var(--rule);
@@ -21,7 +20,6 @@
     font-size: var(--type-sm);
   }
 
-  /* The voicings: as many columns as fit, each diagram as wide as its column. */
   [data-slot="chord-row"] > ul {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(var(--diagram-min), 1fr));
@@ -37,8 +35,6 @@
     color: var(--ink);
   }
 
-  /* Under the pointer the drawing takes the ballpoint ink, as a link does: the nut, strings, frets and marks. The finger
-     inks stay. */
   [data-slot="chord-card"] {
     width: 100%;
     max-width: var(--diagram);
@@ -63,41 +59,29 @@
     text {
       font-family: var(--font-type);
     }
-    /* The string names, in the ink of the labels. */
     text[data-slot="string-name"] {
       fill: var(--ink-soft);
       font-size: 12px;
     }
-    /* The fret number keeps clear of a barre. */
     text[text-anchor="end"] {
       font-size: 10px;
     }
   }
 }
 
-/* A wide sheet: the name of a chord stands beside its voicings, in a column as wide as the widest name. So the
-   diagrams of every row start at one line. Under this width the name stands over its voicings: beside the filters
-   there is no room for the name and for diagrams as large as on a phone. */
 @media (min-width: 80rem) {
   :root [data-slot="chord-row"] {
     container-type: inline-size;
     grid-template-columns: var(--chord-name) minmax(0, 1fr);
     column-gap: var(--space-2);
-    /* The width of one of the four columns of diagrams (the rule under this one). */
     --diagram-w: min(var(--diagram), (100cqw - var(--chord-name) - var(--space-2) - 2 * var(--space-6)) / 4);
   }
-  /* The top of the chord letter stands on the top line of its diagrams: the nut, or the first fret line. A diagram
-     keeps a band over that line for its open and muted strings: a fifth of its width (Y0 of 150 in chord-diagram.tsx),
-     under the padding of its card. The letter starts about 2px under the top of its own line. */
   :root [data-slot="chord-row"] > div:first-child {
     padding-top: calc(var(--space-2) + 0.2 * (var(--diagram-w) - 2 * var(--space-2)) - 2px);
   }
-  /* Four columns at the size of a diagram, spread over the row: the first starts next to the chord name, the last ends
-     at the margin. The columns are the same on every row, so the diagrams stand in line down the page. */
   :root [data-slot="chord-row"] > ul {
     grid-template-columns: repeat(4, minmax(0, var(--diagram)));
     justify-content: space-between;
-    /* A diagram keeps a blank margin for its fret number: the first one moves into the gap after the name. */
     margin-left: calc(-1 * var(--space-6));
     gap: var(--space-6);
   }

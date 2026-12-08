@@ -1,9 +1,7 @@
-/* 3. The running head (nav) */
 :root {
   [data-slot="nav"] {
     margin-inline: var(--margin);
     border-bottom: var(--hairline) solid var(--ink);
-    /* A thick rule over the thin one, as under the head of a printed page. */
     background:
       linear-gradient(var(--ink), var(--ink)) left bottom var(--rule-thick) / 100% var(--rule-thick) no-repeat;
 
@@ -40,7 +38,6 @@
     font-size: var(--type);
     line-height: 1.35;
 
-    /* Under the pointer: the full ink and a ruled underline, as the contents of the title page have. */
     @media (hover: hover) {
       &:hover {
         color: var(--ink);
@@ -80,7 +77,6 @@
     }
   }
 
-  /* The sliding highlight is a stroke of the marker pen. */
   [data-slot="pill"] {
     background: var(--mark-fill);
     transition-duration: var(--slow);
@@ -90,19 +86,16 @@
     background-size: 100% 90%;
     background-position: center 55%;
   }
-  /* On a phone the link is a tall target: the marker stays one stroke over its word. */
   @media (max-width: 47.99rem) {
     [data-slot="nav-links"] > [data-slot="pill"] {
       background-size: 100% 70%;
     }
   }
-  /* Before the script of the page runs there is no sliding highlight. Then the chosen item has the mark itself. */
   [data-slot="nav-links"]:not(:has(> [data-slot="pill"])) > [data-slot="nav-link"][data-active] {
     background: var(--tex-mark) center 55% / 100% 90% no-repeat;
   }
 }
 
-/* The name beside the mark. The nav bar hides it on the title page and on a phone. */
 :root [data-slot="nav-wordmark"] {
   font-size: var(--text-base);
   white-space: nowrap;

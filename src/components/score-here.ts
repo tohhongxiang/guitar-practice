@@ -1,4 +1,3 @@
-// Draws a score on the page, for a browser with no worker that can measure text: a few milliseconds at a time.
 import type { OnRows } from "./score-engine";
 import { drawInSlices, render, type ScoreInput } from "./score-render";
 import { type Fonts, type Measure, measurer, measureWith } from "./score-svg";
@@ -14,7 +13,6 @@ export async function drawHere(
   view: () => number,
 ) {
   const VF = await loadVexFlow();
-  // The fonts that the layout measures: those of VexFlow, and those the design draws the texts in.
   const used = ["30px Bravura", "14px Academico", "bold 14px Academico", `14px ${fonts.typed}`, `18px ${fonts.pencil}`];
   await Promise.all([...used.map((font) => document.fonts.load(font).catch(() => {})), document.fonts.ready]);
   if (!measure) {

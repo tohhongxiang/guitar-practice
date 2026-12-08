@@ -36,8 +36,6 @@ const tieNotes = ({ from, to }: Between<VexFlow.Note>): VexFlow.TieNotes => ({
   lastIndexes: [to.index],
 });
 
-/** VexFlow measures a tab note by the widest number of its chord, in a face the design replaces (score.css), so the
- * ends it gives a curve or a slide are not at the number. */
 function fretEdges(ctx: Context, note: VexFlow.Note, index: number, firstChars?: number): [number, number] {
   const text = ctx.groupOf(note)?.children.filter((child) => child.nodeName === "text")[index];
   if (!text) return [note.getTieLeftX() + 2, note.getTieRightX() - 2];

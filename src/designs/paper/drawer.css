@@ -1,4 +1,3 @@
-/* 7. Sidebars */
 :root {
   [data-slot="sidebar"] {
     padding: var(--space-6) var(--margin);
@@ -10,8 +9,6 @@
     font-size: var(--type-sm);
   }
 
-  /* 7b. The songs drawer: a slip of paper that slides over the song from the left */
-  /* The back link reaches into the margin by its own padding, so its text lines up; the ruled button stays inside. */
   [data-slot="song-bar"] {
     margin-inline: calc(-1 * var(--space-2)) 0;
     margin-bottom: var(--space-3);
@@ -27,7 +24,6 @@
     }
   }
 
-  /* The shade behind a drawer or a sheet. It fades as a swipe closes the drawer. */
   [data-slot="drawer-backdrop"] {
     position: fixed;
     inset: 0;
@@ -45,7 +41,6 @@
   &.dark [data-slot="drawer-backdrop"] {
     background: rgb(0 0 0 / 0.55);
   }
-  /* The songs drawer: a slip torn along its right edge. The backdrop sets it apart from the page. */
   [data-slot="drawer"] {
     background:
       linear-gradient(to left, var(--slip-rim), transparent 7px),
@@ -72,7 +67,6 @@
   [data-slot="drawer"] [data-slot="search"] {
     margin-top: var(--space-3);
   }
-  /* A control of the playbar on a phone: a slip of paper, torn along its top, that rises from the foot of the sheet. */
   [data-slot="sheet"] {
     background:
       linear-gradient(to bottom, var(--slip-rim), transparent 7px),
@@ -96,7 +90,6 @@
     padding-top: var(--space-2);
   }
 
-  /* A song of the list: its title, and the artist under it. A long title hangs. */
   [data-slot="song-nav-link"] {
     margin-inline: calc(-1 * var(--space-2));
     padding: var(--space-1-5) var(--space-2) var(--space-1-5) calc(var(--space-2) + var(--space-4));
@@ -111,15 +104,12 @@
         background: var(--wash);
       }
     }
-    /* The open song: the marker on the words of its title, one stroke for each line. The stroke reaches into the
-       margin, so the title stays on the column of the other titles. */
     &[aria-current="page"] {
       background: transparent;
       > span:first-child {
         display: inline;
         margin-inline: calc(-1 * var(--space-1));
         padding-inline: var(--space-1);
-        /* Room under the letters, so the rule under a search match is on the marker and not on the page. */
         padding-block-end: 0.12em;
         background: var(--mark-fill);
         box-decoration-break: clone;
@@ -140,7 +130,6 @@
     [data-slot="sidebar"] {
       width: var(--sidebar);
       padding-right: var(--space-6);
-      /* The sidebar scrolls on its own from this width. */
       background:
         var(--tex-crease) 0 0 / 1200px local,
         var(--paper);

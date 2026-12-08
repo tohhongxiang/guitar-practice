@@ -5,15 +5,10 @@ import { cn } from "@/lib/utils";
 
 type Box = { left: number; top: number; width: number; height: number };
 
-/**
- * A highlight that slides behind the chosen item: the design draws it (the marker pen). Put it first in a `relative`
- * parent, and give the chosen item `data-active` and `relative`. With `active` empty, the pill fades out where it is.
- */
 export function SlidingPill({ active }: { active: unknown }) {
   const marker = useRef<HTMLSpanElement>(null);
   const [box, setBox] = useState<Box>();
 
-  // The observer also calls back when it starts, so this measures after each change of the chosen item.
   useEffect(() => {
     const parent = marker.current?.parentElement;
     if (!parent) return;
@@ -28,8 +23,6 @@ export function SlidingPill({ active }: { active: unknown }) {
   return (
     <>
       <span ref={marker} hidden />
-      {/* The pill appears in place once measured. After that a plain transition moves it, and a plain
-          transition can change direction part-way, so fast clicks stay smooth. */}
       {box && (
         <span
           aria-hidden

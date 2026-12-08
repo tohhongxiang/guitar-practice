@@ -53,7 +53,6 @@ test("a volume control stays open until the mouse reaches another control or lea
   const [guitar, metronome] = document.querySelectorAll<HTMLElement>("[data-slot=volume]");
   const open = () => [guitar, metronome].map((el) => el.hasAttribute("data-open"));
   const restart = screen.getByRole("button", { name: "Restart" });
-  // React builds enter and leave from the "out" event of the element the mouse leaves.
   const move = (from: Element, to: Element) => {
     fireEvent.pointerOut(from, { pointerType: "mouse", relatedTarget: to });
     fireEvent.pointerOver(to, { pointerType: "mouse", relatedTarget: from });

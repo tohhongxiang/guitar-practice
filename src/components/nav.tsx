@@ -6,7 +6,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { SlidingPill } from "@/components/sliding-pill";
 import { PAGES } from "@/lib/pages";
-// The running head is on every page: it loads the fix for the extra clicks of a touch in Firefox once, for all of them.
 import "@/lib/touch-clicks";
 
 function toggleTheme() {
@@ -19,13 +18,10 @@ function toggleTheme() {
 export function Nav() {
   const pathname = usePathname();
   const router = useRouter();
-  // A page loads when the pointer, a finger or the focus comes to its link, not as soon as the link shows: the bar is
-  // on every page, and the scripts of four other pages held each page up as it started.
   const load = (e: React.SyntheticEvent) => {
     const href = (e.target as Element).closest("a")?.getAttribute("href");
     if (href) router.prefetch(href);
   };
-  // A click moves the pill at once, before the page arrives. It counts only until the path changes.
   const [click, setClick] = useState<{ from: string; to: string }>();
   const under = (path: string, href: string) => path === href || path.startsWith(`${href}/`);
   const target = click?.from === pathname ? click.to : pathname;
@@ -43,7 +39,6 @@ export function Nav() {
           className="shrink-0"
         >
           <GuitarIcon />
-          {/* The home page has the name as its title, and a phone has no room: there only the mark shows. */}
           <span data-slot="nav-wordmark" className={pathname === "/" ? "sr-only" : "max-md:sr-only"}>
             THX Guitar Practice
           </span>

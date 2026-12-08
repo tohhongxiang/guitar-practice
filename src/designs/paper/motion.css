@@ -1,4 +1,3 @@
-/* 14. Less motion */
 @media (prefers-reduced-motion: reduce) {
   :root {
     [data-slot="pill"],
@@ -8,18 +7,14 @@
     [data-slot="song-title"] {
       transition-duration: 0.01ms;
     }
-    /* A button does not shrink when it is pressed: the darker wash of a press, or the sound of a chord, is the feedback. */
     [data-variant]:active,
     [data-slot="play-button"]:is(:active, :hover),
     [data-slot="chord-card"]:active {
       scale: none;
     }
-    /* The drawer, the sheets and the slips fade in place: they do not slide or grow. */
     :is([data-slot="drawer"], [data-slot="sheet"]) {
       transition-property: opacity;
     }
-    /* The ring that clears a section, and a part that a toggle of a scale shows, fade in: they do not grow or rise.
-       The selectors are those of score.css: a less specific one loses to its transition. */
     [data-slot="score"] [data-slot="section-clear"] svg,
     [data-slot="scroller"][data-toggled] > :is([data-slot="score"], [data-slot="fretboard"]) {
       transition-property: opacity;

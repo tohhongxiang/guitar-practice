@@ -4,7 +4,6 @@ import { type NoteMark, PLACES } from "./score-places";
 
 stubMeasurements();
 
-/** Each mark in a bar, and the same bar without it. */
 const SAMPLES: Record<NoteMark, [string, string]> = {
   staccato: ["G7.:4", "G7:4"],
   accent: ["G7a:4", "G7:4"],
@@ -41,19 +40,14 @@ const SAMPLES: Record<NoteMark, [string, string]> = {
 };
 
 const NUMBER = /-?\d+(\.\d+)?(e-?\d+)?/g;
-// In a staff, the heights stay: they give the pitch on the notation and the string on the tab. Texts stay: they give
-// the fret.
 const placesOut = (html: string) =>
   html.replace(/ ([\w:-]+)="([^"]*)"/g, (attr, name: string, value: string) =>
     name === "y" ? attr : ` ${name}="${value.replace(NUMBER, "#")}"`,
   );
-// Over the staves, a height comes from how far the tab moves down to clear the notation, so no number stays.
 const numbersOut = (html: string) => html.replace(NUMBER, "#");
 const firstY = (el: Element) =>
   Number(el.tagName.toLowerCase() === "path" ? el.getAttribute("d")?.match(/-?[\d.]+/g)?.[1] : el.getAttribute("y"));
 
-/** What each staff draws, with the x places left out: a mark that only moves notes sideways changes nothing here. The
- * marks laid over the row belong to the staff they are over. */
 async function staves(bar: string, notation: boolean) {
   const used = bar.split(" ").reduce((sum, e) => sum + Number(e.split(":")[1]), 0);
   const score = await drawBars([used < 16 ? `${bar} r:${16 - used}` : bar], { notation });
@@ -85,7 +79,6 @@ test.each(Object.entries(PLACES) as [NoteMark, (typeof PLACES)[NoteMark]][])(
       notation: place !== "tab",
       tab: place !== "notation",
     });
-    // With the notation off, the tab shows every mark.
     const [tabOn, tabOff] = [await staves(marked, false), await staves(plain, false)];
     expect(tabOn.tab).not.toBe(tabOff.tab);
   },

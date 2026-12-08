@@ -1,19 +1,3 @@
-/* The "paper" design. Every rule starts with :root and is in no layer, so it wins over the utility classes.
-   The files below are imported in this order, and the order matters: the phone rules come after the page rules they
-   change, and the motion rules come last.
-   The screen is one sheet of a hand-written songbook, edge to edge. All surfaces under the texture have one flat colour.
-   The soft creases of a sheet that was crumpled once are printed on the sheet: they scroll with the page. The shade of the
-   edges is one fixed layer above the page (body::after).
-   Four marks, each with one job:
-   - the hand (Excalifont): titles, chord names and the brand, with ruled boxes;
-   - the typewriter (Courier Prime): every small word and number, sentences, labels and controls;
-   - the marker pen (yellow, gold in dark mode): the one "selected" state, and the playhead;
-   - the pencil (the hand in graphite, a little tilted): counts, tempo marks, empty states.
-   One ink of a ballpoint pen (blue) is the spot colour: the play stamp, the note that plays, the focus ring. In dark mode
-   the spot is gold, as the marker is: there the focus ring keeps a light ballpoint blue of its own, so a focused box
-   stands apart from a selected one.
-   A hover style is for a mouse only (@media (hover: hover)): on a touch screen it would stay on after a tap. */
-
 @import "./tokens.css";
 @import "./sheet.css";
 @import "./nav.css";

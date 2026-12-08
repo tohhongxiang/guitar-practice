@@ -14,10 +14,8 @@ import { cn, counted } from "@/lib/utils";
 
 const ANY = { value: "any", label: "Any" };
 const ANY_ROOT = { ...ANY, wide: true };
-// Rows drawn at a time. All 529 at once freeze the page for half a second when a filter changes.
 const BATCH = 24;
 
-/** A select with its label over it. `className` is for the label. */
 function FilterSelect({ label, className, ...props }: { label: string } & React.ComponentProps<typeof Select>) {
   return (
     <label data-slot="field" className={cn("flex flex-col gap-2 text-sm", className)}>
@@ -43,8 +41,6 @@ export default function ChordsPage() {
   );
   const filtered = root !== "any" || quality !== "any" || extension !== "any";
 
-  // The first rows show at once. The next batch is drawn when a row near the end comes into view, or the end
-  // itself does: a fast scroll can jump over that row between two frames, but it always stops at the end.
   const filter = `${root}|${quality}|${extension}`;
   const [batch, setBatch] = useState({ filter, count: BATCH });
   const count = batch.filter === filter ? batch.count : BATCH;
@@ -70,15 +66,12 @@ export default function ChordsPage() {
         data-slot="sidebar"
         className="space-y-6 border-b max-md:order-2 md:shrink-0 md:overflow-y-auto md:border-r md:border-b-0"
       >
-        {/* The root is a grid of keys where there is room for it. A phone has a select: thirteen keys in its width are
-            too small to read and to tap. */}
         <div className="space-y-2 max-md:hidden">
           <h2 data-slot="label" className="text-sm">
             Root
           </h2>
           <KeyGrid label="Root" value={root} onChange={setRoot} options={[ANY_ROOT, ...ROOT_OPTIONS]} />
         </div>
-        {/* Quality and Extension are side by side on a phone, so the chords start higher on the screen. */}
         <div className="grid grid-cols-2 gap-3 md:grid-cols-1 md:gap-6">
           <FilterSelect
             label="Root"
@@ -119,7 +112,6 @@ export default function ChordsPage() {
         </div>
       </aside>
 
-      {/* On a phone this box has no frame of its own (display: contents): its two parts go above and below the filters. */}
       <main data-slot="page" className="max-md:contents md:flex-1 md:overflow-y-auto md:px-10 md:pt-8 md:pb-24">
         <header data-slot="page-head" className="max-md:order-1">
           <h1 data-slot="page-title">Chords</h1>

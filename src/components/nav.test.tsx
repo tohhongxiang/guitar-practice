@@ -15,7 +15,6 @@ test("marks the page you are on, Songs while on a song, and the home link on the
     ["Finder", null],
     ["Songs", null],
   ]);
-  // The running head shows the short name; a screen reader hears the full one.
   expect(screen.getByRole("link", { name: "Chord finder" })).toBeTruthy();
   unmount();
 

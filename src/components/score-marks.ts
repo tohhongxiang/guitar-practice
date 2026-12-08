@@ -1,5 +1,3 @@
-// The marks VexFlow does not draw itself: chord names, headings, signs over the staves, and the lines and letters laid
-// over the tab of a row.
 import type * as VexFlow from "vexflow/core";
 import { pretty } from "@/lib/music";
 import type { Bar } from "@/lib/songs";
@@ -14,13 +12,10 @@ export type BarDrawing = {
   tab: VexFlow.TabStave;
   tabNotes: (VexFlow.TabNote | VexFlow.GhostNote)[];
 };
-// The clear space after a chord name.
 export const NAME_GAP = 6;
 
-/** Something laid over the tab: it spans x0..x1 and reaches `height` above its baseline and `depth` below. */
 export type Overlay = { x0: number; x1: number; height: number; depth: number; draw: (y: number) => void };
 
-/** Text as an overlay, measured in the font it's drawn in. */
 export function textOverlay(
   ctx: Context,
   text: string,
@@ -46,7 +41,6 @@ export function textOverlay(
   };
 }
 
-/** Runs of notes that one line goes over: a note extends the run before it, or (`goesOn` false) starts a new one. */
 function spans() {
   const list: { x0: number; x1: number }[] = [];
   let open: (typeof list)[number] | null = null;
@@ -62,7 +56,6 @@ function spans() {
   };
 }
 
-/** A dashed "P.M. - - -|" line over runs of notes, laid over the tab once the row knows what's under it. */
 function markLine(ctx: Context, label: string, style = "") {
   const runs = spans();
   const font: [string, number, string, string] = ["sans-serif", 10, "bold", style];
@@ -78,7 +71,6 @@ function markLine(ctx: Context, label: string, style = "") {
             text.draw(y);
             const middle = y - 2.5;
             for (let x = text.x1 + 4; x < x1 - 2; x += 6) ctx.fillRect(x, middle - 0.5, 3, 1);
-            // The end tick is centred on the dashes, as the books print it.
             ctx.fillRect(Math.max(x1, text.x1), middle - 2.5, 1, 5);
           },
         };
@@ -86,7 +78,6 @@ function markLine(ctx: Context, label: string, style = "") {
   };
 }
 
-/** A wavy line from x0 to x1. */
 export function wave(ctx: Context, x0: number, x1: number, y: number) {
   ctx.save().setLineWidth(1.5).beginPath();
   ctx.moveTo(x0, y);
@@ -96,8 +87,6 @@ export function wave(ctx: Context, x0: number, x1: number, y: number) {
   ctx.restore();
 }
 
-/** The lines and letters laid over the tab of a row: P.M., let ring, vibrato as long as its notes sound, and the H or
- * P of a hammer-on or pull-off. */
 export function rowMarks(ctx: Context) {
   const palmMute = markLine(ctx, "P.M.");
   const letRing = markLine(ctx, "let ring", "italic");
@@ -123,7 +112,6 @@ export function rowMarks(ctx: Context) {
 }
 type RowMarks = ReturnType<typeof rowMarks>;
 
-/** The x of a time in a bar (in sixteenths from its start): at its note, or between two notes. */
 function timeX({ bar, tab, tabNotes }: BarDrawing, t: number) {
   const k = bar.events.findLastIndex((e) => e.at <= t + 1e-6);
   const x0 = tabNotes[k].getAbsoluteX();
@@ -131,14 +119,11 @@ function timeX({ bar, tab, tabNotes }: BarDrawing, t: number) {
   return x0 + ((t - bar.events[k].at) / bar.events[k].length) * (x1 - x0);
 }
 
-/** Where each chord name of a bar starts: a little before its note. */
 export const nameXs = (drawing: BarDrawing) => drawing.bar.chords.map((c) => timeX(drawing, c.at) - 2);
 
-/** Where each word of a bar is sung, line by line: the middle of the word is at the note, or between two notes. */
 export const lyricXs = (drawing: BarDrawing) =>
   (drawing.bar.lyrics ?? []).map((line) => line.map((l) => ({ ...l, x: timeX(drawing, l.at) })));
 
-/** Draws a word of the lyrics with its left at `x`. The design sets its font (score.css), as for a chord name. */
 export function drawLyric(ctx: Context, text: string, x: number, y: number) {
   ctx.save();
   ctx.setFont("lyric", 14);
@@ -146,7 +131,6 @@ export function drawLyric(ctx: Context, text: string, x: number, y: number) {
   ctx.restore();
 }
 
-/** Draws a chord name. The design sets its font (score.css), so its width is known only once it is drawn. */
 export function drawName(ctx: Context, name: string, x: number, y: number) {
   ctx.save();
   ctx.setFont("sans-serif", 12, "bold");
@@ -154,15 +138,10 @@ export function drawName(ctx: Context, name: string, x: number, y: number) {
   ctx.restore();
 }
 
-// The least size a name or an instruction is drawn at, in px: smaller is hard to read.
 const LEAST_SIZE = 11;
-/** Draws a text smaller, by `scale`, but not smaller than LEAST_SIZE. */
 const shrink = (ctx: Context, text: SvgNode, scale: number) =>
   (text.style.fontSize = `${Math.max(LEAST_SIZE, ctx.sizeOf(text) * scale)}px`);
 
-/** The last resort for the chord names of a row, in order: a name that would still run into the next name, or past
- * `right`, moves left off its note, and so do the names before it. Names that are longer together than the row, as
- * four long names over the one bar of a row on a phone, are drawn smaller until they fit, down to the least size. */
 export function fitNames(ctx: Context, names: SvgNode[], right: number) {
   const room = right - NAME_GAP * (names.length - 1);
   const total = names.reduce((sum, name) => sum + ctx.widthOf(name), 0);
@@ -173,7 +152,6 @@ export function fitNames(ctx: Context, names: SvgNode[], right: number) {
     name.setAttribute("x", String(x));
     limit = x - NAME_GAP;
   }
-  // A name that stays at its note leaves room after it: the names before it then move right again, from 0.
   let start = 0;
   for (const name of names) {
     const x = Math.max(Number(name.getAttribute("x")), start);
@@ -182,7 +160,6 @@ export function fitNames(ctx: Context, names: SvgNode[], right: number) {
   }
 }
 
-/** Draws the bar's chord names, each at its note; returns its dynamics and capo or tempo changes, to lay over the tab. */
 export function drawLabels(drawing: BarDrawing, startX: number, chordY: number, changes: string[]) {
   const { ctx, bar } = drawing;
   const xAt = (t: number) => timeX(drawing, t);
@@ -195,7 +172,6 @@ export function drawLabels(drawing: BarDrawing, startX: number, chordY: number, 
 }
 
 export function drawTabMarks({ ctx, bar, stave, tab, tabNotes }: BarDrawing, marks: RowMarks) {
-  // A one-bar repeat sign stands for the notes: no line of the bar before goes on over it.
   if (bar.simile) return marks.end();
   bar.events.forEach((e, k) => {
     const x = tabNotes[k].getAbsoluteX();
@@ -208,7 +184,6 @@ export function drawTabMarks({ ctx, bar, stave, tab, tabNotes }: BarDrawing, mar
         shaken.every((n) => n.tie),
       );
     } else marks.vibrato.end();
-    // With the notation off, the tab is the only place for a slash.
     if (e.slash && !stave) {
       const y = tab.getYForLine(2.5);
       ctx.save().setLineWidth(3).beginPath();
@@ -216,11 +191,8 @@ export function drawTabMarks({ ctx, bar, stave, tab, tabNotes }: BarDrawing, mar
       ctx.stroke();
       ctx.restore();
     }
-    // A rest stops the strings, so a let ring line ends at it.
     if (!e.notes.length) return marks.letRing.end();
     const w = tabNotes[k].getWidth();
-    // The tab has no stems, so its three tremolo slashes go above it (the only sign with notation off),
-    // over whatever VexFlow already stacked there.
     if (e.notes.some((n) => n.tremolo)) {
       const y = tab.getYForTopText(tabNotes[k].getModifierContext()?.getState().topTextLine ?? 0) - 14;
       ctx.save().setLineWidth(2).beginPath();
@@ -236,7 +208,6 @@ export function drawTabMarks({ ctx, bar, stave, tab, tabNotes }: BarDrawing, mar
       for (let wx = x + w / 2 + 3, up = true; wx < end; wx += 3, up = !up) ctx.lineTo(wx + 3, y + (up ? -2.5 : 2.5));
       ctx.stroke();
     }
-    // A pick-hand tap is circled, a fret-hand tap boxed, a pinched harmonic in a triangle.
     for (const n of e.notes.filter((n) => n.tap || n.fretTap || n.pinch)) {
       const y = tab.getYForLine(5 - n.string);
       ctx.beginPath();
@@ -257,7 +228,6 @@ export function drawTabMarks({ ctx, bar, stave, tab, tabNotes }: BarDrawing, mar
   });
 }
 
-/** Repeat barlines on both staves; endings, signs and jumps over the top one. */
 export function drawNavigation(
   VF: VF,
   bar: Bar,
@@ -274,7 +244,6 @@ export function drawNavigation(
     if (bar.repeat === "end" || bar.repeat === "both") s?.setEndBarType(VF.BarlineType.REPEAT_END);
   }
   const top = stave ?? tab;
-  // Lift them into the band render leaves above the chord names.
   const lift = 2 - top.getYForTopText(top.getNumLines());
   if (bar.ending) {
     const [first, last] = [before?.ending !== bar.ending, after?.ending !== bar.ending];
@@ -299,8 +268,6 @@ export function drawNavigation(
     if (typeof sign === "number") top.setRepetitionType(sign, sign === R.SEGNO_LEFT ? lift : lift - 14);
 }
 
-/** The section letter and the instructions over a bar, in the band over the chord names. Instructions longer than the
- * room left in the row, up to `right`, are drawn smaller until they fit, or cut short at the least size. */
 export function drawHeadings(ctx: Context, bar: Bar, x: number, width: number, right: number) {
   ctx.save();
   ctx.setFont("sans-serif", 11, "bold");
@@ -318,13 +285,9 @@ export function drawHeadings(ctx: Context, bar: Bar, x: number, width: number, r
   const timesX = times ? x + width - ctx.measureText(times).width - 4 : right;
   if (bar.text) {
     ctx.fillText(bar.text, textX, 14);
-    // Its font is the design's, measured as the page draws it.
     const text = ctx.lastText();
-    // It ends before "Play 3 times" on its bar, or at the end of the row.
     const room = Math.min(right, timesX - 8) - textX;
     if (ctx.widthOf(text) > room) shrink(ctx, text, room / ctx.widthOf(text));
-    // Still too long at the least size: it ends with an ellipsis after its last whole word, and keeps all of it as
-    // its title.
     if (ctx.widthOf(text) > room) {
       const words = bar.text.split(" ");
       while (words.length > 1 && ctx.widthOf(text) > room) {

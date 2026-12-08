@@ -27,18 +27,12 @@ from pathlib import Path
 import pymupdf
 
 def find_tab_staves(page: pymupdf.Page, clip: pymupdf.Rect) -> list[tuple[float, float]]:
-    """Tab staves in `clip` as (top, bottom) in page points: six evenly spaced lines."""
-    scale = 2  # detect at 2x so small-print staves keep a few pixels between lines
+    scale = 2
     pix = page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), clip=clip, colorspace=pymupdf.csGRAY, alpha=False)
     w = pix.width
-    # Grey level that 30% of the row is at least as dark as: dark only where a line crosses a good part
-    # of the column. Lower lets rows of beams and chord noteheads pass for lines; a staff shorter than
-    # 30% of the column (a lone bar) is missed, and its page falls back to strips.
     level = [sorted(pix.samples[y * pix.stride : y * pix.stride + w])[int(0.3 * w)] for y in range(pix.height)]
 
     def find_lines(d: int) -> list[float]:
-        """Rows clearly darker than the rows `d` pixels above and below: works for faint grey lines on a
-        scan and solid black ones in a vector file alike, where any fixed darkness cut-off would not."""
         out: list[float] = []
         run: list[int] = []
         for y in range(len(level)):
@@ -52,12 +46,8 @@ def find_tab_staves(page: pymupdf.Page, clip: pymupdf.Rect) -> list[tuple[float,
     lines = find_lines(3)
     if len(lines) < 6:
         return []
-    # Most gaps between neighbouring lines are inside a staff, so the median gap is about the line spacing.
     spacing = sorted(b - a for a, b in zip(lines, lines[1:]))[(len(lines) - 1) // 2]
-    # Again, comparing each row with the rows halfway to the next line: fret numbers sit centred on a
-    # line and darken the rows just above and below it, which hid lines in busy bars on the first pass.
     lines = find_lines(max(3, round(spacing * scale / 2)))
-    # A tab staff is six evenly spaced lines; allow one to go unseen under a row of fret numbers.
     found = []
     for i, top in enumerate(lines):
         for bottom in lines[i + 1 :]:
@@ -69,8 +59,6 @@ def find_tab_staves(page: pymupdf.Page, clip: pymupdf.Rect) -> list[tuple[float,
             seen = sum(any(abs(y - (top + k * sp)) <= 0.15 * sp for y in lines[i:]) for k in range(6))
             if seen >= 5:
                 found.append((top, bottom, sp, seen))
-    # Tab lines sit wider apart than notation lines, so a notation staff plus a stray ledger or beam row
-    # can't pass: take the spacing of the fully seen staves, and keep only staves spaced like them.
     tab_sp = max((sp for *_, sp, seen in found if seen == 6), default=0)
     staves: list[tuple[float, float]] = []
     for top, bottom, sp, seen in sorted(found, key=lambda f: -f[3]):
@@ -95,12 +83,9 @@ def main() -> None:
         w, h = page.rect.width, page.rect.height
         col_w = w / args.cols
         for c in range(args.cols):
-            x0, x1 = max(0, c * col_w - 5), min(w, (c + 1) * col_w + 5)  # small overlap so edge notes show in both
+            x0, x1 = max(0, c * col_w - 5), min(w, (c + 1) * col_w + 5)
             tabs = find_tab_staves(page, pymupdf.Rect(x0, 0, x1, h))
             if tabs:
-                # A system runs from just under the previous tab staff to a little below its own, so the
-                # notation, chord names and bends above each tab staff come with it. Crops may overlap a
-                # little; on tightly spaced pages that beats slicing through the next row of chord names.
                 above = 0.0
                 for k, (_, bottom) in enumerate(tabs, 1):
                     clip = pymupdf.Rect(x0, above, x1, min(h, bottom + args.below))

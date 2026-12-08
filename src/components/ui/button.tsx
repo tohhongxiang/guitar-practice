@@ -3,7 +3,6 @@ import { LoaderIcon, PauseIcon, PlayIcon } from "lucide-react";
 import { Tip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-// The layout of each size. The design draws the look of a variant and a size by the data attributes (controls.css).
 const SIZES = {
   default: "h-8 gap-1.5 px-2.5 text-sm",
   xs: "gap-1 px-2 text-xs [&_svg:not([class*='size-'])]:size-3",
@@ -32,8 +31,6 @@ function Button({
   );
 }
 
-/** A round tool: an icon with a name for a screen reader. "icon-button" is a hook for the design (transport.css), which
- * draws the button and shows `caption` as a word under it. */
 function IconButton({
   label,
   caption,
@@ -52,7 +49,6 @@ function IconButton({
   );
 }
 
-/** The round play and pause button. It shows the count-in number or a spinner in place of the icon. */
 function PlayButton({
   playing,
   loading = false,
@@ -67,7 +63,6 @@ function PlayButton({
   playing: boolean;
   loading?: boolean;
   count?: number | null;
-  /** The tooltip while it is stopped. None where the word under the button says "Play". */
   tip?: string;
   "aria-keyshortcuts"?: string;
   disabled?: boolean;

@@ -2,7 +2,6 @@
 
 import { Tooltip } from "@base-ui/react/tooltip";
 
-/** A tooltip over a control. With no label, the control alone: its caption already says what the tooltip would. */
 export function Tip({ label, children }: { label?: string; children: React.ReactElement }) {
   if (!label) return children;
   return (

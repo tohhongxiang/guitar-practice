@@ -1,6 +1,3 @@
-"""Fits score time -> video time for each version: t = rate * s + offset, from note onsets against the onset
-envelope over the whole version, then local offsets per window within +-local seconds.
-Usage: fit.py score.json audio.wav version:guess_start[:rate_lo:rate_hi] ... [--span N] [--local S]"""
 import json, sys
 import numpy as np, librosa
 
@@ -33,7 +30,6 @@ for a in args:
             s = score_at(onsets, rate, off)
             if s > best[0]: best = (s, rate, off)
     _, rate, off = best
-    # how sharp: score at +-1 beat
     beat = 60 / 87
     print(ver, "rate", round(rate, 5), "offset", round(off, 3), "peak vs +-beat",
           round(best[0] / max(score_at(onsets, rate, off - beat), score_at(onsets, rate, off + beat)), 2), file=sys.stderr)

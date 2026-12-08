@@ -288,7 +288,6 @@ test("a run of palm-muted notes has one P.M. line over all of it", async () => {
   const ends = all(score, PALM_MUTE_END);
   expect(ends).toHaveLength(1);
   expect(num(ends[0], "x")).toBeGreaterThan(numbers[7].x);
-  // The end tick is centred on the dashes.
   const dash = all(score, `${OVER} > rect[height="1"]`)[0];
   expect(num(ends[0], "y") + num(ends[0], "height") / 2).toBe(num(dash, "y") + num(dash, "height") / 2);
 });
@@ -300,7 +299,6 @@ test("a rest that fills the bar is in the middle of the bar and hangs from the f
   const width = num(score.querySelector(OVER) as Element, "width");
   expect(rest.x).toBeGreaterThan(width * 0.4);
   expect(rest.x).toBeLessThan(width * 0.6);
-  // The lines are drawn half a pixel down.
   expect(rest.y + 0.5).toBe(staffLines(score, NOTATION)[1]);
 });
 
@@ -375,7 +373,6 @@ test("a text for the tab is between the staves", async () => {
 });
 
 const LYRICS = "[data-row] .vf-lyrics";
-/** A line of the tab where it ends up: the tab is drawn, then moved down under what is over it. */
 const tabLine = (score: HTMLElement, line: number) =>
   staffLines(score, TAB_STAFF)[line] +
   Number(
@@ -513,7 +510,6 @@ test("chord names longer together than their row are drawn smaller to fit it, do
   }
   const least = await drawBars([{ chords: chords("Bbmaj9(#11)(b13)(add2)/Ab"), notes: "e0:1*16" }]);
   expect(new Set(names(least).map((n) => n.style.fontSize))).toEqual(new Set(["11px"]));
-  // A row with room keeps the size of the design.
   expect(names(await drawBars([{ chords: "C G@8", notes: "e0:16" }])).map((n) => n.style.fontSize)).toEqual(["", ""]);
 });
 
@@ -525,7 +521,6 @@ test("instructions too long for their row are drawn smaller, then cut short with
   expect(text.style.fontSize).toBe("11px");
   expect(text.querySelector("title")?.textContent).toBe(words);
   expect(text.firstChild?.textContent?.endsWith("…")).toBe(true);
-  // The title is not drawn: the stub of the measure, which counts every letter, is given the drawn words alone.
   const drawn = ((text.firstChild?.textContent ?? "").length * 6 * 11) / 16;
   expect(num(text, "x") + drawn).toBeLessThanOrEqual(num(times, "x") - 8 + 0.5);
 });
@@ -536,7 +531,6 @@ test("with the tab hidden, the row ends under the notation, and the lyrics are u
   const score = await drawBars(["e0m:16"], { lyrics, tab: false });
   expect(count(score, TAB_STAFF)).toBe(0);
   expect(count(score, TAB)).toBe(0);
-  // The fret numbers are not drawn, but the notes still play and light up: the notation has them.
   expect(count(score, NOTATION)).toBe(1);
   const [word] = words(score);
   expect(word.y).toBeGreaterThan(staffLines(score, NOTATION)[4]);

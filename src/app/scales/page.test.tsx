@@ -13,11 +13,9 @@ beforeEach(() => {
 
 const notes = () => screen.getAllByRole("listitem").map((li) => li.textContent);
 const press = (name: string) => actSettled(() => fireEvent.click(screen.getByRole("button", { name })));
-/** Picks an option of a select of the title: "Key", "Scale" or "Position". */
 const pick = async (select: string, option: string) => {
   await act(async () => fireEvent.click(screen.getByRole("combobox", { name: select })));
   const item = await screen.findByRole("option", { name: option });
-  // A mouse click selects an item only when it starts on the item, as a real click does.
   await actSettled(() => {
     fireEvent.pointerDown(item, { pointerType: "mouse" });
     fireEvent.click(item);
@@ -40,10 +38,8 @@ test("a key is spelled the way that needs fewer sharps or flats", async () => {
   await renderSettled(<ScalesPage />);
   await pick("Key", "A♯/B♭");
   expect(notes()).toEqual(["B♭", "C", "D", "E♭", "F", "G", "A"]);
-  // C sharp major has seven sharps, D flat major five flats.
   await pick("Key", "C♯/D♭");
   expect(notes()).toEqual(["D♭", "E♭", "F", "G♭", "A♭", "B♭", "C"]);
-  // C sharp minor has four sharps, D flat minor eight flats.
   await pick("Scale", "Natural minor (Aeolian)");
   expect(notes()).toEqual(["C♯", "D♯", "E", "F♯", "G♯", "A", "B"]);
 });
@@ -59,13 +55,11 @@ test("Play counts in four beats, then sends the box up and back down as quarter 
   const midis = hits.map((h) => h.midi);
   expect(midis.slice(0, 3)).toEqual([45, 48, 50]);
   expect(midis).toEqual([...midis].reverse());
-  // Four beats of count-in at half a second each come first.
   expect(hits.slice(0, 3).map((h) => [h.at, h.length])).toEqual([
     [2, 0.5],
     [2.5, 0.5],
     [3, 0.5],
   ]);
-  // The four count-in clicks always sound; the metronome's own clicks follow, on its bus.
   expect(clicks.slice(0, 4).map((c) => c.at)).toEqual([0, 0.5, 1, 1.5]);
   expect(clicks.slice(4).every((c) => c.bus === "metronome")).toBe(true);
   expect(audio.setVolume.mock.calls).toContainEqual([0, "metronome"]);
@@ -96,7 +90,6 @@ test("the scale stops at its end, or starts again with Loop on", async () => {
   route.search = "position=1";
   await renderSettled(<ScalesPage />);
   await press("Play");
-  // Long after the last note.
   audio.audioTime.mockReturnValue(1000);
   expect(await screen.findByRole("button", { name: "Play" })).toBeTruthy();
   expect(audio.playHits.mock.calls).toHaveLength(1);
@@ -108,11 +101,9 @@ test("the scale stops at its end, or starts again with Loop on", async () => {
   audio.audioTime.mockReturnValue(1000);
   await waitFor(() => expect(audio.playHits.mock.calls.length).toBeGreaterThan(2));
   expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
-  // The scale ends on its first note, so with Loop on it leaves out the last note: the low G sharp plays once.
   const [played, again] = audio.playHits.mock.calls.slice(1, 3).map(([hits]) => hits.map((h) => h.midi));
   expect(played.at(-1)).not.toBe(played[0]);
   expect(again).toEqual(played);
-  // The score and the seek bar show the scale as it plays: 32 notes, one fewer than 33.
   expect(screen.getByLabelText("Scale position").getAttribute("max")).toBe(`${32 * 4}`);
   await press("Loop");
   expect(screen.getByLabelText("Scale position").getAttribute("max")).toBe(`${33 * 4}`);
@@ -141,7 +132,6 @@ test("All positions comes back down the neck to its first note, so a loop leaves
   expect(again).toEqual(played);
 });
 
-/** The slider of the tempo menu of the playbar, which opens it first. */
 const tempoSlider = async () => {
   const slider = () => screen.queryByLabelText("Tempo", { selector: "input" });
   if (!slider()) await press("Tempo");
@@ -155,10 +145,8 @@ test("the tempo menu of the playbar sets how fast the scale plays, in bpm, even 
   fireEvent.change(await tempoSlider(), { target: { value: "60" } });
   expect(tempoCaption()).toBe("60 bpm");
   await press("Play");
-  // Half the written tempo: a quarter note lasts one second, after four seconds of count-in.
   expect(audio.playHits.mock.calls[0][0].slice(0, 2).map((h) => h.at)).toEqual([4, 5]);
 
-  // Twice the tempo while it plays: it starts again from where it is, at half a second a note.
   const slider = await tempoSlider();
   await act(async () => fireEvent.change(slider, { target: { value: "120" } }));
   const [hits] = audio.playHits.mock.calls.at(-1)!;
@@ -174,12 +162,10 @@ test("the playbar mutes the guitar, turns the metronome on and hides the notatio
     [0, 0],
     [1, "metronome"],
   ]);
-  // The View menu acts on the score, which is hidden at first.
   await press("Notation and tab");
   await press("View");
   await press("Notation");
   expect(screen.getByRole("button", { name: "Notation" }).getAttribute("aria-pressed")).toBe("false");
-  // The score needs one of the two: the tab, now the last, cannot be hidden.
   expect((screen.getByRole("button", { name: "Tab" }) as HTMLButtonElement).disabled).toBe(true);
 });
 
@@ -203,35 +189,27 @@ test("a position plays its box up and back down with no rests; All positions pla
   await pick("Position", "Position 2");
   expect(screen.getByLabelText(/position 2, on the fretboard/)).toBeTruthy();
   await press("Play");
-  // A minor pentatonic, position 2: C on the low E string at fret 8, up to D at fret 10 of the high E string.
   let midis = audio.playHits.mock.calls[0][0].map((h) => h.midi);
   expect(midis.slice(0, 3)).toEqual([48, 50, 52]);
   expect(midis).toEqual([...midis].reverse());
   expect(midis).toHaveLength(23);
-  // One position: its box is outlined, and the other notes of the scale on the neck are faint.
   expect([...document.querySelectorAll('[data-slot="position-box"]')].map((b) => b.textContent)).toEqual(["2"]);
   expect(document.querySelectorAll('[data-slot="scale-note"]:not([data-dim])')).toHaveLength(12);
   expect(document.querySelectorAll('[data-slot="scale-note"][data-dim]').length).toBeGreaterThan(0);
-  // No rests at the end: the scale is as long as its 23 quarter notes, so a loop starts again on the next beat.
   expect(screen.getByLabelText("Scale position").getAttribute("max")).toBe(`${23 * 4}`);
 
   await pick("Position", "All positions");
   await press("Play");
   midis = audio.playHits.mock.calls.at(-1)![0].map((h) => h.midi);
-  // Every position of the minor pentatonic holds 12 notes, two on each string: 23 played a position. Up the neck
-  // through five positions, then back down through four: the whole run reads the same from either end.
   expect(midis).toHaveLength(9 * 23);
   expect(midis).toEqual([...midis].reverse());
   expect(screen.getByLabelText("Scale position").getAttribute("max")).toBe(`${9 * 23 * 4}`);
-  // From the lowest fret: position 4 at the open strings, then position 5 at fret 2, then positions 1, 2 and 3.
   expect(midis.slice(0, 2)).toEqual([40, 43]);
   expect(midis.slice(23, 25)).toEqual([43, 45]);
   expect(midis.slice(46, 48)).toEqual([45, 48]);
-  // A box around each position on the fretboard. The box of position 4, which plays first, is the active one.
   const boxes = document.querySelectorAll('[data-slot="position-box"]');
   expect([...boxes].map((b) => b.textContent).sort()).toEqual(["1", "2", "3", "4", "5"]);
   expect(document.querySelector('[data-slot="position-box"][data-active]')?.textContent).toBe("4");
-  // The notes outside position 4 are fainter: only its 12 notes are not.
   const dots = document.querySelectorAll('[data-slot="scale-note"]');
   expect(document.querySelectorAll('[data-slot="scale-note"]:not([data-dim])')).toHaveLength(12);
   expect(dots.length).toBeGreaterThan(12);
@@ -242,7 +220,6 @@ test("two toggles show the score and hide the fretboard; with no score, the view
   const toggle = (name: string) => screen.getByRole("button", { name });
   const notesDisabled = () => (screen.getByRole("button", { name: "Notation" }) as HTMLButtonElement).disabled;
 
-  // At first the fretboard shows and the score does not.
   expect(screen.queryByLabelText(/on the fretboard/)).not.toBeNull();
   fireEvent.click(toggle("Fretboard"));
   expect(screen.queryByLabelText(/on the fretboard/)).toBeNull();
@@ -254,7 +231,6 @@ test("two toggles show the score and hide the fretboard; with no score, the view
   fireEvent.click(toggle("Notation and tab"));
   expect(toggle("Notation and tab").getAttribute("aria-pressed")).toBe("true");
   expect(document.querySelector('[data-slot="score"]')).not.toBeNull();
-  // A click outside the menu closed it.
   if (!screen.queryByRole("button", { name: "Notation" })) await press("View");
   expect(notesDisabled()).toBe(false);
 });

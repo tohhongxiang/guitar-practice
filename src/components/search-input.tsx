@@ -14,8 +14,6 @@ export function SearchInput({
   onChange: (value: string) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  // The search is the first thing to use where it shows. A query from before is selected, so typing replaces it. Not
-  // on a touch screen: there the focus opens the keyboard over the list.
   useEffect(() => {
     if (matchMedia("(hover: none), (pointer: coarse)").matches) return;
     input.current?.focus();
@@ -48,15 +46,12 @@ export function SearchInput({
   );
 }
 
-/** The text, with each word of the query marked where it shows. Matches side by side are one mark. */
 export function Highlight({ text, query }: { text: string; query: string }) {
   const words = queryWords(query);
   if (!words.length) return text;
-  // Longest first, so "still" wins over "st" where both match.
   const escaped = words.sort((a, b) => b.length - a.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   return text.split(new RegExp(`((?:${escaped.join("|")})+)`, "i")).map((part, i) =>
     i % 2 ? (
-      // biome-ignore lint/suspicious/noArrayIndexKey: the parts never reorder
       <mark key={i} data-slot="highlight">
         {part}
       </mark>

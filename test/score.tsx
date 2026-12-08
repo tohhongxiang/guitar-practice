@@ -5,9 +5,6 @@ import { type BarEntry, loadSong } from "@/lib/songs";
 
 const textWidth = (text: string | null) => (text ?? "").length * 6;
 
-/** The width that the score gives a text it drew, in these tests: 6px a letter at 16px, as the canvas stub measures.
- * The score sizes a text as the design draws it (score-svg.ts): a fret number is typed at 14px with its letters 0.56px
- * closer, a word of the lyrics is 15px, a chord name 18px, or the size the score shrank it to. */
 export function drawnWidth(text: Element) {
   const fret = !!text.closest(".vf-tabnote");
   const size =
@@ -45,8 +42,6 @@ export function stubMeasurements() {
       configurable: true,
       value: () => ({
         font: "",
-        // VexFlow gives its sizes in pt, and its texts keep one width. The score gives the sizes of the design in px:
-        // a text that it draws smaller is narrower.
         measureText(text: string) {
           return {
             width: (textWidth(text) * Number(/([\d.]+)px/.exec(this.font)?.[1] ?? 16)) / 16,
@@ -63,7 +58,6 @@ export function stubMeasurements() {
   });
 }
 
-/** A playhead that stays on one note: the score marks `note`. */
 export const at = (note: number) => ({ playhead: still, noteAt: () => note });
 const still = { getPos: () => 0, getLead: () => null, subscribe: () => () => {} };
 
@@ -107,7 +101,6 @@ export async function drawBars(
       onClear={() => {}}
     />,
   );
-  // A boolean: a failed check that prints the whole skeleton, on every change of the page, never ends.
   await waitFor(() => expect(container.querySelector("[data-slot=score-skeleton]") === null).toBe(true), {
     timeout: 10_000,
   });

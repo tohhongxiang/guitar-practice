@@ -1,11 +1,9 @@
-/* 2. The sheet: it fills the screen */
 :root {
   background: var(--paper);
-  font-synthesis: none; /* the hand has weights 300 to 700 and no italic: never a false bold or slant */
+  font-synthesis: none;
   font-feature-settings: "kern", "liga", "lnum";
   caret-color: var(--spot);
 
-  /* Every scroll box has a thin scrollbar in the ink of the rules, with no arrow buttons. */
   ::-webkit-scrollbar {
     width: 10px;
     height: 10px;
@@ -31,14 +29,11 @@
     font-family: var(--font-type);
   }
 
-  /* The creases scroll with the page, as print on paper does: each box that scrolls paints the tile on its content
-     (background-attachment: local). The bars and the margins around them show the body's copy, which stays still. */
   :is([data-slot="home"], [data-slot="page"], [data-slot="scroller"], [data-slot="split"]) {
     background:
       var(--tex-crease) 0 0 / 1200px local,
       var(--paper);
   }
-  /* The shade of the edges is fixed, above the page and the menus, as light on a sheet is. */
   body::after {
     content: "";
     position: fixed;
@@ -54,23 +49,19 @@
     color: var(--on-mark);
   }
 
-  /* Icons are drawn with a finer pen than the default, to sit with the serif. */
   svg.lucide {
     stroke-width: 1.5;
   }
 
-  /* Focus: one clear ring in the spot colour, on every control. The components have no ring of their own. */
   :focus-visible {
     outline: var(--rule-thick) solid var(--ring);
     outline-offset: var(--rule-thick);
   }
-  /* The ring is drawn at once: a colour transition leaves out the outline, so a key press never fades it in. */
   .transition-colors {
     transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
   }
 }
 
-/* A browser without the scrollbar pseudo-elements (Firefox) has the standard properties. */
 @supports not selector(::-webkit-scrollbar) {
   :root {
     scrollbar-color: var(--rule-strong) transparent;
@@ -80,7 +71,6 @@
   }
 }
 
-/* The texture stays in place during a page change. */
 :root::view-transition-old(paper-texture) {
   display: none;
 }

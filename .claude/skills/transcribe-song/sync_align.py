@@ -1,6 +1,3 @@
-"""Aligns a song's score (export.ts JSON) to a recording: chroma + onset features, subsequence DTW.
-Usage: align.py score.json audio.wav [version start_s end_s ...]
-Prints, per version, the video time of each played bar start."""
 import json, sys
 import numpy as np, librosa
 
@@ -25,7 +22,7 @@ def score_features(v):
         i0 = int(at * fps)
         i1 = max(i0 + 1, int((at + max(length, 0.2)) * fps))
         t = np.arange(i1 - i0)
-        c[int(midi) % 12, i0:i1] += np.exp(-t / (fps * 1.5))  # a plucked string fades
+        c[int(midi) % 12, i0:i1] += np.exp(-t / (fps * 1.5))
         if i0 < n:
             o[i0] += 1
     return c[:, :n], o[:n]
@@ -37,7 +34,6 @@ for v in score:
     a0, a1 = int(lo * fps), min(n_audio, int(hi * fps))
     ac = audio_chroma[:, a0:a1]
     ao = onset[a0:a1]
-    # Cost: chroma cosine distance, plus a little onset mismatch.
     C = 1 - norm(sc).T @ norm(ac)
     so_n = so / (so.max() + 1e-9)
     ao_n = ao / (np.percentile(ao, 99) + 1e-9)
@@ -45,7 +41,6 @@ for v in score:
     D, wp = librosa.sequence.dtw(C=C, subseq=True, step_sizes_sigma=np.array([[1, 1], [1, 2], [2, 1]]),
                                  weights_add=np.array([0, 0, 0]), weights_mul=np.array([1, 1, 1]))
     wp = wp[::-1]
-    # Score frame -> audio frame: the mean audio frame per score frame.
     m = {}
     for s_i, a_i in wp:
         m.setdefault(s_i, []).append(a_i)

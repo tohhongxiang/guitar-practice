@@ -1,16 +1,12 @@
-/* 13. A phone: the sheet fills the screen, and each control is a touch target. */
 @media (max-width: 47.99rem) {
   :root {
     --margin: var(--space-4);
     --tool-gap: var(--space-1-5);
-    /* The next system moves up: the tab of the next bar comes into view (the chord names move down, in the song part). */
     --row-gap: var(--space-4);
 
     [data-slot="nav"] > nav {
       gap: 0;
     }
-    /* The links of the running head are the most used targets: 44px high, as the platforms ask, with room between them.
-       The marker covers only the word: the target is the full height of the head. */
     [data-slot="nav-link"] {
       display: flex;
       align-items: center;
@@ -35,7 +31,6 @@
     :is([data-slot="popover-content"], [data-slot="sheet"]) [data-slot="speed-presets"] > button {
       min-height: var(--target);
     }
-    /* Six speed presets share the width of the phone: "0.25×" keeps clear space inside its box. */
     :is([data-slot="popover-content"], [data-slot="sheet"]) [data-slot="speed-presets"] > button {
       font-size: var(--type-phone);
     }
@@ -62,8 +57,6 @@
     [data-slot="home-title"] {
       font-size: var(--text-2xl);
     }
-    /* The contents: one entry to a line, each name with its typed line beside it. The fret numbers stay 12px on the
-       small neck. */
     [data-slot="home-links"] {
       grid-template-columns: minmax(0, 1fr);
       gap: 0;
@@ -84,7 +77,6 @@
       font-size: 30px;
     }
 
-    /* The text of each page starts at the margin of the sheet. */
     [data-slot="page-head"],
     [data-slot="chord-list"] {
       padding-inline: var(--margin);
@@ -92,8 +84,6 @@
     [data-slot="page-head"] {
       padding-block: var(--space-4) var(--space-3);
     }
-    /* The rules between the parts of a page stop at the margins, as the rule of the running head does. Chords: the
-       filters are compact, so the first chord shows on the first screen. */
     [data-slot="sidebar"] {
       margin-inline: var(--margin);
       padding-block: 0 var(--space-3);
@@ -102,11 +92,9 @@
       > :not(:last-child) {
         margin-block-end: var(--space-2);
       }
-      /* A label stands close over its field, and clear of the field over it. */
       [data-slot="field"] {
         gap: var(--space-1);
       }
-      /* The legend of the fingers: one small line, without its heading or rule. */
       > :has(> [data-slot="finger-legend"]) {
         padding-top: 0;
         border-top: 0;
@@ -121,7 +109,6 @@
         column-gap: var(--space-3);
       }
     }
-    /* The chord name and its quality on one line, the diagrams under them. */
     [data-slot="chord-row"] {
       gap: var(--space-1);
       padding-block: var(--space-4);
@@ -131,8 +118,6 @@
         align-items: baseline;
         gap: var(--space-3);
       }
-      /* A diagram has a blank band over its nut for the open and muted strings: that band is the space between two
-         rows. */
       > ul {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         row-gap: 0;
@@ -142,12 +127,10 @@
       }
     }
 
-    /* With "Clear filters" the filters do not fit one line: the count and "Clear filters" share the first, the two menus the second. */
     [data-slot="toolbar"] div:has(> [data-slot="clear-filters"]) {
       display: contents;
     }
 
-    /* A song row ends with a chevron: it opens the song. */
     [data-slot="song-row"] {
       position: relative;
       padding-right: var(--space-8);
@@ -166,12 +149,9 @@
       }
     }
 
-    /* Scales: the head with its three selects (key, scale and position), then the score, all on the first screen. */
     [data-slot="scale-head"] {
       padding-top: var(--space-4);
     }
-    /* The notes of a scale share their line with its two views: they stand closer, so the seven notes of F♯ major fit
-       beside the views on a 360px phone. A narrower phone puts the views on a line of their own (score.css). */
     [data-slot="scale-title"] {
       column-gap: var(--space-2);
 
@@ -179,27 +159,19 @@
         column-gap: var(--space-2);
       }
     }
-    /* The title of a scale (two lines in its box, score.css) is in a smaller hand on a phone: the longest scale,
-       "Natural minor (Aeolian)", fits a 360px phone. */
     [data-slot="page-title"]:has(> [data-slot="title-picker"]) {
       font-size: var(--text-lg);
     }
 
-    /* The song: a short head, so the music starts high on the screen. */
     [data-slot="song-bar"] {
       margin-bottom: var(--space-1);
     }
-    /* The source shows only where the search matches it, so a match always shows why. */
     [data-slot="song-source"]:not([data-matched]) {
       display: none;
     }
-    /* The chord names move down to their own staff, and the next system moves up: the tab of the next bar comes into
-       view, and the names still sit clearly nearer their own staff than the tab above. */
     [data-slot="score"] text[font-family="sans-serif"][font-size="12pt"] {
       translate: 0 6px;
     }
-    /* The meta at the left, the versions beside it at the right. The names of the versions wrap before they take more
-       than 40% of the row from the credit. */
     main[data-slot="page"][data-page="song"] {
       display: grid;
       grid-template-columns: minmax(0, 1fr) fit-content(40%);
@@ -224,13 +196,11 @@
         }
       }
     }
-    /* The credit wraps, then the numbers start a line of their own. A credit cut short would lose whose cover it is. */
     [data-slot="song-bar"] ~ [data-slot="page-lede"] {
       font-size: var(--type-sm);
       line-height: 1.4;
       overflow-wrap: anywhere;
     }
-    /* The search of the songs is a plain word, as quiet as the link back. */
     [data-slot="song-search-button"][data-variant="outline"] {
       border-color: transparent;
       border-image: none;
@@ -245,7 +215,6 @@
         color: var(--ink-soft);
       }
     }
-    /* The tempo mark starts over the clef, clear of the first chord name. */
     [data-slot="score-tempo"] {
       margin-left: var(--space-2);
       font-size: var(--text-base);
@@ -256,8 +225,6 @@
     [data-slot="transport"] {
       padding-top: var(--space-3);
     }
-    /* Seven tools share the width of the sheet. Each is a 44px target. A word is wider than its button: the words are set
-       closer, and the row is inset a little, so "Restart" and "Notes" stay inside the margins and two words keep a clear gap. */
     [data-slot="transport"] .icon-button:not([data-slot="play-button"], [data-slot="fold-button"]) {
       width: 2.75rem;
       height: 2.75rem;
@@ -269,7 +236,6 @@
     [data-slot="transport-tools"] {
       padding-inline: var(--space-1);
     }
-    /* A scale has no chord names: the next system moves up into their space. */
     [data-slot="scroller"] [data-slot="score"] {
       --row-gap: calc(-1 * var(--space-6));
     }
@@ -280,12 +246,10 @@
   }
 }
 
-/* A narrow phone: the links of the running head and the transport buttons close up. */
 @media (max-width: 23.99rem) {
   :root {
     --tool-gap: var(--space-2);
   }
-  /* No room for seven 44px tools: they keep the 40px of the component. */
   :root [data-slot="transport"] .icon-button:not([data-slot="play-button"], [data-slot="fold-button"]) {
     width: 2.5rem;
     height: 2.5rem;
@@ -296,16 +260,12 @@
   }
 }
 
-/* A very small phone (320px). The four links of the running head stand edge to edge, to stay on one line. The playbar
-   of this width is in transport.css. */
 @media (max-width: 22.49rem) {
   :root [data-slot="nav-links"] {
     gap: 0;
   }
 }
 
-/* A phone, upright or on its side, while a song plays: the running head slides up out of the screen, and the score
-   takes its room. It comes back at the pause. */
 @media (max-width: 47.99rem), (max-height: 31.99rem) {
   :root [data-slot="nav"] {
     transition:

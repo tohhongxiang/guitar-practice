@@ -1,14 +1,12 @@
 import { Slider as SliderPrimitive } from "@base-ui/react/slider";
 import { cn } from "@/lib/utils";
 
-// The design draws the rule and the notehead of a slider (controls.css).
 function Slider<Value extends number | readonly number[]>({
   className,
   label,
   valueText,
   ...props
 }: SliderPrimitive.Root.Props<Value> & {
-  /** One label, or one per thumb for a range. */
   label: string | readonly string[];
   valueText: (value: number) => string;
 }) {
@@ -27,7 +25,6 @@ function Slider<Value extends number | readonly number[]>({
             data-slot="slider-thumb"
             getAriaLabel={() => l}
             getAriaValueText={(_, v) => valueText(v)}
-            // The keys of a slider are also on its input, which has the focus: the thumb passes on only a few names.
             inputRef={(input) => {
               if (keys) input?.setAttribute("aria-keyshortcuts", keys);
             }}

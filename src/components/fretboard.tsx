@@ -1,19 +1,11 @@
 import { midiName, pretty, TUNING } from "@/lib/music";
 
-/** How far the outline of a scale position stands from the centre of a note: its radius of 12, then 10 of space. */
 const BOX_PAD = 22;
-/** The width of the outline of the position that plays, the widest outline. */
 const BOX_LINE = 5;
-/** How strong the notes and the boxes that do not play are drawn. They show where the scale goes on: they are not
- * for reading until they play. */
 export const FAINT = 0.5;
-/** On a phone the string names are a column over the left edge of the board, 10 wide (finder.css). */
 export const PHONE_NAMES = 10;
-/** The centre of an open note, from the left edge of the board: clear of the string names on a phone, with room for
- * the outline of a position around it. */
 const OPEN = PHONE_NAMES + BOX_PAD + BOX_LINE / 2 + 1.5;
 
-// The neck of the chord finder: its sizes, and its strings, frets and inlays. The home page and the scales draw it too.
 export const FRETS = 15,
   LABEL = 30,
   NUT = LABEL + OPEN + 24,
@@ -21,21 +13,15 @@ export const FRETS = 15,
   SG = 36;
 const TOP = 26;
 const INLAYS = [3, 5, 7, 9, 15];
-/** The y of a string: string 0 is the low E, at the bottom. */
 export const y = (s: number) => TOP + (5 - s) * SG;
-/** The x of a note on a fret: fret 0 is an open string, left of the nut. */
 export const cx = (f: number) => (f === 0 ? LABEL + OPEN : NUT + (f - 0.5) * FW);
 export const width = (frets = FRETS) => NUT + frets * FW + 12;
-/** The x-range of the outline around notes at these frets, for a frame that keeps it in view. */
 export const boxSpan = (frets: number[]): [number, number] => [
   cx(Math.min(...frets)) - BOX_PAD - BOX_LINE,
   cx(Math.max(...frets)) + BOX_PAD + BOX_LINE,
 ];
 export const HEIGHT = y(0) + 40;
 
-/** The neck from the nut to the last fret, with the fret numbers under it. Notes go on top, as children of the same SVG.
- * The design gives the inlays, the fret numbers, the ring of a note and the outline of a position their ink.
- * `bare` frets have no inlay dots: a dot between two notes reads as a stray mark. */
 export function Neck({ frets = FRETS, bare = [] }: { frets?: number; bare?: number[] }) {
   return (
     <>
@@ -77,8 +63,6 @@ export function Neck({ frets = FRETS, bare = [] }: { frets?: number; bare?: numb
   );
 }
 
-/** A note on the board, with its name in it (sharps, unless a `name` spells it, and none for `null`). The root is
- * solid. The note that plays has a ring around it. */
 export function NoteDot({
   s,
   f,
@@ -120,8 +104,6 @@ export function NoteDot({
 
 type Point = [number, number];
 
-/** A closed path through `points`, with each corner rounded by up to `r`. Points where the line goes straight on are
- * left out, so they get no corner. */
 function roundedPath(points: Point[], r: number) {
   const corners = points.filter((p, i) => {
     const [a, b] = [points.at(i - 1)!, points[(i + 1) % points.length]];
@@ -139,8 +121,6 @@ function roundedPath(points: Point[], r: number) {
     .join(" ")}Z`;
 }
 
-/** The outline of a position of a scale. On each string it runs from the lowest note to the highest, so the outline
- * steps where one string reaches further than the next. The number of the position is on its top edge. */
 export function PositionBox({
   notes,
   label,
@@ -156,7 +136,6 @@ export function PositionBox({
   strings.forEach((s, i) => {
     const xs = notes.filter((n) => n.string === s).map((n) => cx(n.fret));
     const [lo, hi] = [Math.min(...xs) - BOX_PAD, Math.max(...xs) + BOX_PAD];
-    // Between two strings the outline steps at the line halfway between them.
     const below = i === 0 ? y(s) + BOX_PAD : (y(strings[i - 1]) + y(s)) / 2;
     const above = i === strings.length - 1 ? y(s) - BOX_PAD : (y(s) + y(strings[i + 1])) / 2;
     right.push([hi, below], [hi, above]);
@@ -173,7 +152,6 @@ export function PositionBox({
         fontWeight="700"
         textAnchor="middle"
         strokeWidth={5}
-        // Round: a mitre gives the paper around the number a spike at a sharp corner of a "5".
         strokeLinejoin="round"
         paintOrder="stroke"
         className="fill-ink stroke-paper"

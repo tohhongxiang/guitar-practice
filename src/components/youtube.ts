@@ -1,19 +1,11 @@
-// A YouTube video as the clock of the playbar: the IFrame Player API, loaded on first use.
-
-/** What the playbar needs of a video: when it is, and to play it from a time at a rate, or stop it. */
 export type VideoClock = {
-  /** Seconds into the video. It moves on between the player's own updates, so the playhead runs smoothly. */
   time: () => number;
-  /** Plays from `seconds` (or from where it is, with null) at `rate`. True once it plays; false if it was paused or
-   * played again before that, or cannot play. */
   play: (seconds: number | null, rate: number) => Promise<boolean>;
   pause: () => void;
-  /** Shows the frame at a time, without playing. */
   show: (seconds: number) => void;
   setVolume: (level: number) => void;
 };
 
-// The parts of the IFrame Player API used here.
 type Player = {
   playVideo(): void;
   pauseVideo(): void;
@@ -68,7 +60,6 @@ function loadApi() {
   return api;
 }
 
-/** Why a video cannot play, from the player's error code. */
 const problem = (code: number) =>
   code === 101 || code === 150
     ? "The owner of this video does not let it play on other sites."
@@ -76,10 +67,6 @@ const problem = (code: number) =>
       ? "This video is gone or private."
       : "The video cannot play here.";
 
-/**
- * Puts the video in `host` and returns its clock once it is ready, or why it cannot play. The returned function takes
- * the video away. `onError` also comes on a later error, as one from a video that does not let other sites play it.
- */
 export function mountVideo(
   host: HTMLElement,
   id: string,
@@ -87,10 +74,8 @@ export function mountVideo(
 ) {
   let player: Player | undefined;
   let gone = false;
-  // The player has its methods only once it is ready.
   let ready = false;
   let rate = 1;
-  // The last time read, and when on the page's clock: between two updates of the player, time moves on from it.
   let last = { video: 0, at: 0, shown: 0 };
   let waiting: ((ok: boolean) => void) | undefined;
   const settle = (ok: boolean) => {
@@ -100,7 +85,6 @@ export function mountVideo(
 
   const clock: VideoClock = {
     time() {
-      // A video that is gone stays where it was.
       if (!player) return last.shown;
       const video = player.getCurrentTime();
       const now = performance.now();
@@ -110,8 +94,6 @@ export function mountVideo(
       }
       if (video !== last.video) last = { video, at: now, shown: last.shown };
       const guess = last.video + Math.min(0.5, ((now - last.at) / 1000) * rate);
-      // On from the last update at the rate. Never back by a little, as an update can come a little behind the time
-      // shown; a jump, as a seek, is taken as it is.
       last.shown = guess < last.shown && last.shown - guess < 0.5 ? last.shown : guess;
       return last.shown;
     },
@@ -133,7 +115,6 @@ export function mountVideo(
       player?.pauseVideo();
     },
     show(seconds) {
-      // A video that has not played yet would start at a seek: it waits for Play.
       if (player?.getPlayerState() === PAUSED) player.seekTo(Math.max(0, seconds), true);
     },
     setVolume(level) {
@@ -159,7 +140,6 @@ export function mountVideo(
           },
           onStateChange: ({ data }) => {
             if (data !== PLAYING || !player) return;
-            // The time moves on from here, not from the seek: the video can take a while to start.
             const video = player.getCurrentTime();
             last = { video, at: performance.now(), shown: video };
             settle(true);

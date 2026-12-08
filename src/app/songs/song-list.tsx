@@ -25,8 +25,6 @@ const SORTS = [
   { value: "slow", label: "Slowest first", compare: (a: SongCard, b: SongCard) => a.tempo[0] - b.tempo[0] },
   { value: "fast", label: "Fastest first", compare: (a: SongCard, b: SongCard) => b.tempo[1] - a.tempo[1] },
 ];
-/** The filters, read from the URL. A value the page does not offer falls back to its default: any tempo is the range
- * of the songs. */
 function readFilters(params: URLSearchParams, [MIN_BPM, MAX_BPM]: readonly number[]) {
   const clampBpm = (n: number) => Math.min(Math.max(n, MIN_BPM), MAX_BPM);
   const q = params.get("q") ?? "";
@@ -39,7 +37,6 @@ function readFilters(params: URLSearchParams, [MIN_BPM, MAX_BPM]: readonly numbe
 export function SongList({ songs: all }: { songs: SongCard[] }) {
   const MIN_BPM = Math.min(...all.map((s) => s.tempo[0]));
   const MAX_BPM = Math.max(...all.map((s) => s.tempo[1]));
-  /** Any tempo, as the URL would write it: the default, so the URL leaves it out. */
   const ANY_BPM = `${MIN_BPM}-${MAX_BPM}`;
   const initial = useSearchParams();
   const [params, setParams] = useState(() => new URLSearchParams(initial));
@@ -60,14 +57,11 @@ export function SongList({ songs: all }: { songs: SongCard[] }) {
   };
   const clearTempo = () => set("bpm", ANY_BPM, ANY_BPM);
 
-  // Debounced: browsers throttle replaceState, and typing or dragging the slider changes the filters fast.
   useEffect(() => {
     const t = setTimeout(() => replaceQuery(params), 300);
     return () => clearTimeout(t);
   }, [params]);
 
-  // The bar is stuck once the line just above it has scrolled out of the top of the page. The design then gives it
-  // a background of its own, and leaves it clear while it sits in place.
   const above = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
@@ -84,8 +78,6 @@ export function SongList({ songs: all }: { songs: SongCard[] }) {
   return (
     <>
       <div ref={above} aria-hidden className="h-px -mb-px" />
-      {/* Search, count and filters stay at the top while the list scrolls below them.
-          The bar spans the page, so it also covers the hover background of the rows. */}
       <div data-slot="toolbar" data-stuck={stuck || undefined} className="sticky top-0 z-10 pt-5 pb-3">
         <div data-slot="toolbar-row" className="px-(--margin)">
           <SearchInput label="Search by title or artist" value={q} onChange={(v) => set("q", v, "")} />
@@ -182,7 +174,6 @@ export function SongList({ songs: all }: { songs: SongCard[] }) {
                 <span data-slot="song-title" className="min-w-0 whitespace-normal">
                   <Highlight text={s.title} query={q} />
                 </span>
-                {/* The artist has the full width of the row, under the title and its numbers. */}
                 <span data-slot="song-artist" className="text-sm whitespace-normal">
                   <Highlight text={s.artist} query={q} />
                   {s.source && (
@@ -192,7 +183,6 @@ export function SongList({ songs: all }: { songs: SongCard[] }) {
                     </span>
                   )}
                 </span>
-                {/* One line under the artist on a phone. From sm up, each value is a column on the line of the title. */}
                 <span data-slot="song-meta" className="flex text-sm sm:contents">
                   <span className="max-sm:empty:hidden sm:text-right">{s.parts > 1 && `${s.parts} parts`}</span>
                   <span className="sm:text-right">{bpmText(s.tempo)}</span>

@@ -6,13 +6,11 @@ import { type AudioStub, stubAudio } from "../../../../test/audio";
 import { Player, VersionSwitch } from "./player";
 import { actSettled, renderSettled } from "../../../../test/render";
 
-/** The files of a song, as the page gives them to the player. */
 const withVideo = (slug: string) => {
   const files = FILES.find((f) => f.slug === slug);
   if (!files) throw new Error(`no song "${slug}"`);
   return files;
 };
-/** The same with no video: the video opens by default and plays in place of the guitar, which these tests play. */
 const filesOf = (slug: string) => {
   const files = withVideo(slug);
   const versions = Object.fromEntries(Object.entries(files.versions).map(([v, f]) => [v, { ...f, sync: undefined }]));
@@ -58,7 +56,6 @@ test("Play folds the transport and keeps the focus, and the chevron opens the tr
   await act(async () => fireEvent.click(play));
   expect(fold.getAttribute("aria-expanded")).toBe("false");
   expect(fold.getAttribute("aria-label")).toBe("Show tools");
-  // Play is one element in every layout, so the keys stay on it.
   expect(document.activeElement).toBe(play);
   fireEvent.click(fold);
   expect(fold.getAttribute("aria-expanded")).toBe("true");
@@ -130,7 +127,6 @@ test("the keys of the playbar play, mute, loop and mark a section, and each tool
   press("l");
   press("n");
   press("t");
-  // The tab cannot go too: the score needs one of the two.
   await act(async () => void fireEvent.click(screen.getByRole("button", { name: "View" })));
   expect(screen.getByRole("button", { name: "Notation" }).getAttribute("aria-pressed")).toBe("false");
   expect(screen.getByRole("button", { name: "Tab" }).getAttribute("aria-pressed")).toBe("true");
@@ -140,7 +136,6 @@ test("the keys of the playbar play, mute, loop and mark a section, and each tool
   press(",");
   expect(screen.getByRole("button", { name: "Playback speed" }).getAttribute("data-caption")).toBe("1×");
 
-  // The two ends of a section, at the bar of the playhead. Loop names the bars, and Escape clears them.
   press("]");
   const loop = screen.getByRole("button", { name: "Loop bar 1" });
   expect(loop.getAttribute("aria-pressed")).toBe("true");
@@ -148,8 +143,6 @@ test("the keys of the playbar play, mute, loop and mark a section, and each tool
   expect(screen.getByRole("status").textContent).toBe("Section: bar 1");
   press("Escape");
   expect(screen.getByRole("button", { name: "Loop" })).toBeTruthy();
-  // The tag over the playbar clears the section, as the button in the score does (clearSection). The focus on it goes
-  // to Play. Escape on another control leaves the focus there.
   expect(screen.queryByRole("button", { name: "Clear bar 1" })).toBeNull();
   press("]");
   const tag = screen.getByRole("button", { name: "Clear bar 1" });
@@ -157,7 +150,6 @@ test("the keys of the playbar play, mute, loop and mark a section, and each tool
   await act(async () => void fireEvent.click(tag));
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Play" }));
   expect(screen.queryByRole("button", { name: "Clear bar 1" })).toBeNull();
-  // Escape on the tag acts as a click does.
   press("]");
   act(() => screen.getByRole("button", { name: "Clear bar 1" }).focus());
   await act(async () => press("Escape"));
@@ -167,12 +159,10 @@ test("the keys of the playbar play, mute, loop and mark a section, and each tool
   press("Escape");
   expect(document.activeElement).toBe(loop);
 
-  // A held key acts once, and its repeats do not scroll the page.
   const held = audio.playHits.mock.calls.length;
   expect(fireEvent.keyDown(document.body, { key: " ", repeat: true })).toBe(false);
   expect(audio.playHits.mock.calls.length).toBe(held);
 
-  // A key with Ctrl is the browser's, and a key typed into a field is text.
   const plays = audio.playHits.mock.calls.length;
   fireEvent.keyDown(document.body, { key: "r", ctrlKey: true });
   const field = document.body.appendChild(document.createElement("input"));
@@ -184,7 +174,6 @@ test("the keys of the playbar play, mute, loop and mark a section, and each tool
 });
 
 test("Page Up, Page Down and an arrow with Shift move the playhead to the start of the next or the previous bar", async () => {
-  // Starry Night has a bar of 2/4 among its bars of 4/4.
   const starry = SONGS.find((s) => s.slug === "starry-night");
   if (!starry) throw new Error("starry-night is missing");
   const starts = barStarts(starry.parts[0].played);
@@ -200,7 +189,6 @@ test("Page Up, Page Down and an arrow with Shift move the playhead to the start 
   }
   act(() => void fireEvent.keyDown(seek, { key: "PageDown" }));
   expect(at()).toBe(starts[short + 1]);
-  // A plain arrow still moves a sixteenth.
   act(() => void fireEvent.keyDown(seek, { key: "ArrowLeft" }));
   expect(at()).toBe(starts[short + 1] - 1);
   act(() => void fireEvent.keyDown(seek, { key: "PageDown" }));
@@ -233,17 +221,14 @@ test("Space plays from a button that a click left the focus on, and presses a bu
   act(() => loop.focus());
   await act(async () => fireEvent.keyDown(loop, { key: " " }));
   expect(audio.playHits).toHaveBeenCalledTimes(1);
-  // The button gave the focus up: the key does not press it too.
   expect(document.activeElement).toBe(document.body);
   fireEvent.keyDown(document.body, { key: " " });
 
   fireEvent.keyDown(document.body, { key: "Tab" });
   await actSettled(() => loop.focus());
-  // The page does not take the key: the browser presses the button.
   expect(fireEvent.keyDown(loop, { key: " " })).toBe(true);
   expect(audio.playHits).toHaveBeenCalledTimes(1);
   expect(document.activeElement).toBe(loop);
-  // A key that is not the button's own still acts.
   fireEvent.keyDown(loop, { key: "l" });
   expect(loop.getAttribute("aria-pressed")).toBe("true");
 });
@@ -295,8 +280,6 @@ test("a song with one version has no switch", async () => {
   expect(screen.queryByRole("navigation")).toBeNull();
 });
 
-/** A YouTube player that never gets ready: happy-dom loads no outside scripts, and logs an error for the real one.
- * Like a real one that is not ready, it cannot tell its time or state. */
 class StubPlayer {
   static made = 0;
   constructor() {
@@ -333,7 +316,6 @@ test("the video shows by default when the song has one, and the lyrics do not", 
 
 test("the video stands over the corner of the score, with room for it under the score, and shrinks and grows again with the same player", async () => {
   window.YT = { Player: StubPlayer };
-  // A panel 200px tall, as the browser measures it.
   const Observer = globalThis.ResizeObserver;
   globalThis.ResizeObserver = class {
     constructor(private report: ResizeObserverCallback) {}
@@ -350,14 +332,11 @@ test("the video stands over the corner of the score, with room for it under the 
     const main = screen.getByRole("main");
     const room = () => main.querySelector<HTMLElement>("[data-slot=video-room]");
     expect(room()?.style.height).toContain("200px");
-    // A link, as a screen reader should name it: it opens a new tab.
     expect(screen.getByRole("link", { name: "Open on YouTube" }).getAttribute("target")).toBe("_blank");
     const made = StubPlayer.made;
     expect(made).toBeGreaterThan(0);
     const host = panel.querySelector("[data-slot=video-frame] > div");
-    // Over the corner of the score's scroller, not in it: the score's layout cannot move it.
     expect(panel.previousElementSibling?.getAttribute("data-page")).toBe("song");
-    // No title, in either size: the buttons lie over the picture.
     expect(panel.hasAttribute("data-overlay")).toBe(true);
     expect(panel.textContent).not.toContain("Video");
     const small = screen.getByRole("button", { name: "Small video" });
@@ -365,7 +344,6 @@ test("the video stands over the corner of the score, with room for it under the 
     await act(async () => void fireEvent.click(small));
     expect(small.getAttribute("aria-pressed")).toBe("true");
     expect(panel.className).toContain("w-40");
-    // The same buttons, so the focus stays on them.
     expect(screen.getByRole("button", { name: "Small video" })).toBe(small);
     expect(document.activeElement).toBe(small);
     await act(async () => void fireEvent.click(small));
@@ -374,7 +352,6 @@ test("the video stands over the corner of the score, with room for it under the 
     expect(panel.hasAttribute("data-overlay")).toBe(true);
     expect(panel.querySelector("[data-slot=video-frame] > div")).toBe(host);
     expect(StubPlayer.made).toBe(made);
-    // Closed, the video leaves no room behind.
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Close video" })));
     expect(room()).toBeNull();
   } finally {

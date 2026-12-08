@@ -2,15 +2,11 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
-/* Where the playbar can fold to its seek bar and Play: a narrow screen (a phone) or a short one (a phone or a tablet
-   on its side, under 720px high).
-   The folded rules in transport.css use the same query. */
 @custom-variant folds {
   @media (max-width: 47.99rem), (max-height: 44.99rem) {
     @slot;
   }
 }
-/* The colour utilities are the inks and papers of the design (src/designs/paper/tokens.css): text-ink-soft, fill-paper. */
 @theme inline {
   --color-paper: var(--paper);
   --color-paper-slip: var(--paper-slip);
@@ -50,7 +46,6 @@
   }
 }
 
-/* Page changes. The old page fades out fast, then the new page fades in and rises 6px. */
 ::view-transition {
   pointer-events: none;
 }
@@ -60,8 +55,6 @@
 ::view-transition-new(.page) {
   animation: 240ms var(--ease) 80ms both page-in;
 }
-/* All that is not a page shows its new state at once.
-   The nav bar stays live, so its pill slides and a click works during a page change. */
 ::view-transition-old(root) {
   display: none;
 }
@@ -79,7 +72,6 @@
     translate: 0 6px;
   }
 }
-/* Reduced motion keeps the fades and drops the movement. */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-new(.page) {
     animation-name: page-in-still;

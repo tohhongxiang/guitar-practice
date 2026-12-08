@@ -35,8 +35,10 @@ uv run .claude/skills/transcribe-song/pdf_strips.py <sheet.pdf|png|jpg> <scratch
 - If fret numbers are still small (a full A4 page of music), rerun with `--zoom 4`; crop the empty
   page margins off the images with Pillow (`uv run --with pillow python -c ...`) so they fill the view.
 
-**A video with tabs on screen:** download it, then save each page of each tab strip (see the script's
-docstring for finding the strips' pixel rows with `--frame`):
+**A video with tabs on screen:** download it, then save each page of each tab strip. First save one frame
+with `--frame <seconds>` and read the pixel rows of each strip from it. For each strip, the script writes
+`<name>_<NNN>.png` (one image per page, in order) and `S_<name>_<NN>.png` (three pages stacked). Add `--dark`
+for white tab on a dark band:
 
 ```sh
 uvx "yt-dlp[default]" --js-runtimes node --no-playlist -f 137/299 -o <scratchpad>/video/v.mp4 <url>   # 1080p H.264 (30 or 60 fps), video only
@@ -291,7 +293,9 @@ all; `bar` one past the last is the end of the song. To find the times, with `uv
    `version start end` triples to limit each version to its stretch of the video). It is good for the start and
    the overall rate, not for single bars.
 4. Exact offset: `python sync_fit.py score.json a.wav <version>:<rough start> ...` fits rate and offset on note
-   onsets and prints the drift per four bars. Onsets alone can't tell apart offsets a pulse apart (steady eighths),
+   onsets and prints the drift per four bars. Write `<version>:<rough start>:<rate low>:<rate high>` to limit the
+   rate. `--span N` sets the bars per window of a local offset (default 4). `--local S` sets the largest local
+   offset in seconds (default 0.25). Onsets alone can't tell apart offsets a pulse apart (steady eighths),
    so pick among `offset + k * eighth` with `python sync_pick.py score.json a.wav <version>:<offset>:<eighth s>`:
    the best chroma match wins.
 5. A cover at the written tempo (drift under ~50 ms) needs two points, start and end. One that drifts needs a point

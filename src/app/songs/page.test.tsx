@@ -22,7 +22,6 @@ test("search narrows the list, highlights the match, and says when nothing match
   fireEvent.change(search, { target: { value: "paramore st" } });
   expect(titles()).toEqual(["Still Into You"]);
   expect([...document.querySelectorAll("mark")].map((m) => m.textContent)).toEqual(["St", "Paramore"]);
-  // A phone shows a source only where the search matches it.
   const matched = () =>
     [...document.querySelectorAll("[data-slot=song-source]")].map((el) => el.hasAttribute("data-matched"));
   expect(matched().every((m) => !m)).toBe(true);
@@ -36,13 +35,11 @@ test("search narrows the list, highlights the match, and says when nothing match
 test("reads the search, tempo range and sort from the URL", () => {
   route.search = "?sort=fast";
   const { unmount } = render(<SongsPage />);
-  expect(titles()[0]).toBe("Matasaburo"); // 200 bpm
+  expect(titles()[0]).toBe("Matasaburo");
   unmount();
 
-  // Vincent spans 65–87 bpm, so it overlaps 80–130.
   route.search = "?bpm=80-130&sort=slow";
   const { unmount: unmount2 } = render(<SongsPage />);
-  // Only these are checked, so adding a song doesn't break the test.
   const known = ["Vincent (Starry Starry Night)", "On Broadway", "Matasaburo"];
   expect(titles().filter((t) => known.includes(t!))).toEqual(["Vincent (Starry Starry Night)", "On Broadway"]);
   expect(screen.getByRole("button", { name: "Tempo: 80–130 bpm" })).toBeTruthy();
@@ -51,7 +48,6 @@ test("reads the search, tempo range and sort from the URL", () => {
   );
   unmount2();
 
-  // A range of one tempo names it once.
   route.search = "?bpm=120-120";
   const { unmount: unmount3 } = render(<SongsPage />);
   expect(screen.getByRole("button", { name: "Tempo: 120 bpm" })).toBeTruthy();

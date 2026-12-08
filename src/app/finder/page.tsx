@@ -10,9 +10,7 @@ import { IconButton, PlayButton } from "@/components/ui/button";
 
 export default function FinderPage() {
   const [frets, setFrets] = useState<Frets>(TUNING.map(() => null));
-  // The cell under the mouse: it shows a faint copy of the note that a click places.
   const [hover, setHover] = useState<[number, number] | null>(null);
-  // The cell that the Tab key reaches: the board is one stop, and the arrow keys move from cell to cell.
   const [cursor, setCursor] = useState<[number, number]>([0, 0]);
   const names = detectChords(frets);
   const root = names[0]?.match(/^[A-G]#?/)?.[0];
@@ -22,7 +20,6 @@ export default function FinderPage() {
 
   return (
     <main data-slot="page" className="min-h-0 flex-1 overflow-y-auto">
-      {/* The page uses the width of the sheet, so the neck is drawn as large as the sheet allows. */}
       <div className="flex min-h-full flex-col px-(--margin) pt-4 pb-2 md:pt-8 md:pb-10">
         <h1 data-slot="page-title">Chord finder</h1>
 
@@ -43,7 +40,6 @@ export default function FinderPage() {
           {frets.map((f, s) => {
             if (f === null) return null;
             return (
-              // Keyed by fret too, so a moved note pops in again.
               <g
                 key={`${s}-${f}`}
                 className="origin-center duration-150 ease-out [transform-box:fill-box] motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-90"
@@ -73,13 +69,11 @@ export default function FinderPage() {
                 aria-pressed={frets[s] === f}
                 aria-describedby="board-keys"
                 aria-label={`${name} string, ${f === 0 ? "open" : `fret ${f}`}`}
-                // A browser draws its own ring on an SVG shape that a click focused: no ring. The keys get the ring of the design.
                 className="outline-none focus-visible:fill-ring/20"
                 onClick={() => toggle(s, f)}
                 onPointerEnter={(e) => e.pointerType === "mouse" && setHover([s, f])}
                 onPointerLeave={() => setHover(null)}
                 onKeyDown={(e) => {
-                  // Up is the next higher string, as the board draws it.
                   const step = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [1, 0], ArrowDown: [-1, 0] }[e.key];
                   if (step) {
                     e.preventDefault();
@@ -96,12 +90,10 @@ export default function FinderPage() {
           )}
         </Fretboard>
 
-        {/* The board is one stop of the Tab key: a screen reader says how to move in it. */}
         <p id="board-keys" className="sr-only">
           The arrow keys move from string to string and from fret to fret. Enter or Space places a note.
         </p>
 
-        {/* A disabled button takes no pointer, so it shows no hover or press. The box around it shows the "not allowed" cursor. */}
         <div data-slot="finder-actions" className="flex items-center justify-center">
           <span className="inline-flex has-disabled:cursor-not-allowed">
             <PlayButton playing={false} disabled={midis.length === 0} onClick={() => strum(midis)} />
@@ -113,8 +105,6 @@ export default function FinderPage() {
           </span>
         </div>
 
-        {/* The result fills the room left under the buttons. From a tablet up it keeps room for the tallest result, so a
-            chord that shows does not move the page. A phone has no room to spare. */}
         <div
           data-slot="finder-result"
           data-empty={names.length === 0 || undefined}

@@ -118,7 +118,6 @@ test("a grace note takes the accent and the strum of its note, and keeps it stac
     [67, 0, 1, undefined],
     [69, 1, 1, 0.6],
   ]);
-  // Rolled: the grace note sounds where the roll reaches its string, a quarter of a sixteenth after the string below.
   expect(hits("B5w+e(3)5:4").slice(1)).toEqual([
     [67, 0.25, 1, undefined],
     [69, 1.25, 2.75, 0.6],
@@ -311,7 +310,6 @@ test("starting off the beat counts in on the beat, so the count-in runs straight
       { at: 0, n: 1 },
     ],
   });
-  // It counts the beats of the bar, 2 3 4 1: its accent falls on the downbeat.
   expect(clicks.slice(0, 6).map((c) => [c.at, c.accent])).toEqual([
     [0, false],
     [4, false],
@@ -328,7 +326,6 @@ test("a start in a silence counts in as before a pickup, then on through the sil
     const { clicks, lead } = schedule(song, from, 1, countIn(song, from));
     return { lead, clicks: clicks.map((c) => [c.at, c.accent, c.bus]), n: countIn(song, from).beats.map((b) => b.n) };
   };
-  // A pickup that is a rest of two beats: 1 2 3 4 1 2, and 3 4 through the rest. The metronome starts at the note.
   const rest = counted([{ notes: "r:8", pickup: true }, "e0:16"]);
   expect(rest.lead).toBe(24);
   expect(rest.n).toEqual([1, 2, 3, 4, 1, 2, 3, 4]);
@@ -336,14 +333,9 @@ test("a start in a silence counts in as before a pickup, then on through the sil
     ...[0, 4, 8, 12, 16, 20, 24, 28].map((at) => [at, at % 16 === 0, undefined]),
     [32, true, "metronome"],
   ]);
-  // From a rest on beat 3: the bar before, then 1 2 up to the rest, and 3 4 through it.
   expect(counted(["e0:16", "e0:8 r:8", "e0:16"], 24).n).toEqual([1, 2, 3, 4, 1, 2, 3, 4]);
-  // From the middle of a note that rings: one bar, as before a note, but the note does not sound again, so the count
-  // goes on to the next note.
   expect(counted(["e0:16", "e0:16"], 20).n).toEqual([2, 3, 4, 1, 2, 3, 4]);
-  // A rhythm slash is played: the count stops there.
   expect(counted(["e0:16", "r:16", "/:4*4"], 16).n).toEqual([1, 2, 3, 4, 1, 2, 3, 4]);
-  // A rest in one part is not a silence when another part plays.
   const parts = (from: number, end?: number) =>
     countIn(
       loadSong({
@@ -357,9 +349,7 @@ test("a start in a silence counts in as before a pickup, then on through the sil
       end,
     );
   expect(parts(16).beats.map((b) => b.n)).toEqual([1, 2, 3, 4, 1, 2]);
-  // At 24 part B plays: one bar on the beat, as before a note.
   expect(parts(24).beats.map((b) => b.n)).toEqual([3, 4, 1, 2]);
-  // The end of a section ends the count.
   expect(parts(16, 20).beats.map((b) => b.n)).toEqual([1, 2, 3, 4, 1]);
 });
 
@@ -372,11 +362,8 @@ test("the count-in is one bar of the beats of the bar it leads into", () => {
   expect(counted([{ notes: "e0:12", time: "3/4" }])).toEqual({ lead: 12, beats: [0, 4, 8] });
   expect(counted([{ notes: "e0:12", time: "6/8" }])).toEqual({ lead: 12, beats: [0, 6] });
   expect(counted([{ notes: "e0:8", time: "2/4" }])).toEqual({ lead: 8, beats: [0, 4] });
-  // Into the second bar, in 3/4 after a bar of 4/4.
   expect(counted(["e0:16", { notes: "e0:12", time: "3/4" }], 16)).toEqual({ lead: 12, beats: [0, 4, 8] });
-  // Off the beat in 6/8: it counts in to the next dotted quarter.
   expect(counted([{ notes: "e0:2 e0:4 e0:6", time: "6/8" }], 2)).toEqual({ lead: 8, beats: [0, 6] });
-  // Before a pickup: a bar, then the beats before the pickup: 1 2 3 4 1 2 3, and the pickup on 4.
   const sevenBeats = [0, 4, 8, 12, 16, 20, 24];
   expect(counted([{ notes: "e0:4", pickup: true }, "e0:16"])).toEqual({ lead: 28, beats: sevenBeats });
   const sixEight = [
@@ -384,13 +371,11 @@ test("the count-in is one bar of the beats of the bar it leads into", () => {
     { notes: "e0:12", time: "6/8" },
   ];
   expect(counted(sixEight)).toEqual({ lead: 18, beats: [0, 6, 12] });
-  // Two eighths before a bar of 6/8: the count reaches the pickup partway through the second beat of its bar.
   const eighths = [
     { notes: "e0:2 e0:2", pickup: true, time: "6/8" },
     { notes: "e0:12", time: "6/8" },
   ];
   expect(counted(eighths)).toEqual({ lead: 20, beats: [0, 6, 12, 18] });
-  // From inside a pickup, and from a pickup of a whole bar.
   expect(counted([{ notes: "e0:2 e0:6", pickup: true }, "e0:16"], 2)).toEqual({ lead: 26, beats: sevenBeats });
   expect(counted([{ notes: "e0:16", pickup: true }, "e0:16"])).toEqual({ lead: 16, beats: [0, 4, 8, 12] });
 });
@@ -538,7 +523,6 @@ test("hammer-ons and pull-offs change the ringing note's pitch at once, and are 
 test("quarter and pre-bends, repicked slides, taps, trills and artificial and pinched harmonics", () => {
   const hits = (notes: string) => songHits([{ chords: [], events: parseBar(notes) }], 0, 1);
   expect(hits("G7q:16")).toEqual([{ midi: 62, at: 0, length: 16, bend: 0.5 }]);
-  // A pre-bend sounds bent from the start, and its release lets it down to the fretted note.
   expect(hits("G7p:8 G7r:8")).toEqual([{ midi: 64, at: 0, length: 16, glides: [{ at: 8, midi: 62 }] }]);
   expect(hits("G7pu:16")[0].midi).toBe(63);
   expect(hits("G2:8 G4S:8")).toEqual([
@@ -557,9 +541,7 @@ test("quarter and pre-bends, repicked slides, taps, trills and artificial and pi
     [66, true],
     [79, true],
   ]);
-  // A touch fret says where the harmonic is caught: 7 frets up sounds 19 up, 12 sounds 12, 5 sounds 24.
   expect(hits("D4N11:4 G5P17:4 G5P10:4").map((h) => h.midi)).toEqual([73, 72, 84]);
-  // It comes right after N or P, among the other marks in any order.
   expect(hits("D4N11v:4 G5~P17:4 G5P17l:4").map((h) => h.midi)).toEqual([73, 72, 72]);
   expect(() => parseBar("G5v17:4")).toThrow('Bad note "G5v17"');
   expect(() => parseBar("G5N12P17:4")).toThrow("more than one touch fret");
@@ -586,12 +568,10 @@ test("a bend or a slide off goes on across the strokes of a tremolo", () => {
     [1.5, 2, 1.5],
   ]);
   expect(hits("G5z>:1").map((h) => h.slideOff)).toEqual([undefined, "down"]);
-  // Each stroke of a slide in starts where the slide has got to, not 4 frets down again.
   expect(hits("G5/z:1").map(({ from, into }) => [from, into])).toEqual([
     [56, undefined],
     [56, 0.5],
   ]);
-  // A slide into a tied note counts from the start of the tremolo, not from its last stroke.
   expect(hits("G5z:2 G7s:2").at(-1)?.glides).toEqual([{ at: 2, midi: 62 }]);
 });
 
@@ -616,7 +596,6 @@ test("playOrder takes repeats once, chooses endings, and follows D.S. and D.C. j
   expect(
     playOrder([bar(), bar({ ending: 1, repeat: "end" }), bar({ ending: 2, repeat: "end" }), bar({ ending: 3 })]),
   ).toEqual([0, 1, 0, 2, 0, 3]);
-  // D.S. al Coda: back to the sign, repeats played once, then from "To Coda" to the coda.
   expect(
     playOrder([
       bar(),
@@ -626,7 +605,6 @@ test("playOrder takes repeats once, chooses endings, and follows D.S. and D.C. j
       bar({ coda: true }),
     ]),
   ).toEqual([0, 1, 2, 1, 2, 3, 1, 2, 4]);
-  // D.C. al Fine: back to the start, then only the last ending, up to Fine.
   expect(
     playOrder([
       bar({ repeat: "start" }),
@@ -635,7 +613,6 @@ test("playOrder takes repeats once, chooses endings, and follows D.S. and D.C. j
       bar({ jump: "D.C. al Fine" }),
     ]),
   ).toEqual([0, 1, 0, 2, 3, 0, 2]);
-  // A coda before its "To Coda" (or on the same bar) is never jumped back to: the order ends.
   const early = [bar({ segno: true }), bar({ coda: true }), bar({ toCoda: true }), bar({ jump: "D.S. al Coda" })];
   expect(playOrder(early)).toEqual([0, 1, 2, 3, 0, 1, 2]);
   expect(playOrder([bar({ toCoda: true, coda: true }), bar({ jump: "D.C. al Coda" })])).toEqual([0, 1, 0]);
@@ -671,10 +648,8 @@ test("a section plays from where its first bar first plays to where its last bar
       { notes: "e3:16", ending: 2 },
     ]),
   ).parts;
-  // The bars play 1 2 1 3.
   expect(sectionSpan(part, { from: 0, to: 0 })).toEqual({ start: 0, end: 16 });
   expect(sectionSpan(part, { from: 0, to: 1 })).toEqual({ start: 0, end: 32 });
-  // Bar 3 plays after the repeat: the section holds the repeat.
   expect(sectionSpan(part, { from: 1, to: 2 })).toEqual({ start: 16, end: 64 });
   expect(sectionSpan(part, { from: 1, to: 9 })).toBeNull();
 });
@@ -711,13 +686,11 @@ test("a pickup is as short as its notes and takes no bar number", () => {
   expect(barStarts(bars)).toEqual([0, 4, 20]);
   expect([0, 1].map((i) => barNumber(bars, i))).toEqual([0, 1]);
   expect(() => loadSong(file([{ notes: "r:16 r:4", pickup: true }, "e0:16"]))).toThrow("more than one bar");
-  // A swung song counts its eighths from its start: its pickup is whole quarter notes.
   expect(() => loadSong(file([{ notes: "r:2", pickup: true }, "e0:16"]))).not.toThrow();
   expect(() => loadSong(file([{ notes: "r:2", pickup: true }, "e0:16"], { swing: true }))).toThrow(
     "not whole quarter notes",
   );
   expect(() => loadSong(file(["e0:16", { notes: "r:4", pickup: true }]))).toThrow("only the first bar");
-  // Two eighths before a bar of 6/8: the metronome counts the pickup's beats back from its end, none here.
   const sixEight = loadSong(
     file([
       { notes: "e0:2 e0:2", pickup: true, time: "6/8" },
@@ -728,7 +701,6 @@ test("a pickup is as short as its notes and takes no bar number", () => {
     [4, true],
     [10, false],
   ]);
-  // The metronome accents the first full bar, not the pickup.
   const song = loadSong(file([{ notes: "r:4", pickup: true }, "e0:16"]));
   expect(schedule(song, 0, 1, null).clicks.map((c) => [c.at, c.accent])).toEqual([
     [0, false],

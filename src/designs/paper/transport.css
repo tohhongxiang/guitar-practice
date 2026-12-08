@@ -1,9 +1,6 @@
-/* 12. The transport bar */
 :root {
-  --tool-gap: var(--space-4); /* between the tools of the playbar, and between them and Play */
+  --tool-gap: var(--space-4);
 
-  /* The double rule of the running head, turned over: the thin rule on top, the heavy rule under it. Room for the words
-     under the buttons: a deeper foot, which keeps them clear of the screen edge and of the home bar of a phone. */
   [data-slot="transport"] {
     position: relative;
     margin-inline: var(--margin);
@@ -13,7 +10,6 @@
     background: linear-gradient(var(--ink), var(--ink)) left 0 top var(--rule-thick) / 100% var(--rule-thick) no-repeat;
   }
 
-  /* The score scrolls on under the transport: its last lines fade into the paper, so the cut reads as a page that goes on. */
   main[data-slot="page"]:has(+ [data-slot="transport"]) {
     mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade)), transparent);
   }
@@ -25,12 +21,8 @@
     }
     font-size: var(--text-sm);
 
-    /* The seek bar is the main line of the playbar: a heavier rule, and a larger notehead to take. */
     --notehead-w: 1.125rem;
     --notehead-h: 0.875rem;
-    /* The part played is the heavy rule in full ink. The part still to play is a thinner rule in the second ink
-       (6.1:1 on the sheet): plain to see, and still apart from the played part. */
-    /* Both rules start and end under the notehead at its two ends, so no stub of a rule shows past it at 0:00 or at the end. */
     [data-slot="slider-track"] {
       height: calc(2 * var(--rule-thick));
       background:
@@ -40,13 +32,11 @@
     [data-slot="slider-range"] {
       clip-path: inset(0 0 0 calc(var(--notehead-w) / 2));
     }
-    /* A ring of the sheet cuts the notehead out of the rule under it. */
     [data-slot="slider-thumb"] {
       box-shadow: 0 0 0 var(--rule-thick) var(--paper);
     }
   }
 
-  /* Icon buttons: a 20px icon in full ink, drawn a little heavier than the text icons. */
   .icon-button {
     border-radius: 50%;
     color: var(--ink);
@@ -65,8 +55,6 @@
     &:active {
       background: var(--wash-strong);
     }
-    /* On: a short stroke of the marker pen under the icon, clear of its strokes, and a heavier pen. A channel of a phone
-       opens a slip, so it is not a toggle: data-audible marks it while it sounds. */
     &:is([aria-pressed="true"], [data-audible="true"]) {
       background: var(--mark-under);
       color: var(--ink);
@@ -74,7 +62,6 @@
         stroke-width: 2.25;
       }
     }
-    /* Under the pointer: the mark over the wash of a hover. */
     @media (hover: hover) {
       &:is([aria-pressed="true"], [data-audible="true"]):hover {
         background: var(--mark-under) var(--wash);
@@ -82,14 +69,10 @@
     }
   }
 
-  /* One gap between the tools, and between them and Play. They stand at the two ends of the row, away from Play: a
-     volume slider opens toward Play, into free room, so Play and the tools before the slider stay where they are. */
   [data-slot="transport-tools"],
   [data-slot="transport-tools"] > div {
     column-gap: var(--tool-gap);
   }
-  /* The word under a transport button: typed, small, in full ink. It says what the icon means. A touch screen shows no
-     tooltip, so the word is always in view. It hangs below the button, so the round button keeps its size. */
   .icon-button[data-caption] {
     position: relative;
     overflow: visible;
@@ -109,10 +92,6 @@
     white-space: nowrap;
     pointer-events: none;
   }
-  /* The key of a tool is a key cap (controls.css) on its top corner away from the edge of the playbar, where a round
-     button leaves the corner free: a cap that grew toward the edge would stick out of the page. The caps show while
-     the pointer is on the tools or on Play, or the keys are in the playbar: on its way to a tool, the hand learns the
-     key that does the same. They wait a moment, so a pointer that only crosses the tools shows none. */
   [data-slot="transport"] [aria-keyshortcuts] {
     position: relative;
   }
@@ -120,11 +99,9 @@
     right: calc(100% - var(--space-3));
     left: auto;
   }
-  /* The last tool's cap (View) can be wider than its button: it stays over its own button, at the top right. */
   [data-slot="tools-end"] > [aria-keyshortcuts]:last-child::before {
     right: calc(-1 * var(--space-1));
   }
-  /* Play has no word under it: its key stands there, on the line of the words. */
   [data-slot="play-button"][aria-keyshortcuts]::before {
     top: 100%;
     left: 50%;
@@ -141,9 +118,6 @@
     opacity: 1;
   }
 
-  /* How to loop some bars, for a touch screen, which shows no tip on Loop: one pencilled line over the rules of the
-     playbar, at the side of Loop. It lies over the foot of the score, so it has the paper under it, and it goes
-     after five seconds. It comes back each time Loop goes on. */
   [data-slot="loop-hint"] {
     display: none;
   }
@@ -152,7 +126,7 @@
       display: block;
       position: absolute;
       right: 0;
-      bottom: calc(100% + var(--hairline)); /* over the thin rule of the playbar, not on it */
+      bottom: calc(100% + var(--hairline));
       padding: 0 var(--space-2);
       background: var(--paper);
       color: var(--graphite);
@@ -161,14 +135,11 @@
       font-weight: 300;
       line-height: 1.6;
       white-space: nowrap;
-      pointer-events: none; /* a finger on the note is on the score under it */
+      pointer-events: none;
       animation: hint-out var(--slow) var(--ease) 5s forwards;
     }
   }
 
-  /* The section on a tag over the rules of the playbar, at the side of Loop: its bars, in the pencil box of the
-     section in the score, and a cross that clears it. It stands where the hint stands, which shows only with no
-     section. It is a short tag over the score: a band over and under it makes the target as tall as a phone needs. */
   [data-slot="transport"] > [data-slot="section-tag"] {
     position: absolute;
     right: 0;
@@ -189,8 +160,6 @@
     white-space: nowrap;
     animation: page-in-still var(--fast) var(--ease);
 
-    /* The line box of the words is their capitals: the type face has more room over them than under them, so the
-       words would sit higher than the cross. */
     span {
       text-box: trim-both cap alphabetic;
     }
@@ -202,9 +171,8 @@
     &::after {
       content: "";
       position: absolute;
-      inset: calc((var(--control-xs) - var(--target)) / 2 - var(--hairline)) 0; /* from the padding box */
+      inset: calc((var(--control-xs) - var(--target)) / 2 - var(--hairline)) 0;
     }
-    /* Its key stands before it: after it, the key would leave the sheet. */
     &::before {
       top: 50%;
       right: calc(100% + var(--space-1));
@@ -224,8 +192,6 @@
     }
   }
 
-  /* A volume: its slider opens beside the button, on a wash, while the pointer or the keys are on it. The always-open
-     slider of a part in the parts menu has a wash only while the keys are on it: a printed tint, on the slip. */
   [data-slot="volume"]:has(:focus-visible) {
     background: var(--paper-tint);
   }
@@ -236,7 +202,6 @@
     }
   }
 
-  /* The play button is a round stamp in the spot colour. */
   [data-slot="play-button"] {
     border: 0;
     border-radius: 50%;
@@ -254,9 +219,6 @@
     }
   }
 
-  /* The stamp has a blue ring at rest: in light mode its focus ring is ink, further out, so focus reads as a change.
-     In dark mode the light blue ring is already apart from the gold stamp. The tools beside it have the same ink ring:
-     a blue ring on a round tool would read as a second, empty stamp. */
   &:not(.dark) [data-slot="play-button"]:focus-visible {
     outline-color: var(--ink);
     outline-offset: 4px;
@@ -265,13 +227,10 @@
     border-color: transparent;
     outline-color: var(--ink);
   }
-  /* The ring of a tool is close to it: 1px out, it stays clear of the word that hangs under the tool. */
   [data-slot="transport"] .icon-button[data-caption]:focus-visible {
     outline-offset: var(--hairline);
   }
 
-  /* Nothing to play or clear: a blank stamp, as the other controls that cannot act. A faded stamp is muddy: blue on
-     cream turns lilac, gold on navy turns olive. */
   [data-slot="play-button"]:disabled,
   [data-slot="finder-actions"] .icon-button:disabled {
     border: var(--hairline) dashed var(--ink-off);
@@ -279,14 +238,10 @@
     box-shadow: none;
     color: var(--ink-off);
   }
-  /* A tool of the playbar that cannot act fades: it has no box to draw blank. */
   .icon-button:disabled:not([data-slot="play-button"], [data-slot="finder-actions"] *) {
     opacity: 0.4;
   }
 
-  /* The fold button shows where the playbar can fold: on a narrow or a short screen. It is a quiet typed toggle at the
-     end of the seek row: its word, then its chevron, on one line. "Hide tools" folds the playbar to its seek bar and
-     Play. The button keeps its own name for a screen reader. */
   [data-slot="transport"] [data-slot="fold-button"][aria-expanded] {
     flex-direction: row-reverse;
     gap: var(--space-1);
@@ -330,7 +285,6 @@
     }
   }
 
-  /* Inside a popover or a sheet */
   :is([data-slot="popover-content"], [data-slot="sheet"]) {
     p[data-slot="speed-value"] {
       font-family: var(--font-hand);
@@ -341,7 +295,6 @@
     [data-variant="secondary"] {
       border-radius: 50%;
     }
-    /* The speed presets: a row of ruled boxes. The chosen one has the marker. The slip is wide enough for "0.25×". */
     &:has(> p[data-slot="speed-value"]) {
       width: 22rem;
     }
@@ -352,7 +305,7 @@
       border-radius: var(--radius);
     }
     [data-slot="speed-presets"] > button {
-      justify-content: center; /* the word in the middle of its box, also when the box is a tall phone target */
+      justify-content: center;
       box-shadow: var(--hairline) 0 0 var(--rule);
       font-size: var(--type-sm);
       @media (hover: hover) {
@@ -366,8 +319,6 @@
         font-weight: 700;
       }
     }
-    /* The parts: a row is the name and its volume. The part that plays has the marker over its name. */
-    /* The views in the View menu: a row each, its key typed, a check where it shows. */
     [data-slot="view-option"] {
       border-radius: var(--radius);
       @media (hover: hover) {
@@ -402,17 +353,12 @@
   }
 }
 
-/* From a tablet up, the slip of the speed stands centred over its button, over the rules of the playbar: clear of Play
-   and of the seek bar.
-   The component aligns it at the button's right edge: half the slip, less half the button, moves it back to the centre. */
 @media (min-width: 48rem) {
   :root [data-slot="popover-content"][data-side="top"][data-align="end"]:has(> p[data-slot="speed-value"]) {
     translate: calc(50% - var(--tool) / 2) calc(-1 * (var(--space-14) + var(--space-1)));
   }
 }
 
-/* From a tablet up, the tools of the playbar are 44px targets with their words at the size of a label. A word is wider
-   than its button ("Restart" is 63px): the wide gap keeps two words apart, so "Restart" and "Volume" do not read as one. */
 @media (min-width: 48rem) {
   :root {
     --tool: 2.75rem;
@@ -428,8 +374,6 @@
     [data-slot="transport"] {
       padding-bottom: var(--space-10);
     }
-    /* The tools are one row under the middle of the seek bar: a short move of the pointer from one to the next. The row
-       has room for an open slider beside Play. The seek bar stays longer than the row. */
     [data-slot="transport-tools"] {
       width: min(100%, 42rem);
       margin-inline: auto;
@@ -437,9 +381,6 @@
   }
 }
 
-/* A wide playbar: the seek bar spans the sheet from margin to margin, as the rules over it and the score do, with the
-   times at its two ends. The tools stay in one row in the middle, under it. The parts of a song stand at the start of
-   that row, in the room left of the tools. */
 @container (min-width: 64rem) {
   :root [data-slot="transport"] > div {
     > * {
@@ -448,17 +389,11 @@
     > [data-slot="parts-button"] {
       z-index: 1;
       align-self: end;
-      /* The room left of the row of tools, which is 42rem wide. */
       max-width: calc((100% - 42rem) / 2 - var(--space-4));
     }
   }
 }
 
-/* The playbar folds to its seek bar and Play where the screen is narrow or short: a phone, or a tablet on its side
-   (the `folds` variant in globals.css is the same query). Folded, Play stands beside the seek row and the tools are
-   gone. The chevron stands alone: the seek bar takes the room of the word, to be long enough to scrub. The row has the
-   same space under the double rule as under the row, and more under it where the home bar of a phone needs it. The
-   heavy rule lies in the top padding, one rule's width under the thin rule. */
 @media (max-width: 47.99rem), (max-height: 44.99rem) {
   :root [data-slot="transport"][data-folded] {
     padding-block: calc(var(--space-5) + 2 * var(--rule-thick))
@@ -481,8 +416,6 @@
     }
   }
 }
-/* A very small phone (320px) has no room for Play between the tools. Play stands beside the seek row there too, the
-   chevron stands alone, and the six tools share the row. */
 @media (max-width: 22.49rem) {
   :root [data-slot="transport"] {
     [data-slot="play-button"] {

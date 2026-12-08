@@ -10,13 +10,9 @@ import { Button } from "@/components/ui/button";
 import { byTitle, findSongs, type SongCard, sourceMatches } from "@/lib/song-cards";
 import { cn } from "@/lib/utils";
 
-/** The row above a song: a link back to all songs, and a button that opens a drawer to search the songs. Memo: the
- * page renders again at each change of the transport (Play, each beat of the count-in), and this row never changes
- * with it. */
 export const SongSearch = memo(function SongSearch({ slug, songs: all }: { slug: string; songs: SongCard[] }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
-  // The order of the songs index: by title. Only an open drawer lists the songs.
   const songs = open ? findSongs(all, query).sort(byTitle) : [];
   return (
     <div data-slot="song-bar" className="flex items-center justify-between gap-2">
@@ -71,7 +67,6 @@ export const SongSearch = memo(function SongSearch({ slug, songs: all }: { slug:
                       </span>
                       <span data-slot="song-nav-artist" className="block text-xs">
                         <Highlight text={s.artist} query={query} />
-                        {/* The drawer is narrow: the source shows only when the search matches it. */}
                         {s.source && sourceMatches(s, query) && (
                           <>
                             {"\u00a0· "}

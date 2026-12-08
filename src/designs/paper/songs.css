@@ -1,6 +1,4 @@
-/* 10. Songs: an index */
 :root {
-  /* In place, the bar is clear and shows the sheet under it. Stuck over the list, it is a strip of the same paper. */
   [data-slot="toolbar"][data-stuck] {
     background:
       var(--tex-crease) 0 0 / 1200px,
@@ -15,13 +13,11 @@
     }
   }
 
-  /* The wash of a row stays inside the rules, with room around the words. */
   [data-slot="song-row"] {
     padding: var(--space-3);
     border-radius: var(--space-2);
     transition: background-color var(--fast) var(--ease);
 
-    /* Under the pointer the row darkens a little and the marker goes over its title. */
     @media (hover: hover) {
       &:hover {
         background: var(--wash);
@@ -31,7 +27,6 @@
         color: var(--on-mark);
       }
     }
-    /* Pressed, on a touch screen too. */
     &:active {
       background: var(--wash-strong);
       transition-duration: 0s;
@@ -42,8 +37,6 @@
     }
   }
 
-  /* As wide as its words, so the marker covers the title and not the whole column, and a little past its first and
-     last letter. */
   [data-slot="song-title"] {
     margin-inline: -0.25em;
     padding-inline: 0.25em;
@@ -69,11 +62,8 @@
   }
 }
 
-/* From a small tablet up: the title with its credit under it, then two fixed columns of numbers. */
 @media (min-width: 40rem) {
   :root {
-    /* Three columns of numbers on the line of the title, each of one width, so every row has one height and one edge:
-       bpm, bars, then the parts of a song that has more than one. "64-89 bpm" is the longest. */
     [data-slot="song-row"] {
       position: relative;
       grid-template-columns: minmax(0, 1fr) repeat(2, 6rem) 4.5rem;
@@ -94,13 +84,11 @@
   }
 }
 
-/* A phone: the numbers of a song are on one line, with the separator of the song's own page between them. */
 @media (max-width: 39.99rem) {
   :root [data-slot="song-meta"] {
     column-gap: var(--space-1-5);
-    color: var(--ink-soft); /* under the credit, not louder than it */
+    color: var(--ink-soft);
 
-    /* One order at every width: bpm, bars, then the parts. */
     > span:first-child {
       order: 1;
     }
@@ -112,7 +100,6 @@
   }
 }
 
-/* A wide sheet: the search, the count and the filters on one line. */
 @media (min-width: 64rem) {
   :root [data-slot="toolbar-row"] {
     display: flex;
@@ -130,8 +117,6 @@
 }
 
 :root {
-  /* The video of a song: a slip of lighter paper laid over the corner of the score, as a photo clipped to the page.
-     Its frame has a pencil edge. */
   [data-slot="video"] {
     padding: var(--space-1) var(--space-2) var(--space-2);
     border-radius: var(--space-2);
@@ -141,15 +126,12 @@
     filter: var(--drop-slip);
     font-size: var(--type-sm);
   }
-  /* The tag of a marked section stands over the right end of the playbar (transport.css), and so does the hint of
-     Loop on a touch screen: the video and the room for it under the score go up by its height. */
   [data-tagged="section"] {
     --video-lift: calc(var(--control-xs) + var(--space-2));
   }
   @media (hover: none) {
     [data-tagged="hint"] {
       --video-lift: calc(var(--control-xs) + var(--space-2));
-      /* The hint goes after 5 seconds (transport.css): the video comes down when it has gone. */
       animation: video-lift-out 0s calc(5s + var(--slow)) forwards;
     }
   }
@@ -161,13 +143,9 @@
   [data-slot="video-error"] {
     color: var(--paper);
   }
-  /* A video that plays: a thin paper edge around the picture, as a photo's, and its buttons on a shade over its top
-     right corner. The picture is dark or light in any theme, so the buttons are white on the shade. */
   [data-slot="video"][data-overlay] {
     padding: var(--space-1);
 
-    /* The shade reaches past the buttons and fades out, so no edge of it cuts across the title YouTube prints. It is
-       on the frame, which clips it to the picture; the buttons lie over it. */
     [data-slot="video-frame"]::after {
       content: "";
       position: absolute;
@@ -178,16 +156,13 @@
       background: radial-gradient(farthest-side at top right, rgb(0 0 0 / 0.75), rgb(0 0 0 / 0.45) 50%, transparent);
       pointer-events: none;
     }
-    /* A dark halo keeps a white icon clear over white words in the picture. */
     .icon-button {
       color: white;
       filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.8));
     }
-    /* Small video is always on here, and its icon says what it does: no marker stroke on the picture. */
     .icon-button[aria-pressed="true"] {
       background: none;
     }
-    /* The wash of the paper does not show on the shade: a white one does. */
     @media (hover: hover) {
       .icon-button:hover {
         background: rgb(255 255 255 / 0.2);
@@ -196,7 +171,6 @@
     .icon-button:active {
       background: rgb(255 255 255 / 0.3);
     }
-    /* The ring is white on the shade, where the spot colour is too dark to see, and inside the frame's edge. */
     .icon-button:focus-visible {
       border-color: transparent;
       outline-color: white;

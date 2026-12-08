@@ -6,9 +6,6 @@ import { STRING_NAMES } from "@/lib/music";
 
 const WIDTH = width();
 
-/** The fretboard of the chord finder and the scales: the string names, then the neck. The notes are the children. `focus` is
- * the x-range of the drawing that a board too wide for its room keeps in view: in the middle, or from its left edge
- * when the view is narrower than the range. */
 export function Fretboard({
   label,
   focus,
@@ -18,7 +15,6 @@ export function Fretboard({
   focus?: [number, number];
   children: ReactNode;
 }) {
-  // On a narrow screen the board scrolls sideways. The design marks when more frets are out of view.
   const scroller = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
   const checkMore = () => {
@@ -30,19 +26,15 @@ export function Fretboard({
     window.addEventListener("resize", checkMore);
     return () => window.removeEventListener("resize", checkMore);
   }, []);
-  // Only the board scrolls, sideways: the page around it keeps its own scroll. It is in place at once when it shows, and
-  // glides to a new focus after that.
   const placed = useRef(false);
   const [from, to] = focus ?? [];
   useEffect(() => {
     const el = scroller.current;
     const svg = el?.firstElementChild;
     if (from === undefined || to === undefined || !el || !svg) return;
-    // The drawing can be drawn larger than its size: from a tablet up it grows to fill the frame.
     const scale = svg.getBoundingClientRect().width / (WIDTH - LABEL);
     const [left, right] = [from, to].map((x) => (x - LABEL) * scale);
     el.scrollTo({
-      // The string names of a phone lie over the left edge of the view: a range that starts there starts clear of them.
       left: right - left > el.clientWidth ? left - PHONE_NAMES : (left + right - el.clientWidth) / 2,
       behavior: !placed.current || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
     });
@@ -52,11 +44,9 @@ export function Fretboard({
   return (
     <div
       data-slot="fretboard"
-      // The size of the drawings: the design scales them to fill the frame (finder.css).
       style={{ "--board-height": `${HEIGHT}px`, "--board-ratio": HEIGHT / WIDTH } as CSSProperties}
       className="flex max-w-full"
     >
-      {/* The string names stay in view while the board scrolls. */}
       <svg
         data-slot="string-labels"
         viewBox={`0 0 ${LABEL} ${HEIGHT}`}

@@ -11,7 +11,6 @@ beforeEach(() => {
 const fret = (string: string, f: number) =>
   screen.getByRole("button", { name: `${string} string, ${f === 0 ? "open" : `fret ${f}`}` });
 const chordName = () => screen.queryByRole("heading", { level: 2 })?.textContent;
-// Dm7 at the fifth fret: A5 D7 G5 B6 e5.
 const placeDm7 = () =>
   [fret("A", 5), fret("D", 7), fret("G", 5), fret("B", 6), fret("e", 5)].forEach((b) => fireEvent.click(b));
 
@@ -73,7 +72,6 @@ test("notes that make no chord say so", () => {
 
 test("the board is one stop of the Tab key, and the arrow keys move from cell to cell", () => {
   render(<FinderPage />);
-  // The cells of the board that the Tab key reaches, by name.
   const stops = () =>
     [...document.querySelectorAll('rect[tabindex="0"]')].map((cell) => cell.getAttribute("aria-label"));
   expect(stops()).toEqual(["E string, open"]);
@@ -85,7 +83,6 @@ test("the board is one stop of the Tab key, and the arrow keys move from cell to
   fireEvent.keyDown(fret("E", 1), { key: "ArrowUp" });
   expect(document.activeElement).toBe(fret("A", 1));
   expect(stops()).toEqual(["A string, fret 1"]);
-  // At an edge of the board the focus stays.
   fireEvent.keyDown(fret("A", 1), { key: "ArrowLeft" });
   fireEvent.keyDown(fret("A", 0), { key: "ArrowLeft" });
   expect(document.activeElement).toBe(fret("A", 0));

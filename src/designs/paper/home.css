@@ -1,4 +1,3 @@
-/* 6. Home: the title page. The title, the neck of the chord finder with a scale on it, the contents. */
 :root {
   [data-slot="home-inner"] {
     max-width: var(--measure);
@@ -13,7 +12,6 @@
     text-align: center;
   }
 
-  /* The neck: drawn as the chord finder draws its fretboard, to the 12th fret. */
   svg[data-slot="home-neck"] {
     display: block;
     width: min(100%, var(--plate));
@@ -25,7 +23,6 @@
     [data-slot="inlay"] {
       fill: color-mix(in srgb, var(--ink) 30%, transparent);
     }
-    /* The fret numbers: typed, in the second ink. 18 units of the drawing are 13px at its full width. */
     text {
       fill: var(--ink-soft);
       font-family: var(--font-type);
@@ -34,7 +31,6 @@
     }
   }
 
-  /* The name of the scale on the neck, pencilled under its fret numbers. */
   [data-slot="home-neck-caption"] {
     margin-top: var(--space-2);
     color: var(--graphite);
@@ -44,7 +40,6 @@
     rotate: -1.5deg;
   }
 
-  /* The contents, under the neck: four columns under one ruled line, as on the contents page of a book. */
   [data-slot="home-links"] {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -55,7 +50,6 @@
     border-top: var(--hairline) solid var(--ink);
   }
 
-  /* An entry of the contents: its name in the hand, and a typed line on what is there. */
   [data-slot="home-link"] {
     display: block;
     height: 100%;
@@ -75,17 +69,15 @@
   [data-slot="home-link-label"] {
     color: var(--ink);
     font-family: var(--font-hand);
-    font-size: var(--text-lg); /* "Chord finder" fits a quarter of the neck */
+    font-size: var(--text-lg);
     font-weight: 400;
     line-height: 1.2;
-    /* A ruled line under each name says it is a link. Under the pointer it is the ballpoint ink. */
     text-decoration: underline var(--hairline) var(--rule-strong);
     text-underline-offset: 0.16em;
     transition:
       color var(--fast) var(--ease),
       text-decoration-color var(--fast) var(--ease);
   }
-  /* Under the pointer: the name in the ballpoint ink, underlined with the same pen. */
   @media (hover: hover) {
     [data-slot="home-link"]:hover [data-slot="home-link-blurb"] {
       color: var(--ink);
@@ -98,8 +90,6 @@
   }
 }
 
-/* A phone: the neck is cut to frets 3 to 10, around the box of the scale (frets 5 to 8), so its cells are about twice
-   as wide. 536 of its 840 units are in view, from unit 170: the drawing is wider than the sheet, and moves left. */
 @media (max-width: 47.99rem) {
   :root {
     [data-slot="home-inner"] {
@@ -118,11 +108,8 @@
   }
 }
 
-/* From a laptop up, the contents are two rows of two, so a typed line runs to about 35 letters, not 22. */
 @media (min-width: 64rem) {
   :root {
-    /* The contents span the drawing of the neck: from its "0" to its last fret (18 and 12 of its 840 units in), and
-       close with a rule as they open. */
     [data-slot="home-links"] {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: var(--space-6) var(--space-10);
@@ -137,7 +124,6 @@
   }
 }
 
-/* A wide sheet: a larger plate, so the title page fills the screen. */
 @media (min-width: 80rem) {
   :root {
     --plate: 52rem;

@@ -1,5 +1,3 @@
-// Every chord of the chords database, with its shapes. On its own: the database is large, and only the chords page
-// draws from it.
 import guitar from "@tombatossals/chords-db/lib/guitar.json";
 import { type Chord, classify, QUALITIES, ROOTS, suffixLabel } from "./music";
 

@@ -1,25 +1,18 @@
-/* 9. Chord finder */
 :root {
-  /* The fretboard is drawn on the sheet, with no frame, as wide as the sheet. With no frame it needs little room above
-     and below. */
   [data-slot="fretboard"] {
     position: relative;
     margin-top: var(--space-6);
     padding-block: var(--space-2);
 
-    /* The inlay dots: a soft tint, so that a dot never reads as a placed note, but plain to see. */
     [data-slot="inlay"] {
       fill: var(--inlay);
     }
-    /* The mute marks at the nut: in full ink. */
     path[data-slot="mute-mark"] {
       opacity: 0.8;
     }
-    /* The string names: large, in full ink. */
     [data-slot="string-label"] {
       fill: var(--ink);
     }
-    /* While frets are out of view: a pencilled arrow under the board. */
     &:has([data-more])::after {
       content: "more frets \2192";
       position: absolute;
@@ -31,18 +24,15 @@
       font-size: var(--text-sm);
       rotate: -1.5deg;
     }
-    /* The note that plays (on the scales): a ring of the marker pen. */
     [data-slot="note-ring"] {
       stroke: var(--mark);
     }
-    /* The boxes of all positions (on the scales): pencil outlines, and the box that plays in the marker pen. */
     [data-slot="position-box"] path {
       stroke: var(--rule-strong);
     }
     [data-slot="position-box"][data-active] path {
       stroke: var(--mark);
     }
-    /* The note a click would place: the same note, in faint ink. */
     [data-slot="ghost-note"] {
       opacity: 0.4;
     }
@@ -56,14 +46,10 @@
     }
   }
 
-  /* Play and Clear are the playbar's Play stamp and one of its tools, at the size of Play, with a ruled ring. */
-  /* The two buttons are the actions of the page: large, as Play of a playbar is. */
   [data-slot="finder-actions"] {
     margin-top: var(--space-6);
     gap: var(--space-6);
 
-    /* A typed word under each button says what its icon means, as under the tools of the playbar. The button keeps its
-       own name for a screen reader. */
     padding-bottom: var(--space-6);
 
     :is([data-slot="play-button"], .icon-button) {
@@ -97,8 +83,6 @@
     }
   }
 
-  /* The result is the head of the page: the chord name, large, close under the buttons. It starts at the top of its
-     box, so the answer and the blank stand at the same place. */
   [data-slot="finder-result"] {
     justify-content: flex-start;
     margin-top: var(--space-8);
@@ -107,8 +91,6 @@
       justify-content: center;
     }
   }
-  /* No chord yet: a large pencilled question mark, with what to do typed under it, in the middle of the room left
-     under the buttons. */
   [data-slot="finder-result"][data-empty] {
     justify-content: center;
   }
@@ -117,7 +99,6 @@
     font-size: var(--text-6xl);
     rotate: -2deg;
   }
-  /* Nothing to list: drawn as the empty finder. A pencilled sign, with typed words under it. */
   [data-slot="empty"] {
     gap: var(--space-4);
     color: var(--ink-soft);
@@ -159,10 +140,6 @@
   }
 }
 
-/* A phone: the board scrolls to the higher frets. The strings are in the order of a tab (high e at the top).
-   The wide drawing of the string names is left out, so the board shows four frets and more. In its place a narrow typed
-   column names each string. It lies over the empty left edge of the open-string column, so no width is lost, and it
-   stays in view while the board scrolls under it. A mute mark stands next to the name of its string. */
 @media (max-width: 47.99rem) {
   :root {
     [data-slot="fretboard"] {
@@ -172,13 +149,12 @@
       > [data-slot="string-labels"] {
         display: none;
       }
-      /* One line to a string: the strings are 36px apart, and the first is 26px under the top of the drawing. */
       &::before {
         content: "e\A B\A G\A D\A A\A E" / "";
         position: relative;
         z-index: 1;
         flex: none;
-        width: 0.625rem; /* PHONE_NAMES in fretboard.tsx: the open notes and the outlines around them start right of it */
+        width: 0.625rem;
         margin-right: -0.625rem;
         padding-top: 8px;
         background: var(--paper);
@@ -190,14 +166,11 @@
     [data-slot="fretboard-scroller"] {
       scroll-padding-inline: var(--space-4) var(--space-6);
     }
-    /* The strings end at the edge with no fade, but the fret numbers fade out: a number is never cut in half. */
     [data-slot="fretboard"] [data-slot="fretboard-scroller"][data-more] {
       mask:
         linear-gradient(#000 0 0) top / 100% calc(100% - 1.75rem) no-repeat,
         linear-gradient(to right, #000 calc(100% - var(--fade)), transparent) bottom / 100% 1.75rem no-repeat;
     }
-    /* The page fits a phone under its browser bars, about 700px high, with no scroll: less room between the parts,
-       smaller buttons, and the "?" as large as the name of a chord. */
     [data-slot="finder-actions"] {
       margin-top: var(--space-8);
 
@@ -222,9 +195,6 @@
   }
 }
 
-/* From a tablet up, the board spans the sheet, and the neck grows to fill it (to 1.6 times its size).
-   The names and the board are two drawings: one height for the two keeps them in line.
-   --board-ratio is the height of the drawings over their joined width. Where the neck does not fit, it scrolls. */
 @media (min-width: 48rem) {
   :root [data-slot="fretboard"] {
     width: 100%;

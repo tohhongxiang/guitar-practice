@@ -4,20 +4,17 @@ import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** `group`: the heading the option stands under, in a list with headings. */
 type Option = { value: string; label: string; group?: string };
 
 const SCROLL_ARROW =
   "z-10 flex w-full cursor-default items-center justify-center bg-paper-slip py-1 [&_svg:not([class*='size-'])]:size-4";
 
-/** The chosen option, as the trigger of a select shows it. A name too long for the trigger ends in an ellipsis. */
 export function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
   return (
     <SelectPrimitive.Value data-slot="select-value" className={cn("flex-1 truncate text-left", className)} {...props} />
   );
 }
 
-/** A select over a list of options. The other props go to its trigger. */
 export function Select({
   options,
   value,
@@ -31,11 +28,8 @@ export function Select({
   options: Option[];
   value: string;
   onChange: (value: string) => void;
-  /** The list opens under the select, from this end of it. */
   align?: "start" | "end";
-  /** The select is a part of a title: the design writes its list in the hand of the title. */
   inTitle?: boolean;
-  /** What the trigger shows: the chosen option, unless given. */
   children?: React.ReactNode;
 } & Omit<SelectPrimitive.Trigger.Props, "value" | "onChange">) {
   return (

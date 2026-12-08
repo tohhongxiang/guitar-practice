@@ -19,7 +19,6 @@ import {
   written,
 } from "./music";
 
-/** A position as the charts write it: the frets on each string, low E first. */
 const chart = (root: string, scale: string, n: number) =>
   ["E", "A", "D", "G", "B", "e"]
     .map((name, s) => {
@@ -43,7 +42,6 @@ test("the five positions match the charts of countryguitaronline.com", () => {
     "E:12,14 A:12,14 D:11,14 G:11,14 B:12,14 e:12,14",
     "E:2,5 A:2,4 D:2,4 G:2,4 B:2,5 e:2,5",
   ]);
-  // The charts draw position 4 at fret 12. It is at the open strings here, the same shape an octave lower.
   expect([0, 1, 2, 3, 4].map((n) => chart("A", "Minor pentatonic", n))).toEqual([
     "E:5,8 A:5,7 D:5,7 G:5,7 B:5,8 e:5,8",
     "E:8,10 A:7,10 D:7,10 G:7,9 B:8,10 e:8,10",
@@ -58,7 +56,6 @@ test("the five positions match the charts of countryguitaronline.com", () => {
     "E:0,3 A:0,3 D:0,1,2 G:0,2 B:1,3,4 e:0,3",
     "E:3,5 A:3,5,6 D:2,5 G:2,5 B:3,4,5 e:3,5",
   ]);
-  // The roots are solid.
   expect(
     scalePosition("A", named("Minor pentatonic"), 0)
       .filter((n) => n.root)

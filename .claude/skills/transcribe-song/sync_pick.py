@@ -1,5 +1,3 @@
-"""Picks among offsets on an eighth-note lattice by chroma: t = s + offset.
-Usage: chroma_pick.py score.json audio.wav version:base:step"""
 import json, sys
 import numpy as np, librosa
 score = {v["version"]: v for v in json.load(open(sys.argv[1]))}

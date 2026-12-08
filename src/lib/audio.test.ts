@@ -7,7 +7,6 @@ class FakeParam {
   events: Automation[] = [];
   constructor(public value = 0) {}
   add(event: Automation) {
-    // As a browser does.
     if (event[2] < 0) throw new RangeError(`${event[0]} at ${event[2]}`);
     this.events.push(event);
   }
@@ -209,7 +208,6 @@ test("a failed download rejects, and the next play fetches the sample again", as
 
 test("a sample plays from its pick, without the silence the MP3 decodes with", async () => {
   const decode = spyOn(FakeContext.prototype, "decodeAudioData").mockImplementation(() => {
-    // At 1000 Hz, the 2 ms kept before the pick are 2 frames.
     const buffer = Object.assign(new FakeBuffer(4000), { sampleRate: 1000 });
     buffer.data.fill(0.5, 5);
     return Promise.resolve(buffer);
@@ -226,17 +224,12 @@ test("a sample plays from its pick, without the silence the MP3 decodes with", a
 test("a note longer than its sample loops the end of it, and fades on from where the loop starts", async () => {
   await strum([64]);
   const [note] = sampled();
-  // The silent fake sample lines up the same anywhere: the loop ends at the first end it tries, 20 ms early.
   expect([note.loop, note.loopStart, note.loopEnd]).toEqual([true, 2.25, 3.73]);
   const gain = note.outputs[0] as FakeGain;
   const sustain = gain.outputs[0] as FakeGain;
-  // Its string does not fade in the fake sample, so the note fades at the slowest rate, 0.5 a second at the pitch of
-  // the sample. Eb4 plays E4 a semitone faster.
   const speed = 2 ** (1 / 12);
   expect(sustain.gain.events[0]).toEqual(["target", 0, expect.closeTo(10.03 + 2.25 / speed, 6)]);
   expect(sustain.gain.timeConstants[0]).toBeCloseTo(1 / (0.5 * speed), 6);
-  // The gain of the note keeps only its release, and Stop fades that gain: the slow fade of the loop cannot take
-  // their place.
   expect(gain.gain.events).toEqual([["target", 0, expect.closeTo(14.03, 6)]]);
 });
 
@@ -256,15 +249,11 @@ test("a note gets to its loop as its bends and slides play the sample faster or 
     { midi: 64, at: 0, length: 6, glides: [{ at: 3, midi: 69 }] },
   ]);
   const loopStarts = sampled().map((n) => ((n.outputs[0] as FakeGain).outputs[0] as FakeGain).gain.events[0][2]);
-  // The speed of a note against its Eb4 sample, a number of semitones up.
   const speed = (semitones: number) => 2 ** (semitones / 12);
   expect(loopStarts).toEqual(
     [
-      // E4 for 0.2 s while it bends, then F#4.
       10.03 + 0.2 + (2.25 - 0.2 * speed(1)) / speed(3),
-      // E4 for 0.2 s, F#4 to 1 s, then D4.
       10.03 + 1 + (2.25 - 0.2 * speed(1) - 0.8 * speed(3)) / speed(-1),
-      // E4 up to the loop: the slide comes after it.
       10.03 + 2.25 / speed(1),
     ].map((t) => expect.closeTo(t, 6)),
   );
@@ -287,14 +276,11 @@ test("the loop of a fading string is level, has no seam, and fades the note at t
   const x = note.buffer.data;
   const [from, end] = [note.loopStart * 1000, Math.round(note.loopEnd * 1000)];
   const level = (i: number) => Math.max(...x.subarray(i, i + 20).map(Math.abs));
-  // Level from its start to the crossfade, the last 100 ms, and in the middle of the crossfade.
   expect([level(end - 120), level(end - 60)].map((l) => l / level(from))).toEqual(
     [1, 1].map((r) => expect.closeTo(r, 1)),
   );
-  // At the seam the wave steps no more than it does between two samples next to it.
   const step = Math.max(...[1, 2, 3, 4, 5].map((k) => Math.abs(x[from + k] - x[from + k - 1])));
   expect(Math.abs(x[from] - x[end - 1])).toBeLessThanOrEqual(step * 1.1);
-  // The string fades by a factor of e in 0.5 s, and C5 plays at the pitch of its sample.
   const sustain = (note.outputs[0] as FakeGain).outputs[0] as FakeGain;
   expect(sustain.gain.timeConstants[0]).toBeCloseTo(0.5, 2);
 });
@@ -303,7 +289,6 @@ test("song parts play through their own buses into the amp, at the squared volum
   setVolume(0.5, 3);
   const t0 = await playHits([{ midi: 64, at: 0, part: 3 }]);
   playClicks([{ at: 0, accent: true, bus: "metronome" }], t0 ?? 0);
-  // A note feeds its gain, then the gain of its loop, then the bus. A click feeds its gain, then the bus.
   const after = (node: FakeNode, steps: number): FakeNode =>
     steps ? after(node.outputs[0] as FakeNode, steps - 1) : node;
   const part = after(sampled()[0], 3) as FakeGain;
@@ -335,7 +320,6 @@ test("a stroke partway into a note picks up its pitch curve where it has got to"
   await playHits([{ midi: 64, at: 1, length: 0.5, bend: 2, into: 0.1, vibratoFrom: 0 }]);
   const [note] = sampled();
   expect(note.startedAt).toBeCloseTo(11.03);
-  // The bend starts 0.04 s and ends 0.2 s after the note, which started 0.1 s before this stroke.
   expect(note.playbackRate.events.map(([kind, , t]) => [kind, t])).toEqual(
     [
       ["set", 10.93],
@@ -351,7 +335,6 @@ test("the last stroke of a tremolo slides off within itself, and a note that sta
   await playHits([{ midi: 64, at: 0, length: 0.1, into: 0.5, slideOff: "down" }]);
   const [last] = sampled();
   expect(last.playbackRate.events.at(-2)?.[2]).toBeCloseTo(10.03);
-  // The clock is at 10: this stroke comes 20 s into its note.
   await playHits([{ midi: 64, at: 0, length: 0.5, bend: 2, into: 20 }]);
   expect(
     sampled()
@@ -402,7 +385,6 @@ test("a batch that comes late leaves out the notes that are over", async () => {
   try {
     await playHits([0, 8, 9, 30].map((at) => ({ midi: 64, at, length: at === 9 ? 12 : 1 })));
     const context = FakeContext.last as FakeContext;
-    // The page was held up for 20 s: the note at 8 is over, the long one at 9 still sounds.
     context.currentTime = 30;
     timers.shift()?.();
     expect(sampled().map((n) => n.startedAt)).toEqual([10.03, 19.03].map((t) => expect.closeTo(t, 6)));
@@ -428,13 +410,11 @@ test("clicks play apart from the notes: new notes leave them, and stopClicks sto
     [0.5, 1].map((at) => ({ at, accent: false })),
     context.currentTime,
   );
-  // New notes fade the notes before them, not the clicks.
   await playHits([{ midi: 64, at: 0 }]);
   expect(clicks().map((c) => [c.startedAt, c.stoppedAt])).toEqual([
     [10.5, 10.58],
     [11, 11.08],
   ]);
-  // At 10.6 s the first click has sounded: only the second stops, before it starts, so it never sounds.
   context.currentTime = 10.6;
   stopClicks();
   expect(clicks().map((c) => c.stoppedAt)).toEqual([10.58, 10.6]);

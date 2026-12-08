@@ -1,4 +1,3 @@
-/** The pages of the app, as the nav bar and the home page list them. */
 export const PAGES = [
   {
     href: "/chords",
@@ -13,7 +12,6 @@ export const PAGES = [
   {
     href: "/finder",
     label: "Chord finder",
-    // The running head has room for four short words, the same on a phone.
     short: "Finder",
     blurb: "Fret some notes. It names the chord they make.",
   },

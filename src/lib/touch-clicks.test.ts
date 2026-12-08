@@ -11,7 +11,6 @@ test("a click while a touch is down is dropped; the click of the tap, after it e
   const onClick = mock(() => {});
   button.addEventListener("click", onClick);
 
-  // Zen: the extra click of a quick second tap comes while the finger is still down.
   touch("pointerdown", button);
   button.click();
   expect(onClick).toHaveBeenCalledTimes(0);
@@ -19,7 +18,6 @@ test("a click while a touch is down is dropped; the click of the tap, after it e
   button.click();
   expect(onClick).toHaveBeenCalledTimes(1);
 
-  // A touch whose end was never seen does not block the clicks of a mouse.
   touch("pointerdown", button);
   button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse", isPrimary: true }));
   button.click();

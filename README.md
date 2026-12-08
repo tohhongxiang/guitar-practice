@@ -166,14 +166,21 @@ The components and the design have separate jobs:
 - The rules of the design are not in a CSS layer, so they override a Tailwind class. Do not put a class on a component for a property that the design sets on that part.
 - Where the design has no rule for a part, a component can use a colour class. The colour classes have the names of the inks and papers in `tokens.css`: `text-ink-soft`, `fill-paper`, `fill-spot`.
 
-| File                 | Contents                                                                                                               |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `fonts.ts`           | Loads the fonts with `next/font`: the hand (Excalifont), the sharp and flat signs, and the typewriter (Courier Prime). |
-| `excalifont-*.woff2` | Excalifont as a variable font, weight 300 to 700. Weight 400 is the original drawing.                                  |
-| `variable-hand.py`   | Makes the variable fonts from the static Excalifont files. The comment at the top of the file tells how to run it.     |
-| `tex/crumple.mjs`    | Writes the paper textures `tex/crease-light.avif` and `tex/crease-dark.avif`.                                          |
+| File                 | Contents                                                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `fonts.ts`           | Loads the fonts with `next/font`: the hand (Excalifont), the sharp and flat signs, and the typewriter (Courier Prime).      |
+| `excalifont-*.woff2` | Excalifont as a variable font, weight 300 to 700. Weight 400 is the original drawing.                                       |
+| `variable-hand.py`   | Makes the variable fonts from the static Excalifont files. See [Make the variable fonts](#make-the-variable-fonts).         |
+| `tex/crumple.mjs`    | Writes the paper textures `tex/crease-light.avif` and `tex/crease-dark.avif`. Run `node src/designs/paper/tex/crumple.mjs`. |
 
 Add `?mode=light` or `?mode=dark` to a URL to show a page in that mode. This is useful for screenshots.
+
+#### Make the variable fonts
+
+The script writes the variable fonts over the static fonts. Run it only on the original static fonts from git.
+
+1. Install the packages: `pip install fonttools brotli`.
+2. From the repository root, run `python src/designs/paper/variable-hand.py`.
 
 ### Add a song
 
