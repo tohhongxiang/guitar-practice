@@ -46,6 +46,9 @@ type Voice = { src: AudioScheduledSourceNode; gain: GainNode };
 let engine: Engine | undefined;
 let generation = 0;
 let playing: Voice[] = [];
+// The clicks: a run and voices of their own, apart from the notes. A click has one time, when it starts.
+let clickRun = 0;
+let clicking: { src: OscillatorNode; start: number }[] = [];
 let noise: AudioBuffer | undefined;
 const buses = new Map<Bus, GainNode>();
 const levels = new Map<Bus, number>();
@@ -332,7 +335,7 @@ function click(ctx: AudioContext, start: number, accent: boolean, dest: AudioNod
   src.connect(gain).connect(dest);
   src.start(start);
   src.stop(start + 0.08);
-  playing.push({ src, gain });
+  clicking.push({ src, start });
 }
 
 function fadeOut() {
@@ -354,6 +357,17 @@ export function setVolume(level: number, id: Bus) {
 export function stopAll() {
   generation++;
   fadeOut();
+  stopClicks();
+}
+
+/** Stops the clicks still to come. One that sounds ends as it would: it is short. */
+export function stopClicks() {
+  clickRun++;
+  if (!engine) return;
+  const now = engine.ctx.currentTime;
+  // A stop before its start: the click never sounds.
+  for (const { src, start } of clicking) if (start > now) src.stop(now);
+  clicking = [];
 }
 
 /** Makes the audio and loads the samples of these notes while the page is open, so Play does not wait for them. The
@@ -387,13 +401,14 @@ export function heardTime() {
 const AHEAD = 6;
 const BATCH = 1;
 
-export async function playHits(hits: Hit[], clicks: Click[] = []): Promise<number | null> {
+/** Plays the notes from `t0` on the audio clock, in place of those that play. The clicks have a run of their own:
+ * playClicks. */
+export async function playHits(hits: Hit[]): Promise<number | null> {
   const run = ++generation;
   const current = getEngine();
-  const { ctx, out, amp } = current;
-  // The system may have suspended the audio (iOS after a call or a lock): Play is a user gesture, so it may resume it.
-  if (ctx.state !== "running") void ctx.resume();
-  const route = (id: Bus | undefined, base = amp) => (id === undefined ? base : bus(current, id));
+  const { ctx, amp } = current;
+  resumeAudio();
+  const route = (id: Bus | undefined) => (id === undefined ? amp : bus(current, id));
   let loaded: AudioBuffer[];
   try {
     loaded = await Promise.all(hits.map((h) => load(ctx, h.midi)));
@@ -407,8 +422,7 @@ export async function playHits(hits: Hit[], clicks: Click[] = []): Promise<numbe
   // The nodes of a note are made a little ahead of it, a batch at a time: those of a whole song at once blocked a phone
   // for 0.6 s.
   const notes = hits.map((hit, i) => ({ hit, buffer: loaded[i] })).sort((a, b) => a.hit.at - b.hit.at);
-  const beats = clicks.toSorted((a, b) => a.at - b.at);
-  let [n, c] = [0, 0];
+  let n = 0;
   const batch = () => {
     if (run !== generation) return;
     const until = ctx.currentTime - t0 + AHEAD;
@@ -422,12 +436,43 @@ export async function playHits(hits: Hit[], clicks: Click[] = []): Promise<numbe
       else if (hit.scrape) pickScrape(ctx, start, hit.length ?? 1, hit.gain ?? 1, dest);
       else ringNote(ctx, buffer, hit, start, dest);
     }
-    for (; c < beats.length && beats[c].at < until; c++)
-      click(ctx, t0 + beats[c].at, beats[c].accent, route(beats[c].bus, out));
-    if (n < notes.length || c < beats.length) setTimeout(batch, BATCH * 1000);
+    if (n < notes.length) setTimeout(batch, BATCH * 1000);
   };
   batch();
   return t0;
+}
+
+/** The system may have suspended the audio (iOS after a call or a lock), and only a tap may resume it: call it from
+ * the tap on Play. */
+export function resumeAudio() {
+  const { ctx } = getEngine();
+  if (ctx.state !== "running") void ctx.resume();
+}
+
+/** How late a click can be, in seconds, and still play: at once. A later one is left out. */
+const LATE = 0.1;
+
+/** Plays the clicks `at` seconds after `t0` on the audio clock, in place of those still to come. A click without a
+ * bus always sounds (the count-in). Like the notes, they are made a batch at a time. */
+export function playClicks(clicks: Click[], t0: number) {
+  stopClicks();
+  const run = clickRun;
+  const current = getEngine();
+  const { ctx, out } = current;
+  const beats = clicks.toSorted((a, b) => a.at - b.at);
+  let c = 0;
+  const batch = () => {
+    if (run !== clickRun) return;
+    const now = ctx.currentTime;
+    clicking = clicking.filter((k) => k.start > now - 1);
+    for (; c < beats.length && t0 + beats[c].at < now + AHEAD; c++) {
+      const { at, accent, bus: id } = beats[c];
+      if (t0 + at < now - LATE) continue;
+      click(ctx, Math.max(t0 + at, now), accent, id === undefined ? out : bus(current, id));
+    }
+    if (c < beats.length) setTimeout(batch, BATCH * 1000);
+  };
+  batch();
 }
 
 /** Plays the notes low to high, 35ms apart. Call from a click so the browser allows audio. */

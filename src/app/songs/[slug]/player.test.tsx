@@ -34,7 +34,8 @@ test("Play counts in four beats, then plays every part with a metronome beat to 
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Play" })));
 
   expect(audio.playHits.mock.calls).toHaveLength(1);
-  const [hits, clicks = []] = audio.playHits.mock.calls[0];
+  const [hits] = audio.playHits.mock.calls[0];
+  const [clicks] = audio.playClicks.mock.calls[0];
   expect(new Set(hits.map((h) => h.part))).toEqual(new Set([0, 1]));
   expect(Math.min(...hits.map((h) => h.at))).toBeGreaterThanOrEqual(16 * sixteenth);
 

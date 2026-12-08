@@ -632,7 +632,6 @@ export function unwarp(song: Song, time: number) {
 /** The notes and the clicks from `from` on, up to `until`: a note that starts at `until` or later is left out. `count`:
  * the count-in that leads to `from`. */
 export function schedule(song: Song, from: number, sixteenth: number, count: CountIn | null, until = Infinity) {
-  const bars = song.parts[0].played;
   const countSixteenth = tempoScale(song, from) * sixteenth;
   const lead = count ? (from - count.from) * countSixteenth : 0;
   const after = (pos: number) => (warp(song, pos) - warp(song, from)) * sixteenth;
@@ -655,15 +654,22 @@ export function schedule(song: Song, from: number, sixteenth: number, count: Cou
       .filter((h) => from + h.at < until - 1e-6)
       .map((h) => ({ ...timed(h), part })),
   );
-  const clicks: Click[] = [];
   // The count-in keeps the tempo of `from` up to there. On through a silence, it keeps the song's.
-  if (count)
-    for (const { at, n } of count.beats)
-      clicks.push({ at: at < from ? (at - count.from) * countSixteenth : lead + after(at), accent: n === 1 });
-  // The metronome takes over where the count-in ends.
-  for (const { at, n } of beatsOf(bars).filter((b) => b.at >= (count?.until ?? from) && b.at < until))
-    clicks.push({ at: lead + after(at), accent: n === 1, bus: "metronome" });
+  const clicks = clicksFrom(song, from, count, until).map((c) => ({
+    ...c,
+    at: c.at < from ? (c.at - (count?.from ?? from)) * countSixteenth : lead + after(c.at),
+  }));
   return { hits, clicks, lead };
+}
+
+/** The clicks from `from`, at positions of the song: the count-in, then the metronome where the count-in ends. */
+export function clicksFrom(song: Song, from: number, count: CountIn | null, until = Infinity): Click[] {
+  return [
+    ...(count?.beats ?? []).map(({ at, n }) => ({ at, accent: n === 1 })),
+    ...beatsOf(song.parts[0].played)
+      .filter((b) => b.at >= (count?.until ?? from) && b.at < until)
+      .map(({ at, n }) => ({ at, accent: n === 1, bus: "metronome" as const })),
+  ];
 }
 
 const CAPO = z.number().int().min(0).max(24);

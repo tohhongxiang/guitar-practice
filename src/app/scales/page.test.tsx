@@ -54,7 +54,8 @@ test("Play counts in four beats, then sends the box up and back down as quarter 
   await pick("Scale", "Minor pentatonic");
   await press("Play");
 
-  const [hits, clicks = []] = audio.playHits.mock.calls[0];
+  const [hits] = audio.playHits.mock.calls[0];
+  const [clicks] = audio.playClicks.mock.calls[0];
   const midis = hits.map((h) => h.midi);
   expect(midis.slice(0, 3)).toEqual([45, 48, 50]);
   expect(midis).toEqual([...midis].reverse());
