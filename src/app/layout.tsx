@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Nav } from "@/components/nav";
 import { fonts as paperFonts } from "@/designs/paper/fonts";
 import "./globals.css";
-import "@/designs/paper/theme.css";
 
 export const metadata: Metadata = {
   title: { template: "THX Guitar Practice - %s", default: "THX Guitar Practice" },

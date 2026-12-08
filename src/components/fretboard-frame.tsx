@@ -44,7 +44,13 @@ export function Fretboard({
   return (
     <div
       data-slot="fretboard"
-      style={{ "--board-height": `${HEIGHT}px`, "--board-ratio": HEIGHT / WIDTH } as CSSProperties}
+      style={
+        {
+          "--board-height": `${HEIGHT}px`,
+          "--board-ratio": HEIGHT / WIDTH,
+          "--phone-names": `${PHONE_NAMES}px`,
+        } as CSSProperties
+      }
       className="flex max-w-full"
     >
       <svg

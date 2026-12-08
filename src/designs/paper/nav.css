@@ -86,7 +86,7 @@
     background-size: 100% 90%;
     background-position: center 55%;
   }
-  @media (max-width: 47.99rem) {
+  @variant max-md {
     [data-slot="nav-links"] > [data-slot="pill"] {
       background-size: 100% 70%;
     }

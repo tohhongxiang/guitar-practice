@@ -30,6 +30,7 @@ import { useHotkeys } from "./use-hotkeys";
 import { type TransportControls, useCount, usePosition } from "./use-transport";
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2];
+const SPEED_ABOVE_SEEK_ROW = 64;
 
 const times = (s: number) => `${Number(s.toFixed(2))}×`;
 const FACTOR = {
@@ -111,16 +112,18 @@ function SeekBar({
   );
 }
 
-const sheetQuery = "(hover: none), (max-width: 47.99rem)";
+const phoneWidth = () => getComputedStyle(document.documentElement).getPropertyValue("--breakpoint-md");
+let sheetQuery: string | undefined;
+const sheetMedia = () => window.matchMedia((sheetQuery ??= `(hover: none), (width < ${phoneWidth()})`));
 const subscribeSheet = (onChange: () => void) => {
-  const mq = window.matchMedia(sheetQuery);
+  const mq = sheetMedia();
   mq.addEventListener("change", onChange);
   return () => mq.removeEventListener("change", onChange);
 };
 const useSheet = () =>
   useSyncExternalStore(
     subscribeSheet,
-    () => window.matchMedia(sheetQuery).matches,
+    () => sheetMedia().matches,
     () => false,
   );
 
@@ -390,7 +393,7 @@ function SpeedMenu({
       <Tip label={`${name} (${show(value)})`}>
         <PopoverTrigger render={trigger} />
       </Tip>
-      <PopoverContent side="top" align="end" className="gap-4 p-4" onKeyDown={onKeyDown}>
+      <PopoverContent side="top" sideOffset={SPEED_ABOVE_SEEK_ROW} className="gap-4 p-4" onKeyDown={onKeyDown}>
         <p className="text-sm">{name}</p>
         {panel}
       </PopoverContent>

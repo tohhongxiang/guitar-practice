@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { SearchXIcon } from "lucide-react";
-import { ChordDiagram, FingerLegend } from "@/components/chord-diagram";
+import { ChordDiagram, FingerLegend, NUT_TOP } from "@/components/chord-diagram";
 import { EmptyState } from "@/components/empty-state";
 import { KeyGrid } from "@/components/key-grid";
 import { Button } from "@/components/ui/button";
@@ -124,7 +124,12 @@ export default function ChordsPage() {
           <h1 data-slot="page-title">Chords</h1>
           <p data-slot="page-lede">Choose a shape to hear it.</p>
         </header>
-        <div ref={list} data-slot="chord-list" className="max-md:order-3 max-md:pb-24">
+        <div
+          ref={list}
+          data-slot="chord-list"
+          style={{ "--nut-top": NUT_TOP } as CSSProperties}
+          className="max-md:order-3 max-md:pb-24"
+        >
           {chords.length === 0 ? (
             <EmptyState icon={SearchXIcon}>
               <p>No chords match these filters.</p>

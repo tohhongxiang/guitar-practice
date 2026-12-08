@@ -1,4 +1,4 @@
-@media (max-width: 47.99rem) {
+@variant max-md {
   :root {
     --margin: var(--space-4);
     --tool-gap: var(--space-1-5);
@@ -266,7 +266,7 @@
   }
 }
 
-@media (max-width: 47.99rem), (max-height: 31.99rem) {
+@variant cramped {
   :root [data-slot="nav"] {
     transition:
       margin-top 0.24s var(--ease),

@@ -90,7 +90,7 @@
   }
 }
 
-@media (max-width: 47.99rem) {
+@variant max-md {
   :root {
     [data-slot="home-inner"] {
       overflow-x: clip;

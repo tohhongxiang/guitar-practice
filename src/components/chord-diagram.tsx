@@ -1,10 +1,13 @@
 import { type Position, STRING_NAMES } from "@/lib/music";
 
-const X0 = 36,
+const WIDTH = 150,
+  HEIGHT = 172,
+  X0 = 36,
   Y0 = 30,
   SX = 18,
   SY = 24,
   FRETS = 5;
+export const NUT_TOP = Y0 / WIDTH;
 const sx = (s: number) => X0 + s * SX;
 const fy = (f: number) => Y0 + (f - 0.5) * SY;
 const fingerColor = (finger: number) => (finger >= 1 && finger <= 4 ? `var(--finger-${finger})` : "currentColor");
@@ -16,7 +19,7 @@ export function ChordDiagram({ position }: { position: Position }) {
   const barreFinger = (fret: number) => fingers[frets.indexOf(fret)];
   const barred = (s: number) => barres.includes(frets[s]) && (fingers[s] === barreFinger(frets[s]) || !fingers[s]);
   return (
-    <svg viewBox="0 0 150 172" data-slot="chord-diagram" aria-hidden>
+    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} data-slot="chord-diagram" aria-hidden>
       {baseFret > 1 && (
         <text x={X0 - 10} y={fy(1) + 4} fontSize="11" fontWeight="600" textAnchor="end" fill="currentColor">
           {baseFret}fr

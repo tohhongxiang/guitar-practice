@@ -2,11 +2,19 @@
 
 import { Tooltip } from "@base-ui/react/tooltip";
 
-export function Tip({ label, children }: { label?: string; children: React.ReactElement }) {
+export function Tip({
+  label,
+  disabled,
+  children,
+}: {
+  label?: string;
+  disabled?: boolean;
+  children: React.ReactElement;
+}) {
   if (!label) return children;
   return (
     <Tooltip.Root>
-      <Tooltip.Trigger render={children} />
+      <Tooltip.Trigger render={children} disabled={disabled} />
       <Tooltip.Portal>
         <Tooltip.Positioner sideOffset={4} className="isolate z-50">
           <Tooltip.Popup
