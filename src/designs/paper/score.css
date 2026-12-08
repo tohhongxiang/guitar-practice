@@ -318,7 +318,7 @@
   }
 }
 
-@media (max-width: 63.99rem) {
+@variant max-lg {
   :root [data-slot="page-lede-numbers"] {
     display: block;
     > span:first-child {

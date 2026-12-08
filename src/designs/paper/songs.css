@@ -62,7 +62,7 @@
   }
 }
 
-@media (min-width: 40rem) {
+@variant sm {
   :root {
     [data-slot="song-row"] {
       position: relative;
@@ -84,7 +84,7 @@
   }
 }
 
-@media (max-width: 39.99rem) {
+@variant max-sm {
   :root [data-slot="song-meta"] {
     column-gap: var(--space-1-5);
     color: var(--ink-soft);
@@ -100,7 +100,7 @@
   }
 }
 
-@media (min-width: 64rem) {
+@variant lg {
   :root [data-slot="toolbar-row"] {
     display: flex;
     align-items: center;

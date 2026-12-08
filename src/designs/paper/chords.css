@@ -69,7 +69,7 @@
   }
 }
 
-@media (min-width: 80rem) {
+@variant xl {
   :root [data-slot="chord-row"] {
     container-type: inline-size;
     grid-template-columns: var(--chord-name) minmax(0, 1fr);

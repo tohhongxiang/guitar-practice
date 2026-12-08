@@ -3,6 +3,11 @@
 @import "../designs/paper/theme.css";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant tiny {
+  @media (max-width: 22.49rem) {
+    @slot;
+  }
+}
 @custom-variant short {
   @media (max-height: 44.99rem) {
     @slot;

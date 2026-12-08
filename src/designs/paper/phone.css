@@ -260,7 +260,7 @@
   }
 }
 
-@media (max-width: 22.49rem) {
+@variant tiny {
   :root [data-slot="nav-links"] {
     gap: 0;
   }

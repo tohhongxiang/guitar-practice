@@ -144,7 +144,7 @@
   --finger-4: #327c59;
 }
 
-@media (min-width: 48rem) {
+@variant md {
   :root {
     --margin: var(--space-10);
   }

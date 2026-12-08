@@ -108,7 +108,7 @@
   }
 }
 
-@media (min-width: 64rem) {
+@variant lg {
   :root {
     [data-slot="home-links"] {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -124,7 +124,7 @@
   }
 }
 
-@media (min-width: 80rem) {
+@variant xl {
   :root {
     --plate: 52rem;
   }

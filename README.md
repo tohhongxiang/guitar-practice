@@ -162,6 +162,8 @@ All styles of the design are in [`src/designs/paper/`](src/designs/paper/). `the
 `globals.css` imports `theme.css`, so Tailwind compiles the design together with the Tailwind classes. `globals.css` sets each breakpoint one time, and the design uses it as a Tailwind variant:
 
 - `@variant md` and `@variant max-md`: wider or narrower than a phone (`--breakpoint-md`).
+- `@variant sm`, `lg`, `xl` and `max-sm`, `max-lg`: the other Tailwind breakpoints (40rem, 64rem, 80rem).
+- `@variant tiny`: a phone narrower than 22.5rem. The nav links lose their gap, and Play moves beside the seek row.
 - `@variant short`: a screen with a height of less than 45rem.
 - `@variant folds`: a phone or a short screen. The transport bar can fold its tools.
 - `@variant cramped`: a phone or a screen with a height of less than 32rem. The nav bar hides while a song plays.
