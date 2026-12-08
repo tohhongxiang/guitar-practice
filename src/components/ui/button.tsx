@@ -22,7 +22,7 @@ function Button({
       data-variant={variant}
       data-size={size}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding whitespace-nowrap transition-[color,background-color,border-color,box-shadow,scale] duration-150 ease-out select-none focus-visible:border-ring active:not-aria-[haspopup]:scale-[0.97] disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "inline-flex shrink-0 items-center justify-center border border-transparent bg-clip-padding whitespace-nowrap transition-[color,background-color,border-color,box-shadow,scale] duration-150 ease-out select-none focus-visible:border-ring active:not-aria-[haspopup]:scale-[0.97] disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         SIZES[size],
         className,
       )}
@@ -71,7 +71,7 @@ function PlayButton({
   ref?: React.Ref<HTMLButtonElement>;
 }) {
   return (
-    <Tip label={playing ? "Pause" : tip}>
+    <Tip label={playing ? "Pause" : tip} disabled={disabled}>
       <Button
         ref={ref}
         aria-label={playing ? "Pause" : "Play"}
@@ -79,7 +79,10 @@ function PlayButton({
         onClick={onClick}
         disabled={disabled}
         data-slot="play-button"
-        className={cn("size-12 hover:scale-105 active:scale-95 [&_svg:not([class*='size-'])]:size-5", className)}
+        className={cn(
+          "size-12 hover:not-disabled:scale-105 active:scale-95 [&_svg:not([class*='size-'])]:size-5",
+          className,
+        )}
       >
         {count ? (
           <span className="text-lg font-bold tabular-nums">{count}</span>

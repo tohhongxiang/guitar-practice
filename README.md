@@ -159,6 +159,15 @@ flowchart TD
 
 All styles of the design are in [`src/designs/paper/`](src/designs/paper/). `theme.css` imports one CSS file for each part of the design: tokens, the sheet, the nav bar, the controls, one file for each page, the transport bar, the phone layout and reduced motion. The import order is important, because a later file overrides an earlier one.
 
+`globals.css` imports `theme.css`, so Tailwind compiles the design together with the Tailwind classes. `globals.css` sets each breakpoint one time, and the design uses it as a Tailwind variant:
+
+- `@variant md` and `@variant max-md`: wider or narrower than a phone (`--breakpoint-md`).
+- `@variant short`: a screen with a height of less than 45rem.
+- `@variant folds`: a phone or a short screen. The transport bar can fold its tools.
+- `@variant cramped`: a phone or a screen with a height of less than 32rem. The nav bar hides while a song plays.
+
+The TypeScript code reads the phone width from the CSS variable `--breakpoint-md`.
+
 The components and the design have separate jobs:
 
 - A component has Tailwind classes for its layout: flex, grid, gaps and sizes.

@@ -103,14 +103,10 @@ export default function FinderPage() {
         </p>
 
         <div data-slot="finder-actions" className="flex items-center justify-center">
-          <span className="inline-flex has-disabled:cursor-not-allowed">
-            <PlayButton playing={false} disabled={midis.length === 0} onClick={() => strum(midis)} />
-          </span>
-          <span className="inline-flex has-disabled:cursor-not-allowed">
-            <IconButton label="Clear" onClick={() => setFrets(TUNING.map(() => null))} disabled={midis.length === 0}>
-              <EraserIcon />
-            </IconButton>
-          </span>
+          <PlayButton playing={false} disabled={midis.length === 0} onClick={() => strum(midis)} />
+          <IconButton label="Clear" onClick={() => setFrets(TUNING.map(() => null))} disabled={midis.length === 0}>
+            <EraserIcon />
+          </IconButton>
         </div>
 
         <div

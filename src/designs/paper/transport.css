@@ -353,13 +353,7 @@
   }
 }
 
-@media (min-width: 48rem) {
-  :root [data-slot="popover-content"][data-side="top"][data-align="end"]:has(> p[data-slot="speed-value"]) {
-    translate: calc(50% - var(--tool) / 2) calc(-1 * (var(--space-14) + var(--space-1)));
-  }
-}
-
-@media (min-width: 48rem) {
+@variant md {
   :root {
     --tool: 2.75rem;
     --tool-gap: var(--space-8);
@@ -394,7 +388,7 @@
   }
 }
 
-@media (max-width: 47.99rem), (max-height: 44.99rem) {
+@variant folds {
   :root [data-slot="transport"][data-folded] {
     padding-block: calc(var(--space-5) + 2 * var(--rule-thick))
       max(var(--space-5), calc(env(safe-area-inset-bottom) + var(--space-2)));

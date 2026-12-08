@@ -57,7 +57,7 @@
       background: var(--spot);
       color: var(--paper);
       @media (hover: hover) {
-        &:hover {
+        &:not(:disabled):hover {
           background: color-mix(in srgb, var(--spot) 88%, var(--ink));
           color: var(--paper);
         }

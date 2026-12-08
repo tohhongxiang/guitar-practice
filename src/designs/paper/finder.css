@@ -131,7 +131,7 @@
   }
 }
 
-@media (min-width: 48rem) {
+@variant md {
   :root [data-slot="chord-symbol"] {
     font-size: var(--text-6xl);
     > span {
@@ -140,7 +140,7 @@
   }
 }
 
-@media (max-width: 47.99rem) {
+@variant max-md {
   :root {
     [data-slot="fretboard"] {
       width: 100%;
@@ -154,8 +154,8 @@
         position: relative;
         z-index: 1;
         flex: none;
-        width: 0.625rem;
-        margin-right: -0.625rem;
+        width: var(--phone-names);
+        margin-right: calc(-1 * var(--phone-names));
         padding-top: 8px;
         background: var(--paper);
         color: var(--ink);
@@ -195,7 +195,7 @@
   }
 }
 
-@media (min-width: 48rem) {
+@variant md {
   :root [data-slot="fretboard"] {
     width: 100%;
     container-type: inline-size;

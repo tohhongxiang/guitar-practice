@@ -1,11 +1,31 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "../designs/paper/theme.css";
 
 @custom-variant dark (&:is(.dark *));
-@custom-variant folds {
-  @media (max-width: 47.99rem), (max-height: 44.99rem) {
+@custom-variant short {
+  @media (max-height: 44.99rem) {
     @slot;
   }
+}
+@custom-variant folds {
+  @variant max-md {
+    @slot;
+  }
+  @variant short {
+    @slot;
+  }
+}
+@custom-variant cramped {
+  @variant max-md {
+    @slot;
+  }
+  @media (max-height: 31.99rem) {
+    @slot;
+  }
+}
+@theme static {
+  --breakpoint-md: 48rem;
 }
 @theme inline {
   --color-paper: var(--paper);

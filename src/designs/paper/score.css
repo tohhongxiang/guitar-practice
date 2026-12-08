@@ -253,7 +253,7 @@
   }
 }
 
-@media (max-height: 44.99rem) {
+@variant short {
   :root main[data-slot="page"][data-page="scales"] {
     overflow-y: auto;
   }

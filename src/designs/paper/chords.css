@@ -77,7 +77,8 @@
     --diagram-w: min(var(--diagram), (100cqw - var(--chord-name) - var(--space-2) - 2 * var(--space-6)) / 4);
   }
   :root [data-slot="chord-row"] > div:first-child {
-    padding-top: calc(var(--space-2) + 0.2 * (var(--diagram-w) - 2 * var(--space-2)) - 2px);
+    --glyph-inset: 2px;
+    padding-top: calc(var(--space-2) + var(--nut-top) * (var(--diagram-w) - 2 * var(--space-2)) - var(--glyph-inset));
   }
   :root [data-slot="chord-row"] > ul {
     grid-template-columns: repeat(4, minmax(0, var(--diagram)));
