@@ -178,9 +178,10 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
     const k = anchor.current;
     if (k) anchor.current = { a: audioTime(), v: reached(k), rate: 0, seen: k.seen };
   };
+  /** Stops the sound, and the video that plays or that loads to take over from the guitar. */
   const stopSound = () => {
     stopAll();
-    clock.current?.video?.pause();
+    (clock.current?.video ?? video)?.pause();
     videoStarts.current++;
   };
 
@@ -210,38 +211,45 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
         ? carryOn(c.count, from, as.span?.end)
         : null;
     // A count-in starts in silence, with no count on Play until its own first beat. What plays without a count-in
-    // goes on until the new notes are loaded.
-    if (counted) {
+    // goes on until the new notes are loaded. A video that closes stops at once.
+    const closed = !!c?.video && c.video !== video;
+    if (counted || closed) {
+      if (closed) stopSound();
+      else stopAll();
       clock.current = { t0: null, from, sixteenth, count };
-      stopAll();
       setCount(null);
     }
     // A change of speed or a loop keeps playing, so only a start from a pause shows as loading.
     if (!playing) setState("loading");
     setPos(from);
+    // Each start lets go of a video that has not played yet.
+    const start = ++videoStarts.current;
     if (video) {
       // The clicks start the audio: in the tap, before the video.
       resumeAudio();
       // The video plays the count-in too: from a bar before, so the hand comes in with the music. A change of speed
       // that goes on from where the video is only changes its rate.
-      const start = ++videoStarts.current;
       const going = !counted && c?.video === video && Math.abs(positionAt(as.song, c) - from) < 1;
       // A video that goes on does not click again what it played. Its clicks wait for it.
       if (going) holdClicks();
       else anchor.current = null;
-      clock.current = { t0: null, from, sixteenth, count, video };
+      // A video that opens while the guitar plays takes over once it plays: until then, or if it cannot play, the guitar
+      // plays on.
+      const takeover = !!c && !c.video && !counted;
+      if (!takeover) clock.current = { t0: null, from, sixteenth, count, video };
       const at = going
         ? null
         : count
           ? videoTime(as.song, count.from) - VIDEO_LEAD * atSpeed
           : videoTime(as.song, from);
       const ok = await video.play(at, atSpeed);
-      if (start !== videoStarts.current) return;
+      if (start !== videoStarts.current || (!ok && takeover)) return;
       if (!ok) {
         pause();
         setPos(from);
         return;
       }
+      if (takeover) stopAll();
       const beats = clicksFrom(as.song, from, count, as.span?.end).map((k) => ({ ...k, at: videoTime(as.song, k.at) }));
       const clicks = { beats, rate: atSpeed };
       clock.current = { t0: 0, from, sixteenth, count, video, clicks };
@@ -373,12 +381,20 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
     // Each pass of a section has its count-in: time to move the hand back. A whole song loops in time.
     if (loop) start(origin, { countIn: !!span });
     else {
-      c.video?.pause();
+      // The guitar's last notes ring on.
+      videoStarts.current++;
+      (c.video ?? video)?.pause();
       setState("paused");
       // A section played once is ready for the next pass. A song stays at its end.
       setPos(span ? span.start : total);
     }
   });
+
+  // A video that opens, once it is ready, or closes takes over what plays, from where it is.
+  const onSource = useEffectEvent(() => {
+    if (clock.current) start(now(heardTime), { countIn: false });
+  });
+  useEffect(() => onSource(), [video]);
 
   useEffect(() => {
     if (state !== "playing") return;
@@ -397,15 +413,13 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
   useEffect(() => setVolume(metronome, "metronome"), [metronome]);
 
   // Leaving the page stops the sound. A hidden page can stay mounted, so its state must also show the stop.
-  useEffect(
-    () => () => {
-      stopSound();
-      clock.current = null;
-      setState("paused");
-      setCount(null);
-    },
-    [],
-  );
+  const leave = useEffectEvent(() => {
+    stopSound();
+    clock.current = null;
+    setState("paused");
+    setCount(null);
+  });
+  useEffect(() => () => leave(), []);
 
   return {
     getPos,

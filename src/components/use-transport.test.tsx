@@ -620,6 +620,113 @@ test("with a video and without, the metronome clicks the same beats", async () =
   expect(clicksOf().map(([at, ...k]) => [(at as number) + 0.25, ...k])).toEqual(filmedClicks);
 });
 
+test("a video that closes while it plays hands the song to the guitar, from where it was, with no count-in", async () => {
+  const video = fakeVideo();
+  const { result, rerender } = renderHook(({ v }) => useTransport(filmed, undefined, v), {
+    initialProps: { v: video.clock as typeof video.clock | null },
+  });
+  act(() => result.current.setPos(32));
+  await act(async () => result.current.play());
+  video.at(12.5);
+  await frames();
+  audio.audioTime.mockReturnValue(5);
+  audio.playHits.mockResolvedValue(5);
+  await act(async () => rerender({ v: null }));
+  expect(video.calls.pause).toBe(1);
+  expect(audio.playHits).toHaveBeenCalledTimes(1);
+  // The middle of bar 3, its third beat, sounds at once on the guitar.
+  expect(clicksOf()[0]).toEqual([5, false, "metronome"]);
+  await frames();
+  expect(result.current).toMatchObject({ playing: true, count: null });
+  expect(result.current.getPos()).toBe(40);
+});
+
+test("a video that opens while the guitar plays takes the song over once it is ready, from where the guitar was", async () => {
+  const video = fakeVideo();
+  const { result, rerender } = renderHook(({ v }) => useTransport(filmed, undefined, v), {
+    initialProps: { v: null as typeof video.clock | null },
+  });
+  act(() => result.current.setPos(32));
+  await act(async () => result.current.play());
+  // After the count-in of a second, half a bar into bar 3.
+  audio.audioTime.mockReturnValue(1.5);
+  await frames();
+  const stops = audio.stopAll.mock.calls.length;
+  await act(async () => rerender({ v: video.clock }));
+  expect(audio.stopAll.mock.calls.length).toBe(stops + 1);
+  expect(video.calls.play).toEqual([[12.5, 1]]);
+  expect(clicksOf()[0]).toEqual([1.5, false, "metronome"]);
+  expect(result.current).toMatchObject({ playing: true, count: null });
+});
+
+test("a video that closes before it plays from the guitar's place leaves the guitar playing, and plays nothing late", async () => {
+  const video = fakeVideo();
+  const { result, rerender } = renderHook(({ v }) => useTransport(filmed, undefined, v), {
+    initialProps: { v: null as typeof video.clock | null },
+  });
+  act(() => result.current.setPos(32));
+  await act(async () => result.current.play());
+  audio.audioTime.mockReturnValue(1.5);
+  await frames();
+  audio.playHits.mockResolvedValue(1.5);
+  const stops = audio.stopAll.mock.calls.length;
+  const open = video.hold();
+  await act(async () => rerender({ v: video.clock }));
+  // The guitar plays on while the video loads.
+  expect(audio.stopAll.mock.calls.length).toBe(stops);
+  await act(async () => rerender({ v: null }));
+  expect(audio.playHits).toHaveBeenCalledTimes(2);
+  const clicks = audio.playClicks.mock.calls.length;
+  await act(async () => open());
+  await frames();
+  expect(audio.playClicks.mock.calls.length).toBe(clicks);
+  expect(result.current).toMatchObject({ playing: true });
+  expect(result.current.getPos()).toBe(40);
+});
+
+test("a video that cannot play when it opens leaves the guitar playing", async () => {
+  const video = fakeVideo();
+  video.clock.play = async () => false;
+  const { result, rerender } = renderHook(({ v }) => useTransport(filmed, undefined, v), {
+    initialProps: { v: null as typeof video.clock | null },
+  });
+  act(() => result.current.setPos(32));
+  await act(async () => result.current.play());
+  audio.audioTime.mockReturnValue(1.5);
+  await frames();
+  const stops = audio.stopAll.mock.calls.length;
+  await act(async () => rerender({ v: video.clock }));
+  await frames();
+  expect(audio.stopAll.mock.calls.length).toBe(stops);
+  expect(result.current).toMatchObject({ playing: true });
+  expect(result.current.getPos()).toBe(40);
+});
+
+test("a pause, or the end of the song, while a video loads to take over from the guitar stops the video too", async () => {
+  for (const stop of ["pause", "end"]) {
+    const video = fakeVideo();
+    const { result, rerender, unmount } = renderHook(({ v }) => useTransport(filmed, undefined, v), {
+      initialProps: { v: null as typeof video.clock | null },
+    });
+    audio.audioTime.mockReturnValue(0);
+    audio.playHits.mockResolvedValue(0);
+    act(() => result.current.setPos(32));
+    await act(async () => result.current.play());
+    audio.audioTime.mockReturnValue(1.5);
+    await frames();
+    const open = video.hold();
+    await act(async () => rerender({ v: video.clock }));
+    if (stop === "pause") act(() => result.current.pause());
+    else audio.audioTime.mockReturnValue(3);
+    await frames();
+    expect(video.calls.pause).toBe(1);
+    await act(async () => open());
+    await frames();
+    expect(result.current.playing).toBe(false);
+    unmount();
+  }
+});
+
 test("with a video, a change of speed changes its rate where it is; the end of a section seeks back to it", async () => {
   const video = fakeVideo();
   const { result } = renderHook(() => useTransport(filmed, undefined, video.clock));

@@ -295,7 +295,8 @@ test("a song with one version has no switch", async () => {
   expect(screen.queryByRole("navigation")).toBeNull();
 });
 
-/** A YouTube player that never gets ready: happy-dom loads no outside scripts, and logs an error for the real one. */
+/** A YouTube player that never gets ready: happy-dom loads no outside scripts, and logs an error for the real one.
+ * Like a real one that is not ready, it cannot tell its time or state. */
 class StubPlayer {
   static made = 0;
   constructor() {
@@ -304,11 +305,11 @@ class StubPlayer {
   playVideo() {}
   pauseVideo() {}
   seekTo() {}
-  getCurrentTime() {
-    return 0;
+  getCurrentTime(): number {
+    throw new TypeError("The player is not ready");
   }
-  getPlayerState() {
-    return -1;
+  getPlayerState(): number {
+    throw new TypeError("The player is not ready");
   }
   setPlaybackRate() {}
   setVolume() {}
