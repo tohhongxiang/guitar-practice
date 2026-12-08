@@ -207,6 +207,7 @@ export function* render(
       const w = (i === 0 ? lead : 0) + widths[i];
       const time = bar.time ?? "4/4";
       const stave = notation ? new VF.Stave(x, staveY, w) : undefined;
+      stave?.setDefaultLedgerLineStyle(LEDGER_LINE);
       const tab = new VF.TabStave(x, tabY, w);
       if (i === 0) {
         stave?.addClef("treble").addKeySignature(barKey);
@@ -257,7 +258,6 @@ export function* render(
           alignCenter: barRest,
           autoStem: true,
         });
-        sn.setLedgerLineStyle(LEDGER_LINE);
         if (e.slash && e.length <= 4) sn.setStemStyle({ strokeStyle: "transparent", fillStyle: "transparent" });
         if (dur.endsWith("d")) VF.Dot.buildAndAttach([sn], { all: true });
         const played = notes.flatMap(({ n }) => {
@@ -338,7 +338,6 @@ export function* render(
             duration: "8",
             slash: true,
           });
-          small.setLedgerLineStyle(LEDGER_LINE);
           attach(sn, graced[0].si, small);
           const top = graced.length - 1;
           if (!slides)

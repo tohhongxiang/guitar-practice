@@ -210,6 +210,16 @@ function contextClass(VF: typeof VexFlow) {
       if (text) restyle(this.lastText(), this.fonts);
       return this;
     }
+    measureText(text: string) {
+      const node = new SvgNode("text");
+      node.textContent = text;
+      this.applyAttributes(node as unknown as SVGElement, this.attributes);
+      node.parent = this.parent as unknown as SvgNode;
+      restyle(node, this.fonts);
+      const m = this.measure(fontOf(node).font, text);
+      const height = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+      return { x: 0, y: -m.actualBoundingBoxAscent, width: this.widthOf(node), height };
+    }
     open(cls?: string) {
       return this.openGroup(cls) as unknown as SvgNode;
     }
