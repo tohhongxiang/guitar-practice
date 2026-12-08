@@ -49,6 +49,10 @@ uv run .claude/skills/transcribe-song/video_pages.py <scratchpad>/video/v.mp4 <s
   printed bar numbers. Two strips are two guitar parts.
 - Strips cut off at the frame's edge lose some of the rhythm stems; zoom into the single pages.
 - White tab on a dark band: add `--dark`. The pages come out as black ink on white.
+- A new page for every sample, with no turn on screen: the playhead is a column that is dark over less
+  than 70% of the strip. Crop the strip tighter, or lower `PLAYHEAD_DARK_SHARE` in the script.
+- With `--dark`, the band must stay darker than level 110 and the ink lighter than about 237. For a lighter
+  band, raise `DARK_BAND_MAX` in the script.
 - The script prints how long each page stays on screen. A page held two or three times as long as
   its bars take plays two or three times. Without bar numbers, this is the only sign of a repeat.
 

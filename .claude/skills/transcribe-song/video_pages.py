@@ -8,16 +8,19 @@ import sys
 import cv2
 import numpy as np
 
+PLAYHEAD_DARK_SHARE = 0.7
+DARK_BAND_MAX = 110
+
 def turned(before, after):
     a, b = before[..., 2].astype(int), after[..., 2].astype(int)
     changed = ((a < 180) & (b >= 210)) | ((b < 180) & (a >= 210))
-    head = ((a < 180).mean(axis=0) > 0.7) | ((b < 180).mean(axis=0) > 0.7)
+    head = ((a < 180).mean(axis=0) > PLAYHEAD_DARK_SHARE) | ((b < 180).mean(axis=0) > PLAYHEAD_DARK_SHARE)
     changed[:, np.convolve(head, np.ones(9), "same") > 0] = False
     w, h, area = cv2.connectedComponentsWithStats(changed.astype(np.uint8))[2][1:, 2:].T
     return area[(w >= 3) & (h >= 5) & (area >= 10)].sum() > 30
 
 def paper(strip):
-    page = 255 - np.clip((strip[..., 1].astype(int) - 110) * 2, 0, 255).astype(np.uint8)
+    page = 255 - np.clip((strip[..., 1].astype(int) - DARK_BAND_MAX) * 2, 0, 255).astype(np.uint8)
     page[:, ((strip[..., 2].astype(int) - strip[..., 1]) > 60).sum(axis=0) > 20] = 0
     return cv2.cvtColor(page, cv2.COLOR_GRAY2BGR)
 

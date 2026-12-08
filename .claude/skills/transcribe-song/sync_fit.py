@@ -30,7 +30,7 @@ for a in args:
             s = score_at(onsets, rate, off)
             if s > best[0]: best = (s, rate, off)
     _, rate, off = best
-    beat = 60 / 87
+    beat = v["beat"]
     print(ver, "rate", round(rate, 5), "offset", round(off, 3), "peak vs +-beat",
           round(best[0] / max(score_at(onsets, rate, off - beat), score_at(onsets, rate, off + beat)), 2), file=sys.stderr)
     wins = []
