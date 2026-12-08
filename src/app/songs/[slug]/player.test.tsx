@@ -34,7 +34,8 @@ test("Play counts in four beats, then plays every part with a metronome beat to 
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Play" })));
 
   expect(audio.playHits.mock.calls).toHaveLength(1);
-  const [hits, clicks = []] = audio.playHits.mock.calls[0];
+  const [hits] = audio.playHits.mock.calls[0];
+  const [clicks] = audio.playClicks.mock.calls[0];
   expect(new Set(hits.map((h) => h.part))).toEqual(new Set([0, 1]));
   expect(Math.min(...hits.map((h) => h.at))).toBeGreaterThanOrEqual(16 * sixteenth);
 
@@ -294,7 +295,8 @@ test("a song with one version has no switch", async () => {
   expect(screen.queryByRole("navigation")).toBeNull();
 });
 
-/** A YouTube player that never gets ready: happy-dom loads no outside scripts, and logs an error for the real one. */
+/** A YouTube player that never gets ready: happy-dom loads no outside scripts, and logs an error for the real one.
+ * Like a real one that is not ready, it cannot tell its time or state. */
 class StubPlayer {
   static made = 0;
   constructor() {
@@ -303,11 +305,11 @@ class StubPlayer {
   playVideo() {}
   pauseVideo() {}
   seekTo() {}
-  getCurrentTime() {
-    return 0;
+  getCurrentTime(): number {
+    throw new TypeError("The player is not ready");
   }
-  getPlayerState() {
-    return -1;
+  getPlayerState(): number {
+    throw new TypeError("The player is not ready");
   }
   setPlaybackRate() {}
   setVolume() {}

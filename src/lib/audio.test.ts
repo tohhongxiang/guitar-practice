@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, expect, spyOn, test } from "bun:test";
-import { playHits, setVolume, stopAll, strum } from "./audio";
+import { playClicks, playHits, setVolume, stopAll, stopClicks, strum } from "./audio";
 
 type Automation = [kind: string, value: number, time: number];
 
@@ -301,7 +301,8 @@ test("the loop of a fading string is level, has no seam, and fades the note at t
 
 test("song parts play through their own buses into the amp, at the squared volume, and the metronome skips the amp", async () => {
   setVolume(0.5, 3);
-  await playHits([{ midi: 64, at: 0, part: 3 }], [{ at: 0, accent: true, bus: "metronome" }]);
+  const t0 = await playHits([{ midi: 64, at: 0, part: 3 }]);
+  playClicks([{ at: 0, accent: true, bus: "metronome" }], t0 ?? 0);
   // A note feeds its gain, then the gain of its loop, then the bus. A click feeds its gain, then the bus.
   const after = (node: FakeNode, steps: number): FakeNode =>
     steps ? after(node.outputs[0] as FakeNode, steps - 1) : node;
@@ -370,19 +371,20 @@ test("the nodes of a note are made a few seconds before it, a batch each second,
     return 0;
   }) as unknown as typeof setTimeout);
   try {
-    await playHits(
-      [0, 5, 10, 20].map((at) => ({ midi: 64, at })),
+    const t0 = await playHits([0, 5, 10, 20].map((at) => ({ midi: 64, at })));
+    playClicks(
       [0, 10].map((at) => ({ at, accent: false })),
+      t0 ?? 0,
     );
     const oscillators = () => nodes.filter((n) => n instanceof FakeOscillator).length;
     expect([sampled().length, oscillators()]).toEqual([2, 1]);
     const context = FakeContext.last as FakeContext;
     context.currentTime = 15;
-    timers.shift()?.();
+    for (const f of timers.splice(0)) f();
     expect([sampled().length, oscillators()]).toEqual([3, 2]);
     stopAll();
     context.currentTime = 30;
-    timers.shift()?.();
+    for (const f of timers.splice(0)) f();
     expect(sampled()).toHaveLength(3);
     expect(timers).toHaveLength(0);
   } finally {
@@ -417,4 +419,35 @@ test("playing resumes audio that the system suspended", async () => {
   const resumed = FakeContext.last?.resumed ?? 0;
   await strum([52]);
   expect(FakeContext.last?.resumed).toBe(resumed);
+});
+
+test("clicks play apart from the notes: new notes leave them, and stopClicks stops those still to come", async () => {
+  const context = FakeContext.last as FakeContext;
+  const clicks = () => nodes.filter((n): n is FakeOscillator => n instanceof FakeOscillator);
+  playClicks(
+    [0.5, 1].map((at) => ({ at, accent: false })),
+    context.currentTime,
+  );
+  // New notes fade the notes before them, not the clicks.
+  await playHits([{ midi: 64, at: 0 }]);
+  expect(clicks().map((c) => [c.startedAt, c.stoppedAt])).toEqual([
+    [10.5, 10.58],
+    [11, 11.08],
+  ]);
+  // At 10.6 s the first click has sounded: only the second stops, before it starts, so it never sounds.
+  context.currentTime = 10.6;
+  stopClicks();
+  expect(clicks().map((c) => c.stoppedAt)).toEqual([10.58, 10.6]);
+  context.currentTime = 10;
+});
+
+test("a click a little late plays at once, and one that is over is left out", () => {
+  const context = FakeContext.last as FakeContext;
+  playClicks(
+    [-0.5, -0.05, 0.2].map((at) => ({ at, accent: false })),
+    context.currentTime,
+  );
+  expect(nodes.filter((n) => n instanceof FakeOscillator).map((c) => (c as FakeOscillator).startedAt)).toEqual([
+    10, 10.2,
+  ]);
 });

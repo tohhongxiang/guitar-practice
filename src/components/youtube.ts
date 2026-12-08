@@ -87,6 +87,8 @@ export function mountVideo(
 ) {
   let player: Player | undefined;
   let gone = false;
+  // The player has its methods only once it is ready.
+  let ready = false;
   let rate = 1;
   // The last time read, and when on the page's clock: between two updates of the player, time moves on from it.
   let last = { video: 0, at: 0, shown: 0 };
@@ -98,7 +100,8 @@ export function mountVideo(
 
   const clock: VideoClock = {
     time() {
-      if (!player) return 0;
+      // A video that is gone stays where it was.
+      if (!player) return last.shown;
       const video = player.getCurrentTime();
       const now = performance.now();
       if (player.getPlayerState() !== PLAYING) {
@@ -150,7 +153,10 @@ export function mountVideo(
         height: "100%",
         playerVars: { playsinline: 1, rel: 0, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3 },
         events: {
-          onReady: () => !gone && onReady(clock),
+          onReady: () => {
+            ready = true;
+            if (!gone) onReady(clock);
+          },
           onStateChange: ({ data }) => {
             if (data !== PLAYING || !player) return;
             // The time moves on from here, not from the seek: the video can take a while to start.
@@ -170,7 +176,9 @@ export function mountVideo(
   return () => {
     gone = true;
     settle(false);
+    if (ready) last.shown = clock.time();
     player?.destroy();
+    player = undefined;
     host.replaceChildren();
   };
 }

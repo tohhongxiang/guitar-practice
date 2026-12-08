@@ -1,8 +1,20 @@
 import { useEffect, useEffectEvent, useReducer, useRef, useState } from "react";
-import { audioTime, heardTime, playHits, preload, setVolume, stopAll } from "@/lib/audio";
+import {
+  audioTime,
+  type Click,
+  heardTime,
+  playClicks,
+  playHits,
+  preload,
+  resumeAudio,
+  setVolume,
+  stopAll,
+  stopClicks,
+} from "@/lib/audio";
 import {
   barStarts,
   barIndexAt,
+  clicksFrom,
   type CountIn,
   countIn as countInBefore,
   type Section,
@@ -21,8 +33,20 @@ import type { VideoClock } from "./youtube";
 
 /** When the music starts at `from`, on the audio clock: `t0`. With `count`, the count-in starts before that. A start
  * with a count-in has its clock at once, with no `t0` while its notes load. `video`: the song's video plays, and its
- * time is the clock. */
-type Clock = { t0: number | null; from: number; sixteenth: number; count: CountIn | null; video?: VideoClock };
+ * time is the clock: `clicks` are its beats, at its seconds, and the rate it plays at. */
+type Clock = {
+  t0: number | null;
+  from: number;
+  sixteenth: number;
+  count: CountIn | null;
+  video?: VideoClock;
+  clicks?: { beats: Click[]; rate: number };
+};
+/** Where a video was when its clicks were scheduled: `v` seconds into it at `a` on the audio clock, at `rate` (0 while
+ * the clicks wait for it). `seen`: its time on the last frame. */
+type Anchor = { a: number; v: number; rate: number; seen: number };
+/** The seconds of the video that its clicks have reached: each click up to there has sounded. */
+const reached = (k: Anchor | null) => (k ? k.v + (audioTime() - k.a) * k.rate : -Infinity);
 /** What has a volume: a part of the song, or the metronome. */
 type Channel = number | "metronome";
 
@@ -44,8 +68,9 @@ const carryOn = (count: CountIn, from: number, end = Infinity) => {
 /** The seconds that a video plays before its count-in. A video that plays on from a pause starts at once, but says so
  * about 0.2 s later: by then a click at its start is lost. */
 const VIDEO_LEAD = 0.25;
-/** How late a click of a video's count-in can be, in seconds, and still play: at once. */
-const LATE = 0.1;
+/** How far a video can be from its clicks, in seconds, before they are scheduled again from where it is: it waits to
+ * load, or its time jumps. */
+const DRIFT = 0.05;
 
 /** Where a song ends, in sixteenths. */
 const lengthOf = (song: Song) => barStarts(song.parts[0].played).at(-1) ?? 0;
@@ -93,8 +118,8 @@ export function usePosition(
 }
 
 /** `looped`: the song as it plays with Loop on, if it differs. A scale that ends on its first note leaves out its last
- * note, so that note plays once. `video`: the song's video, which then plays in place of the guitar and the click,
- * and sets the time. */
+ * note, so that note plays once. `video`: the song's video, which then plays in place of the guitar and sets the
+ * time. */
 export function useTransport(written: Song, looped?: Song, video?: VideoClock | null) {
   // Loop for the whole song.
   const [songLoop, setSongLoop] = useState(false);
@@ -133,9 +158,30 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
 
   // Each start of the video: one that is paused or started again before it plays is let go.
   const videoStarts = useRef(0);
+  // Where the video was when its clicks were scheduled.
+  const anchor = useRef<Anchor | null>(null);
+  /** Schedules the clicks of a video from where it is. None that the clicks before reached plays again. `fresh`: a
+   * new start of the video, whose clicks that are a little late play at once. */
+  const syncClicks = (video: VideoClock, { beats, rate }: { beats: Click[]; rate: number }, fresh: boolean) => {
+    const [a, v] = [audioTime(), video.time()];
+    const done = reached(anchor.current);
+    anchor.current = { a, v, rate, seen: v };
+    const left = beats.filter((k) => k.at > done + 1e-6 && (fresh || k.at > v));
+    playClicks(
+      left.map((k) => ({ ...k, at: (k.at - v) / rate })),
+      a,
+    );
+  };
+  /** Stops the clicks of a video that waits, where they reached. */
+  const holdClicks = () => {
+    stopClicks();
+    const k = anchor.current;
+    if (k) anchor.current = { a: audioTime(), v: reached(k), rate: 0, seen: k.seen };
+  };
+  /** Stops the sound, and the video that plays or that loads to take over from the guitar. */
   const stopSound = () => {
     stopAll();
-    clock.current?.video?.pause();
+    (clock.current?.video ?? video)?.pause();
     videoStarts.current++;
   };
 
@@ -165,51 +211,56 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
         ? carryOn(c.count, from, as.span?.end)
         : null;
     // A count-in starts in silence, with no count on Play until its own first beat. What plays without a count-in
-    // goes on until the new notes are loaded.
-    if (counted) {
+    // goes on until the new notes are loaded. A video that closes stops at once.
+    const closed = !!c?.video && c.video !== video;
+    if (counted || closed) {
+      if (closed) stopSound();
+      else stopAll();
       clock.current = { t0: null, from, sixteenth, count };
-      stopAll();
       setCount(null);
     }
     // A change of speed or a loop keeps playing, so only a start from a pause shows as loading.
     if (!playing) setState("loading");
     setPos(from);
+    // Each start lets go of a video that has not played yet.
+    const start = ++videoStarts.current;
     if (video) {
+      // The clicks start the audio: in the tap, before the video.
+      resumeAudio();
       // The video plays the count-in too: from a bar before, so the hand comes in with the music. A change of speed
       // that goes on from where the video is only changes its rate.
-      const start = ++videoStarts.current;
       const going = !counted && c?.video === video && Math.abs(positionAt(as.song, c) - from) < 1;
-      clock.current = { t0: null, from, sixteenth, count, video };
+      // A video that goes on does not click again what it played. Its clicks wait for it.
+      if (going) holdClicks();
+      else anchor.current = null;
+      // A video that opens while the guitar plays takes over once it plays: until then, or if it cannot play, the guitar
+      // plays on.
+      const takeover = !!c && !c.video && !counted;
+      if (!takeover) clock.current = { t0: null, from, sixteenth, count, video };
       const at = going
         ? null
         : count
           ? videoTime(as.song, count.from) - VIDEO_LEAD * atSpeed
           : videoTime(as.song, from);
       const ok = await video.play(at, atSpeed);
-      if (start !== videoStarts.current) return;
+      if (start !== videoStarts.current || (!ok && takeover)) return;
       if (!ok) {
         pause();
         setPos(from);
         return;
       }
-      clock.current = { t0: 0, from, sixteenth, count, video };
+      if (takeover) stopAll();
+      const beats = clicksFrom(as.song, from, count, as.span?.end).map((k) => ({ ...k, at: videoTime(as.song, k.at) }));
+      const clicks = { beats, rate: atSpeed };
+      clock.current = { t0: 0, from, sixteenth, count, video, clicks };
+      syncClicks(video, clicks, true);
       setState("playing");
-      // The clicks of the count-in still to come, on the audio clock, from where the video is now.
-      if (count) {
-        const now = video.time();
-        const clicks = count.beats.map((b) => ({ at: (videoTime(as.song, b.at) - now) / atSpeed, accent: b.n === 1 }));
-        void playHits(
-          [],
-          // A click in the past would be over before it sounds: a late one plays now.
-          clicks.filter((b) => b.at >= -LATE).map((b) => ({ ...b, at: Math.max(0, b.at) })),
-        );
-      }
       return;
     }
     const { hits, clicks, lead } = schedule(as.song, from, sixteenth, count, as.span?.end);
     let t0: number | null;
     try {
-      t0 = await playHits(hits, clicks);
+      t0 = await playHits(hits);
     } catch {
       // The notes did not load: nothing of the old sound and its clock stays behind a stopped player, which waits
       // where this start began.
@@ -218,6 +269,7 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
       return;
     }
     if (t0 === null) return;
+    playClicks(clicks, t0);
     clock.current = { t0: t0 + lead, from, sixteenth, count };
     setState("playing");
   };
@@ -301,6 +353,17 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
     const c = clock.current;
     // No clock, or one with no time yet, while the audio is scheduled again: the frames wait for it.
     if (!c || c.t0 === null) return;
+    // The clicks of a video follow it. They wait while it waits to load, and are scheduled again from where it is when
+    // it goes on or drifts from them.
+    const a = anchor.current;
+    if (c.video && c.clicks && a) {
+      const t = c.video.time();
+      // The time of a video that plays can stand still for a frame or two: it waits once its clicks are a drift ahead.
+      if (t === a.seen) {
+        if (a.rate && reached(a) - t > DRIFT) holdClicks();
+      } else if (!a.rate || Math.abs(t - reached(a)) > DRIFT) syncClicks(c.video, c.clicks, false);
+      else a.seen = t;
+    }
     const p = positionAt(song, c);
     if (p < (span?.end ?? total)) {
       // What shows is what the speakers play, a little behind what is scheduled.
@@ -318,12 +381,20 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
     // Each pass of a section has its count-in: time to move the hand back. A whole song loops in time.
     if (loop) start(origin, { countIn: !!span });
     else {
-      c.video?.pause();
+      // The guitar's last notes ring on.
+      videoStarts.current++;
+      (c.video ?? video)?.pause();
       setState("paused");
       // A section played once is ready for the next pass. A song stays at its end.
       setPos(span ? span.start : total);
     }
   });
+
+  // A video that opens, once it is ready, or closes takes over what plays, from where it is.
+  const onSource = useEffectEvent(() => {
+    if (clock.current) start(now(heardTime), { countIn: false });
+  });
+  useEffect(() => onSource(), [video]);
 
   useEffect(() => {
     if (state !== "playing") return;
@@ -358,15 +429,13 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
   useEffect(() => setVolume(metronome, "metronome"), [metronome]);
 
   // Leaving the page stops the sound. A hidden page can stay mounted, so its state must also show the stop.
-  useEffect(
-    () => () => {
-      stopSound();
-      clock.current = null;
-      setState("paused");
-      setCount(null);
-    },
-    [],
-  );
+  const leave = useEffectEvent(() => {
+    stopSound();
+    clock.current = null;
+    setState("paused");
+    setCount(null);
+  });
+  useEffect(() => () => leave(), []);
 
   return {
     getPos,

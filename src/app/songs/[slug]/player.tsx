@@ -84,11 +84,9 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
     show();
     return subscribe(show);
   }, [video, playing, song, getPos, subscribe]);
-  /** Opens or closes the video. What plays stops: the guitar and the video do not play at once. */
-  const toggleVideo = () => {
-    pause();
-    setShowVideo((on) => !on);
-  };
+  /** Opens or closes the video. What plays goes on: the guitar stops when the video is ready, or plays from where the
+   * video closed. */
+  const toggleVideo = () => setShowVideo((on) => !on);
 
   const { bars, played } = song.parts[part];
   const sung = bars.some((b) => b.lyrics?.length);
@@ -223,7 +221,7 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
           views={views}
           onPart={setPart}
           speedMenu
-          videoLoading={!!song.video && showVideo && !video}
+          videoLoading={!!song.video && showVideo && !video && !playing}
         />
       </Suspense>
     </div>
