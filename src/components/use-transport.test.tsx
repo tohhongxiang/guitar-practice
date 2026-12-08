@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "bun:test";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { loadSong } from "@/lib/songs";
 import { type AudioStub, stubAudio } from "../../test/audio";
-import { usePosition, useTransport } from "./use-transport";
+import { useCount, usePosition, useTransport } from "./use-transport";
 
 let audio: AudioStub;
 beforeEach(() => {
@@ -79,9 +79,46 @@ test("Play counts the beats of the count-in: two dotted quarters in 6/8", async 
   for (const time of [0.1, 0.3, 0.4, 0.7, 0.8]) {
     audio.audioTime.mockReturnValue(time);
     await frames();
-    counts.push(result.current.count);
+    counts.push(result.current.getCount());
   }
   expect(counts).toEqual([1, 1, 2, 2, null]);
+});
+
+test("the beats of the count-in and the moving playhead do not render the transport again", async () => {
+  let renders = 0;
+  const { result } = renderHook(() => {
+    renders++;
+    return useTransport(song);
+  });
+  await act(async () => result.current.play());
+  const counts = [];
+  const before = renders;
+  for (const time of [0.1, 0.3, 0.6, 0.9, 1.2]) {
+    audio.audioTime.mockReturnValue(time);
+    await frames();
+    counts.push(result.current.getCount());
+  }
+  expect(counts).toEqual([1, 2, 3, 4, null]);
+  expect(result.current.getPos()).toBeGreaterThan(0);
+  expect(renders).toBe(before);
+});
+
+test("useCount renders only when the beat of the count-in changes", async () => {
+  const { result } = renderHook(() => useTransport(song));
+  let renders = 0;
+  const shown = renderHook(() => {
+    renders++;
+    return useCount(result.current);
+  });
+  await act(async () => result.current.play());
+  const seen = [];
+  for (const time of [0.1, 0.15, 0.3, 1.2, 1.3]) {
+    audio.audioTime.mockReturnValue(time);
+    await frames();
+    seen.push(shown.result.current);
+  }
+  expect(seen).toEqual([1, 1, 2, null, null]);
+  expect(renders).toBe(4);
 });
 
 test("Play from a rest counts in a bar and on through the rest, with a lead where the count-in is", async () => {
@@ -93,7 +130,7 @@ test("Play from a rest counts in a bar and on through the rest, with a lead wher
   for (const time of [0.5, 1.5, 2.1]) {
     audio.audioTime.mockReturnValue(time);
     await frames();
-    seen.push([result.current.count, result.current.getPos(), result.current.getLead()]);
+    seen.push([result.current.getCount(), result.current.getPos(), result.current.getLead()]);
   }
   expect(seen).toEqual([
     [3, 16, 8],
@@ -110,14 +147,14 @@ test("a new speed in the silence after a count-in counts on, with no new count-i
   audio.audioTime.mockReturnValue(1.6);
   audio.playHits.mockResolvedValue(1.6);
   await frames();
-  expect(result.current.count).toBe(3);
+  expect(result.current.getCount()).toBe(3);
   await act(async () => result.current.changeSpeed(0.5));
   const [clicks] = audio.playClicks.mock.calls[1];
   const [click, ...more] = clicks.filter((c) => !c.bus);
   expect([click.at, more.length]).toEqual([expect.closeTo(0.3), 0]);
   expect(result.current.getPos()).toBe(25.6);
   await frames();
-  expect(result.current.count).toBe(3);
+  expect(result.current.getCount()).toBe(3);
 });
 
 test("a section marked in the silence after a count-in ends the count at its end", async () => {
@@ -148,7 +185,7 @@ test("a whole song loops in time: its next pass has no count-in", async () => {
   const [clicks] = audio.playClicks.mock.calls[1];
   expect(hits.map((h) => h.at * 16)).toEqual([0, 16, 32, 48]);
   expect(clicks.every((c) => c.bus === "metronome")).toBe(true);
-  expect(result.current).toMatchObject({ playing: true, count: null });
+  expect([result.current.playing, result.current.getCount()]).toEqual([true, null]);
 });
 
 test("with Loop off a section plays once, and the playhead goes back to its start", async () => {
@@ -430,11 +467,11 @@ test("with a video, Play plays the video from a bar before, and no guitar: the p
   expect(audio.playHits).not.toHaveBeenCalled();
   video.at(11.5);
   await frames();
-  expect(result.current).toMatchObject({ playing: true, count: 3 });
+  expect([result.current.playing, result.current.getCount()]).toEqual([true, 3]);
   expect([result.current.getPos(), result.current.getLead()]).toEqual([32, 24]);
   video.at(12.25);
   await frames();
-  expect(result.current.count).toBe(null);
+  expect(result.current.getCount()).toBe(null);
   expect([result.current.getPos(), result.current.getLead()]).toEqual([36, null]);
 });
 
@@ -584,7 +621,7 @@ test("a video that closes while it plays hands the song to the guitar, from wher
   expect(audio.playHits).toHaveBeenCalledTimes(1);
   expect(clicksOf()[0]).toEqual([5, false, "metronome"]);
   await frames();
-  expect(result.current).toMatchObject({ playing: true, count: null });
+  expect([result.current.playing, result.current.getCount()]).toEqual([true, null]);
   expect(result.current.getPos()).toBe(40);
 });
 
@@ -602,7 +639,7 @@ test("a video that opens while the guitar plays takes the song over once it is r
   expect(audio.stopAll.mock.calls.length).toBe(stops + 1);
   expect(video.calls.play).toEqual([[12.5, 1]]);
   expect(clicksOf()[0]).toEqual([1.5, false, "metronome"]);
-  expect(result.current).toMatchObject({ playing: true, count: null });
+  expect([result.current.playing, result.current.getCount()]).toEqual([true, null]);
 });
 
 test("a video that closes before it plays from the guitar's place leaves the guitar playing, and plays nothing late", async () => {

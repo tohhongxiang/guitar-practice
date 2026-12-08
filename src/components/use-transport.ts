@@ -60,40 +60,64 @@ const DRIFT = 0.05;
 
 const lengthOf = (song: Song) => barStarts(song.parts[0].played).at(-1) ?? 0;
 
+function listeners() {
+  const all = new Set<() => void>();
+  return {
+    notify: () => {
+      for (const l of all) l();
+    },
+    subscribe: (l: () => void): (() => void) => {
+      all.add(l);
+      return () => all.delete(l);
+    },
+  };
+}
+
 function playhead() {
   let pos = 0;
   let lead: number | null = null;
-  const listeners = new Set<() => void>();
+  let count: number | null = null;
+  const moves = listeners();
+  const beats = listeners();
   return {
     getPos: () => pos,
     getLead: () => lead,
+    getCount: () => count,
     setPos: (p: number, l: number | null = null) => {
       if (p === pos && l === lead) return;
       pos = p;
       lead = l;
-      for (const l of listeners) l();
+      moves.notify();
     },
-    subscribe: (l: () => void): (() => void) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
+    setCount: (n: number | null) => {
+      if (n === count) return;
+      count = n;
+      beats.notify();
     },
+    subscribe: moves.subscribe,
+    subscribeCount: beats.subscribe,
   };
 }
 
 export type Playhead = Pick<TransportControls, "getPos" | "getLead" | "subscribe">;
 
-export function usePosition(
-  { getPos, getLead, subscribe }: Playhead,
-  select: (pos: number, lead: number | null) => number,
-) {
+function useStore<T>(subscribe: (onChange: () => void) => () => void, read: () => T) {
   const [, update] = useReducer((n: number) => n + 1, 0);
-  const value = select(getPos(), getLead());
-  const onMove = useEffectEvent(() => {
-    if (select(getPos(), getLead()) !== value) update();
+  const value = read();
+  const onChange = useEffectEvent(() => {
+    if (read() !== value) update();
   });
-  useEffect(() => subscribe(onMove), [subscribe]);
+  useEffect(() => subscribe(onChange), [subscribe]);
   return value;
 }
+
+export const usePosition = (
+  { getPos, getLead, subscribe }: Playhead,
+  select: (pos: number, lead: number | null) => number,
+) => useStore(subscribe, () => select(getPos(), getLead()));
+
+export const useCount = ({ getCount, subscribeCount }: Pick<TransportControls, "getCount" | "subscribeCount">) =>
+  useStore(subscribeCount, getCount);
 
 export function useTransport(written: Song, looped?: Song, video?: VideoClock | null) {
   const [songLoop, setSongLoop] = useState(false);
@@ -110,8 +134,7 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
   const [volumes, setVolumes] = useState(() => song.parts.map(() => 1));
   const [metronome, setMetronome] = useState(0);
   const audible = useRef(new Map<Channel, number>());
-  const [{ getPos, getLead, setPos, subscribe }] = useState(playhead);
-  const [count, setCount] = useState<number | null>(null);
+  const [{ getPos, getLead, getCount, setPos, setCount, subscribe, subscribeCount }] = useState(playhead);
   const [state, setState] = useState<"paused" | "loading" | "playing">("paused");
   const clock = useRef<Clock | null>(null);
   const total = lengthOf(song);
@@ -289,8 +312,8 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
     if (p < (span?.end ?? total)) {
       const heard = positionAt(song, c, heardTime);
       const { count } = c;
-      setCount((n) =>
-        count && heard < count.until ? (count.beats.findLast((b) => b.at <= heard + 1e-6)?.n ?? n) : null,
+      setCount(
+        count && heard < count.until ? (count.beats.findLast((b) => b.at <= heard + 1e-6)?.n ?? getCount()) : null,
       );
       setPos(Math.max(c.from, heard), c.count && heard >= c.count.from && heard < c.from ? heard : null);
       return;
@@ -352,8 +375,9 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
     getLead,
     setPos,
     subscribe,
+    getCount,
+    subscribeCount,
     total,
-    count,
     state,
     playing,
     speed,

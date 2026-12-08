@@ -27,7 +27,7 @@ import { Slider } from "@/components/ui/slider";
 import { Tip } from "@/components/ui/tooltip";
 import { capital, cn } from "@/lib/utils";
 import { useHotkeys } from "./use-hotkeys";
-import { type TransportControls, usePosition } from "./use-transport";
+import { type TransportControls, useCount, usePosition } from "./use-transport";
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2];
 
@@ -466,6 +466,14 @@ function ViewMenu({ views }: { views: View[] }) {
   );
 }
 
+function CountingPlayButton({
+  transport,
+  ...props
+}: { transport: TransportControls } & Omit<React.ComponentProps<typeof PlayButton>, "count">) {
+  const count = useCount(transport);
+  return <PlayButton {...props} count={count} />;
+}
+
 export function Transport({
   transport,
   part = 0,
@@ -487,8 +495,7 @@ export function Transport({
   speedMenu?: boolean | { bpm: number };
   videoLoading?: boolean;
 }) {
-  const { count, state, playing, loop, setLoop, section, play, pause, restart, volumes, metronome, setPlayButton } =
-    transport;
+  const { state, playing, loop, setLoop, section, play, pause, restart, volumes, metronome, setPlayButton } = transport;
   const { bars } = transport.song.parts[0];
   const [folded, setFolded] = useState(false);
   const controls = useOpenControl();
@@ -515,11 +522,11 @@ export function Transport({
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 @5xl:items-end">
         {onPart && <PartsMenu transport={transport} part={part} onPart={onPart} />}
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-3">
-          <PlayButton
+          <CountingPlayButton
+            transport={transport}
             ref={setPlayButton}
             playing={playing}
             loading={state === "loading" || videoLoading}
-            count={count}
             tip="Play (after a one-bar count-in)"
             aria-keyshortcuts="Space"
             className="z-1 col-span-full row-start-2 justify-self-center"
