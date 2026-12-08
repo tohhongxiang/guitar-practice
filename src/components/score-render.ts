@@ -52,6 +52,7 @@ export type ScoreInput = {
 type Held = { fret: number | null; printed: boolean; bent?: boolean };
 type Carry = { strings: (Held | undefined)[]; slash: boolean };
 const SIMILE = "\uE500";
+const LEDGER_LINE = { strokeStyle: "var(--ledger)" };
 
 function beamsOf(VF: VF, notes: VexFlow.StemmableNote[], bar: Bar, time: string) {
   const groups = VF.Beam.getDefaultBeamGroups(time);
@@ -256,6 +257,7 @@ export function* render(
           alignCenter: barRest,
           autoStem: true,
         });
+        sn.setLedgerLineStyle(LEDGER_LINE);
         if (e.slash && e.length <= 4) sn.setStemStyle({ strokeStyle: "transparent", fillStyle: "transparent" });
         if (dur.endsWith("d")) VF.Dot.buildAndAttach([sn], { all: true });
         const played = notes.flatMap(({ n }) => {
@@ -336,6 +338,7 @@ export function* render(
             duration: "8",
             slash: true,
           });
+          small.setLedgerLineStyle(LEDGER_LINE);
           attach(sn, graced[0].si, small);
           const top = graced.length - 1;
           if (!slides)
@@ -581,7 +584,7 @@ export function* render(
 
     const drafts = showTab ? tabs.map((t) => t.draw()) : [];
     overTab.end();
-    const names = ctx.open();
+    const names = ctx.open("chord-names");
     const labelOverlays = labels.flatMap((draw) => draw());
     ctx.closeGroup();
     fitNames(ctx, names.all("text"), width + NAME_EDGE);

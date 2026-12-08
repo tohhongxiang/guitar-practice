@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { SONGS } from "@/lib/library";
-import type { Bar, Song } from "@/lib/songs";
+import { type Bar, loadSong, type Song } from "@/lib/songs";
 import { render } from "./score-render";
 import { measurer, measureWith, type Pen } from "./score-svg";
 import { loadVexFlow } from "./score-vexflow";
@@ -19,6 +19,30 @@ async function phoneRows(song: Song, bars: Bar[], view?: () => number) {
 }
 
 const plain = (svg: string) => svg.replace(/auto\d+/g, "");
+
+test("each text of a row carries the font that the layout measured it in", async () => {
+  const song = loadSong({
+    slug: "t",
+    title: "T",
+    artist: "A",
+    bpm: 100,
+    key: "C",
+    words: "Rain",
+    lyrics: ["1:0"],
+    parts: [{ name: "Guitar", bars: [{ chords: "C", notes: "e5:16" }] }],
+  });
+  const [row] = await phoneRows(song, song.parts[0].bars);
+  const drawn = document.createElement("div");
+  drawn.innerHTML = row.svg;
+  const font = (selector: string) =>
+    ["font-family", "font-size", "font-weight", "letter-spacing"].map((name) =>
+      drawn.querySelector(selector)?.getAttribute(name),
+    );
+  expect(font(".vf-tabnote text")).toEqual(["monospace", "14px", "bold", "-0.56px"]);
+  expect(font(".vf-notation > text")).toEqual(["monospace", "8pt", null, null]);
+  expect(font(".vf-chord-names text")).toEqual(["cursive", "18px", "500", null]);
+  expect(font(".vf-lyrics text")).toEqual(["cursive", "15px", "400", null]);
+});
 
 test("a score of one bar a row draws its rows from the bar in view on, then the rows over it", async () => {
   const song = SONGS.find((s) => s.slug === "on-broadway") ?? SONGS[0];

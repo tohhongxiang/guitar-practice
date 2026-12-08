@@ -6,11 +6,9 @@ import { type BarEntry, loadSong } from "@/lib/songs";
 const textWidth = (text: string | null) => (text ?? "").length * 6;
 
 export function drawnWidth(text: Element) {
-  const fret = !!text.closest(".vf-tabnote");
-  const size =
-    parseFloat((text as SVGElement).style.fontSize) ||
-    (fret ? 14 : text.getAttribute("font-family") === "lyric" ? 15 : 18);
-  return (text.textContent ?? "").length * ((6 * size) / 16 - (fret ? 0.56 : 0));
+  const size = parseFloat(text.getAttribute("font-size") ?? "");
+  const spacing = parseFloat(text.getAttribute("letter-spacing") ?? "0");
+  return (text.textContent ?? "").length * ((6 * size) / 16 + spacing);
 }
 
 export function stubMeasurements() {

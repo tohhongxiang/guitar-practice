@@ -9,7 +9,7 @@ const escape = (text: string) => text.replace(/[&<"]/g, (c) => (c === "&" ? "&am
 export class SvgNode {
   readonly attrs = new Map<string, string>();
   readonly children: SvgNode[] = [];
-  readonly style: { fontSize?: string; width?: string; height?: string } = {};
+  readonly style: { width?: string; height?: string } = {};
   parent?: SvgNode;
   textContent = "";
   constructor(readonly nodeName: string) {}
@@ -56,7 +56,6 @@ export class SvgNode {
   toString(): string {
     let out = `<${this.nodeName}`;
     for (const [name, value] of this.attrs) out += ` ${name}="${escape(value)}"`;
-    if (this.style.fontSize) out += ` style="font-size:${this.style.fontSize}"`;
     return `${out}>${escape(this.textContent)}${this.children.join("")}</${this.nodeName}>`;
   }
 }
@@ -75,38 +74,40 @@ function inherited(node: SvgNode, name: string) {
   }
 }
 
-export function fontOf(text: SvgNode, fonts: Fonts) {
-  let family = inherited(text, "font-family") ?? "sans-serif";
-  let size = px(inherited(text, "font-size"));
-  let weight = inherited(text, "font-weight") ?? "normal";
+const TYPED_SIZE = 14;
+const TYPED_LETTER_SPACING = -0.04 * TYPED_SIZE;
+
+function inTabNote(text: SvgNode) {
+  for (let n = text.parent; n; n = n.parent) if (n.hasClass("vf-tabnote")) return true;
+  return false;
+}
+
+function restyle(text: SvgNode, fonts: Fonts) {
+  const [family, size] = [text.attrs.get("font-family"), text.attrs.get("font-size")];
+  const font: Record<string, string> = {};
+  const typed = () =>
+    Object.assign(font, {
+      "font-family": fonts.typed,
+      "font-size": `${TYPED_SIZE}px`,
+      "letter-spacing": `${TYPED_LETTER_SPACING}px`,
+    });
+  const pencil = (pixels: number) =>
+    Object.assign(font, { "font-family": fonts.pencil, "font-size": `${pixels}px`, "font-weight": "400" });
+  if (text.parent?.nodeName === "g" && text.parent.parent?.nodeName === "svg") font["font-family"] = fonts.typed;
+  if (family === "Academico") typed();
+  if (family === "sans-serif" || family === "serif") pencil(family === "serif" ? 18 : 13);
+  if (family === "lyric") pencil(15);
+  if (inTabNote(text) && size !== "30pt" && !family?.includes("Bravura")) typed();
+  if (family === "sans-serif" && size === "12pt") Object.assign(font, { "font-size": "18px", "font-weight": "500" });
+  for (const [name, value] of Object.entries(font)) text.setAttribute(name, value);
+}
+
+export function fontOf(text: SvgNode) {
+  const family = inherited(text, "font-family") ?? "sans-serif";
+  const size = px(inherited(text, "font-size"));
+  const weight = inherited(text, "font-weight") ?? "normal";
   const style = inherited(text, "font-style") ?? "normal";
-  let spacing = 0;
-  const [ownFamily, ownSize] = [text.attrs.get("font-family"), text.attrs.get("font-size")];
-  if (text.parent?.nodeName === "g" && text.parent.parent?.nodeName === "svg") family = fonts.typed;
-  const typed = () => {
-    family = fonts.typed;
-    size = 14;
-    spacing = -0.04 * 14;
-  };
-  if (ownFamily === "Academico") typed();
-  if (ownFamily === "sans-serif" || ownFamily === "serif") {
-    family = fonts.pencil;
-    size = ownFamily === "serif" ? 18 : 13;
-    weight = "400";
-  }
-  if (ownFamily === "lyric") {
-    family = fonts.pencil;
-    size = 15;
-    weight = "400";
-  }
-  let inTabNote = false;
-  for (let n = text.parent; n && !inTabNote; n = n.parent) inTabNote = n.hasClass("vf-tabnote");
-  if (inTabNote && ownSize !== "30pt" && !ownFamily?.includes("Bravura")) typed();
-  if (ownFamily === "sans-serif" && ownSize === "12pt") {
-    size = 18;
-    weight = "500";
-  }
-  if (text.style.fontSize) size = parseFloat(text.style.fontSize);
+  const spacing = parseFloat(inherited(text, "letter-spacing") ?? "0");
   return { font: `${style} ${WEIGHTS[weight] ?? weight} ${size}px ${family}`, size, spacing };
 }
 
@@ -204,6 +205,11 @@ function contextClass(VF: typeof VexFlow) {
       if (saved) Object.assign(this, saved);
       return this;
     }
+    fillText(text: string, x: number, y: number) {
+      super.fillText(text, x, y);
+      if (text) restyle(this.lastText(), this.fonts);
+      return this;
+    }
     open(cls?: string) {
       return this.openGroup(cls) as unknown as SvgNode;
     }
@@ -217,18 +223,18 @@ function contextClass(VF: typeof VexFlow) {
       return (this.parent as unknown as SvgNode).lastChild as SvgNode;
     }
     widthOf(text: SvgNode, chars = text.textContent.length) {
-      const { font, spacing } = fontOf(text, this.fonts);
+      const { font, spacing } = fontOf(text);
       return this.measure(font, text.textContent.slice(0, chars)).width + spacing * chars;
     }
     sizeOf(text: SvgNode) {
-      return fontOf(text, this.fonts).size;
+      return fontOf(text).size;
     }
     ink(group: SvgNode): Box[] {
       const boxes: Box[] = [];
       for (const el of group.all("path", "rect", "text")) {
         const at = (name: string) => Number(el.attrs.get(name) ?? 0);
         if (el.nodeName === "text") {
-          const m = this.measure(fontOf(el, this.fonts).font, el.textContent);
+          const m = this.measure(fontOf(el).font, el.textContent);
           const [x, y] = [at("x"), at("y")];
           boxes.push({
             x0: x,

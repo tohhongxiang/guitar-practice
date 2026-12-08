@@ -2,7 +2,7 @@ import { expect, mock, spyOn, test } from "bun:test";
 import { act, createEvent, fireEvent, render, waitFor } from "@testing-library/react";
 import { SONGS } from "@/lib/library";
 import { eventAt, loadSong, type Section, timeline } from "@/lib/songs";
-import { Score } from "./score";
+import { SKELETON, Score } from "./score";
 import * as engine from "./score-engine";
 import * as vexflow from "./score-vexflow";
 import { fitWidths } from "./score-render";
@@ -276,7 +276,10 @@ test("a score of one bar a row gives each row its place at once, and asks for th
     await waitFor(() => expect(skeleton()).toBe(false));
     expect(rows().length).toBe(longBars.length);
     expect(container.querySelector("[aria-busy]") === null).toBe(false);
-    expect(rows().map((r) => r.style.height)).toEqual(["200px", ...longBars.slice(1).map(() => "290px")]);
+    expect(rows().map((r) => r.style.height)).toEqual([
+      "200px",
+      ...longBars.slice(1).map(() => `${SKELETON.notation.height}px`),
+    ]);
     expect(rows().flatMap((r, i) => (r.querySelector("svg") ? [i] : []))).toEqual([0]);
 
     scrolled = 9000;
@@ -301,7 +304,7 @@ test("a score of one bar a row gives each row its place at once, and asks for th
 
     rerender(score(false));
     expect(rows().length).toBe(longBars.length);
-    expect(rows().every((r) => r.style.height === "165px")).toBe(true);
+    expect(rows().every((r) => r.style.height === `${SKELETON.tab.height}px`)).toBe(true);
     expect(draws.mock.calls.at(-1)?.[4]).toBe(29);
 
     act(() =>

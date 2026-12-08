@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { drawBars, drawnWidth, stubMeasurements } from "../../test/score";
+import { SKELETON } from "./score";
 
 stubMeasurements();
 
@@ -498,19 +499,20 @@ test("a pickup is beamed in the groups of the bar it ends: a flag on the and of 
 });
 
 test("chord names longer together than their row are drawn smaller to fit it, down to 11px", async () => {
-  const names = (score: HTMLElement) => all(score, `${OVER} text[font-size="12pt"]`) as SVGTextElement[];
+  const names = (score: HTMLElement) => all(score, `${OVER} .vf-chord-names text`);
+  const size = (name: Element) => name.getAttribute("font-size");
   const chords = (name: string) => Array.from({ length: 16 }, (_, i) => `${name}@${i}`).join(" ");
   const crowded = await drawBars([{ chords: chords("Bbmaj9(#11)/Ab"), notes: "e0:1*16" }]);
   const svg = crowded.querySelector("[data-row] svg") as SVGSVGElement;
   const right = num(svg, "width") + 12;
   for (const name of names(crowded)) {
-    expect(parseFloat(name.style.fontSize)).toBeGreaterThanOrEqual(11);
+    expect(parseFloat(size(name) ?? "")).toBeGreaterThanOrEqual(11);
     expect(num(name, "x")).toBeGreaterThanOrEqual(-0.5);
     expect(num(name, "x") + drawnWidth(name)).toBeLessThanOrEqual(right + 0.5);
   }
   const least = await drawBars([{ chords: chords("Bbmaj9(#11)(b13)(add2)/Ab"), notes: "e0:1*16" }]);
-  expect(new Set(names(least).map((n) => n.style.fontSize))).toEqual(new Set(["11px"]));
-  expect(names(await drawBars([{ chords: "C G@8", notes: "e0:16" }])).map((n) => n.style.fontSize)).toEqual(["", ""]);
+  expect(new Set(names(least).map(size))).toEqual(new Set(["11px"]));
+  expect(names(await drawBars([{ chords: "C G@8", notes: "e0:16" }])).map(size)).toEqual(["18px", "18px"]);
 });
 
 test("instructions too long for their row are drawn smaller, then cut short with the whole text as their title", async () => {
@@ -518,7 +520,7 @@ test("instructions too long for their row are drawn smaller, then cut short with
   const score = await drawBars([{ text: words, times: 3, repeat: "end", notes: "e0:1*16" }]);
   const text = all(score, `${OVER} text`).find((t) => t.textContent?.startsWith("word0")) as SVGTextElement;
   const times = all(score, `${OVER} text`).find((t) => t.textContent === "Play 3 times") as SVGTextElement;
-  expect(text.style.fontSize).toBe("11px");
+  expect(text.getAttribute("font-size")).toBe("11px");
   expect(text.querySelector("title")?.textContent).toBe(words);
   expect(text.firstChild?.textContent?.endsWith("…")).toBe(true);
   const drawn = ((text.firstChild?.textContent ?? "").length * 6 * 11) / 16;
@@ -537,6 +539,18 @@ test("with the tab hidden, the row ends under the notation, and the lyrics are u
   const height = (s: HTMLElement) => num(s.querySelector("[data-row] svg") as Element, "height");
   expect(height(score)).toBeLessThan(height(both));
   expect(height(score)).toBeGreaterThan(word.y);
+});
+
+test("the skeleton of a loading score has the staves and the height of a drawn row", async () => {
+  for (const notation of [true, false]) {
+    const score = await drawBars(["e0:16"], { notation });
+    const drawn = {
+      staff: notation ? staffLines(score, NOTATION)[0] : 0,
+      tab: tabLine(score, 0),
+      height: num(score.querySelector("[data-row] svg") as Element, "height"),
+    };
+    expect(drawn).toEqual(notation ? SKELETON.notation : SKELETON.tab);
+  }
 });
 
 test("with the lyrics hidden, none are drawn and the row is as tall as with none", async () => {
