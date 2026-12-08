@@ -22,7 +22,7 @@ import { Drawer } from "@base-ui/react/drawer";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { type Bar, barName, barNumber, barStarts, type Section } from "@/lib/songs";
 import { Button, IconButton, PlayButton } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { POPOVER_GAP, Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
 import { Tip } from "@/components/ui/tooltip";
 import { capital, cn } from "@/lib/utils";
@@ -30,7 +30,9 @@ import { useHotkeys } from "./use-hotkeys";
 import { type TransportControls, useCount, usePosition } from "./use-transport";
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2];
-const SPEED_ABOVE_SEEK_ROW = 64;
+const SPEED_ABOVE_SEEK_ROW_REM = 3.75;
+const speedPopoverOffset = () =>
+  POPOVER_GAP + SPEED_ABOVE_SEEK_ROW_REM * parseFloat(getComputedStyle(document.documentElement).fontSize);
 
 const times = (s: number) => `${Number(s.toFixed(2))}×`;
 const FACTOR = {
@@ -393,7 +395,7 @@ function SpeedMenu({
       <Tip label={`${name} (${show(value)})`}>
         <PopoverTrigger render={trigger} />
       </Tip>
-      <PopoverContent side="top" sideOffset={SPEED_ABOVE_SEEK_ROW} className="gap-4 p-4" onKeyDown={onKeyDown}>
+      <PopoverContent side="top" sideOffset={speedPopoverOffset} className="gap-4 p-4" onKeyDown={onKeyDown}>
         <p className="text-sm">{name}</p>
         {panel}
       </PopoverContent>

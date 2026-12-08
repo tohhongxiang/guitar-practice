@@ -9,7 +9,7 @@
       color: var(--ink);
     }
     @media (hover: hover) {
-      &:hover {
+      &:not(:disabled):hover {
         background: var(--wash);
         color: var(--ink);
       }
@@ -27,7 +27,7 @@
         background: var(--wash);
       }
       @media (hover: hover) {
-        &:hover {
+        &:not(:disabled):hover {
           border-image: var(--box-ink);
           background: var(--wash);
         }
@@ -45,7 +45,7 @@
     &[data-variant="secondary"] {
       border-color: var(--rule-strong);
       @media (hover: hover) {
-        &:hover {
+        &:not(:disabled):hover {
           border-color: var(--ink);
           background: var(--wash);
         }

@@ -13,8 +13,8 @@ export function Tip({
 }) {
   if (!label) return children;
   return (
-    <Tooltip.Root>
-      <Tooltip.Trigger render={children} disabled={disabled} />
+    <Tooltip.Root disabled={disabled}>
+      <Tooltip.Trigger render={children} />
       <Tooltip.Portal>
         <Tooltip.Positioner sideOffset={4} className="isolate z-50">
           <Tooltip.Popup

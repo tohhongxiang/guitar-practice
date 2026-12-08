@@ -3,6 +3,7 @@
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "@/lib/utils";
 
+const POPOVER_GAP = 4;
 const Popover = PopoverPrimitive.Root;
 const PopoverTrigger = PopoverPrimitive.Trigger;
 
@@ -10,7 +11,7 @@ function PopoverContent({
   className,
   align,
   side,
-  sideOffset = 4,
+  sideOffset = POPOVER_GAP,
   ...props
 }: PopoverPrimitive.Popup.Props & Pick<PopoverPrimitive.Positioner.Props, "align" | "side" | "sideOffset">) {
   return (
@@ -35,4 +36,4 @@ function PopoverContent({
   );
 }
 
-export { Popover, PopoverContent, PopoverTrigger };
+export { POPOVER_GAP, Popover, PopoverContent, PopoverTrigger };

@@ -47,7 +47,7 @@
       stroke-width: 1.75;
     }
     @media (hover: hover) {
-      &:hover {
+      &:not(:disabled):hover {
         background: var(--wash);
         color: var(--ink);
       }
@@ -63,7 +63,7 @@
       }
     }
     @media (hover: hover) {
-      &:is([aria-pressed="true"], [data-audible="true"]):hover {
+      &:is([aria-pressed="true"], [data-audible="true"]):not(:disabled):hover {
         background: var(--mark-under) var(--wash);
       }
     }
