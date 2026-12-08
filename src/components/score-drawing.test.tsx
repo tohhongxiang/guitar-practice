@@ -443,6 +443,16 @@ test("words too wide for their notes widen the bar", async () => {
   expect(gap(sung)).toBeGreaterThan(gap(plain) * 1.2);
 });
 
+test("words crowded at the end of a bar move apart, in order, and stay in the row", async () => {
+  const lyrics = { words: "Now extraordinary extraordinary extraordinary", places: ["1:8 13 14 15"] };
+  const score = await drawBars(["e0:1*16"], { lyrics });
+  const sung = words(score);
+  const width = num(score.querySelector("[data-row] svg") as Element, "width");
+  sung.slice(1).forEach((word, k) => expect(word.left).toBeGreaterThan(sung[k].right + 5));
+  expect(sung.map((w) => w.text)).toEqual(["Now", "extraordinary", "extraordinary", "extraordinary"]);
+  expect(sung[sung.length - 1].right).toBeLessThanOrEqual(width);
+});
+
 test("with the notation off, the lyrics are under the tab", async () => {
   const score = await drawBars(["e0:16"], { notation: false, lyrics: { words: "Rain", places: ["1:0"] } });
   expect(words(score)[0].y).toBeGreaterThan(tabLine(score, 5));

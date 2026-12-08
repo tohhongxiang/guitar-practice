@@ -536,7 +536,14 @@ export function* render(
     const nameWidth = (name: string) => textWidth(name, () => drawName(ctx, name, 0, chordY));
     const lyricWidth = (text: string) => textWidth(`lyric:${text}`, () => drawLyric(ctx, text, 0, chordY), "lyrics");
     const drawVerse = (line: ReturnType<typeof lyricXs>[number], y: number) => {
-      const lefts = line.map(({ text, x }) => x - lyricWidth(text) / 2);
+      const wide = line.map(({ text }) => lyricWidth(text));
+      const room = (k: number) => (line[k].joined ? HYPHEN_ROOM : LYRIC_GAP);
+      const lefts = line.map(({ x }, k) => x - wide[k] / 2);
+      for (let k = 1; k < line.length; k++) lefts[k] = Math.max(lefts[k], lefts[k - 1] + wide[k - 1] + room(k - 1));
+      for (let k = line.length - 1; k >= 0; k--) {
+        const end = k + 1 < line.length ? lefts[k + 1] - room(k) : width - (line[k].joined ? 3 + HYPHEN : 0);
+        lefts[k] = Math.min(lefts[k], end - wide[k]);
+      }
       line.forEach(({ text, joined }, k) => {
         drawLyric(ctx, text, lefts[k], y);
         if (!joined) return;
