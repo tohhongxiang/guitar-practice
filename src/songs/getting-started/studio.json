@@ -64,7 +64,7 @@
         { "chords": "Eadd9", "notes": "@c1", "repeat": "start", "section": "C", "tabText": "Develop on repeat" },
         { "chords": "B@8", "notes": "@c2" },
         { "chords": "F#add4", "notes": "@c3" },
-        { "chords": "B@8", "notes": "@c4", "repeat": "end", "times": 3 },
+        { "chords": "B@8", "notes": "@c4", "repeat": "end", "repeatTimes": 3 },
         { "chords": "Eadd9", "notes": "@c1" },
         { "chords": "B@8", "notes": "@c2" },
         { "chords": "F#add4", "notes": "B0+G11+D11+A9:16" },

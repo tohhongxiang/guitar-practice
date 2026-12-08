@@ -231,7 +231,7 @@ is a full example with two parts.
   | `"repeat": "start"`      | `\|:` at the bar's start                                                |                                                                            |
   | `"repeat": "end"`        | `:\|` at the bar's end                                                  | back to the last `start` (or the song's start), once                       |
   | `"repeat": "both"`       | `\|:` and `:\|` on one bar                                              | the bar twice                                                              |
-  | `"times": 3`             | "Play 3 times", on the bar that ends the repeat                         | that often in all                                                          |
+  | `"repeatTimes": 3`       | "Play 3 times", on the bar that ends the repeat                         | that often in all                                                          |
   | `"ending": 1`            | a `1.` bracket; mark every bar under it                                 | only on that pass through the repeat                                       |
   | `"segno": true`          | 𝄋                                                                       | where a D.S. jumps back to                                                 |
   | `"toCoda": true`         | To ⊕                                                                    | after a jump, from the end of this bar to the `coda` bar                   |

@@ -83,7 +83,7 @@ export type Bar = {
   section?: string;
   text?: string;
   tabText?: string;
-  times?: number;
+  repeatTimes?: number;
   pickup?: boolean;
   simile?: boolean;
 };
@@ -107,7 +107,7 @@ export type Song = {
   parts: Part[];
 };
 
-export const headed = (bar: Bar) => !!(bar.section || bar.text || bar.times);
+export const headed = (bar: Bar) => !!(bar.section || bar.text || bar.repeatTimes);
 
 const isDynamic = (mark: Mark): mark is Dynamic => Object.hasOwn(DYNAMICS, mark.name);
 
@@ -606,7 +606,7 @@ const BarSource = z.strictObject({
   section: z.string().min(1).max(3).optional(),
   text: z.string().min(1).optional(),
   tabText: z.string().min(1).optional(),
-  times: z.number().int().min(3).max(9).optional(),
+  repeatTimes: z.number().int().min(3).max(9).optional(),
   pickup: z.literal(true).optional(),
   simile: z.literal(true).optional(),
 });
@@ -663,7 +663,8 @@ function barProblems(bar: Bar, dynamics: Mark[], swing: boolean) {
   if (bar.pickup && total > fullLength(bar)) problems.push(`is a pickup of ${total} sixteenths, more than one bar`);
   if (bar.pickup && swing && total % BEAT !== 0)
     problems.push(`is a pickup of ${total} sixteenths in a swung song, not whole quarter notes`);
-  if (bar.times && bar.repeat !== "end" && bar.repeat !== "both") problems.push('has "times" but ends no repeat');
+  if (bar.repeatTimes && bar.repeat !== "end" && bar.repeat !== "both")
+    problems.push('has "repeatTimes" but ends no repeat');
   const odd = events.find((e) => !DRAWABLE.includes(e.length));
   if (odd) problems.push(`has a note ${odd.length} sixteenths long, which the score can't draw`);
   if (!tripletsInThrees(events)) problems.push("has triplets not in threes");
@@ -704,7 +705,7 @@ export function playOrder(bars: Bar[]): number[] {
       continue;
     }
     if (closes(bar) && !jump) {
-      if (pass < (bar.times ?? 2) || (bar.ending ?? 0) < lastEnding(i)) {
+      if (pass < (bar.repeatTimes ?? 2) || (bar.ending ?? 0) < lastEnding(i)) {
         pass++;
         i = from - 1;
         continue;

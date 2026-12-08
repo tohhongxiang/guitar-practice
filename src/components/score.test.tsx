@@ -483,7 +483,7 @@ test("draws section letters, texts, repeat counts, slashes, repeat-bar signs and
           { notes: "r:4", pickup: true },
           { notes: "G(4s)6:8 B5<:8", section: "A", text: "Develop", repeat: "start" },
           { simile: true },
-          { notes: "/:4*4", repeat: "end", times: 3 },
+          { notes: "/:4*4", repeat: "end", repeatTimes: 3 },
           "/:16",
           "/~:16",
           "B7:4 B7~u:4 B7r:8",

@@ -712,9 +712,9 @@ test("a pickup is as short as its notes and takes no bar number", () => {
 });
 
 test("a repeat plays as often as it says", () => {
-  const bars = [{ notes: "e0:16", repeat: "both", times: 3 }, "e1:16"];
+  const bars = [{ notes: "e0:16", repeat: "both", repeatTimes: 3 }, "e1:16"];
   expect(loadSong(file(bars)).parts[0].played).toHaveLength(4);
-  expect(() => loadSong(file([{ notes: "e0:16", times: 3 }]))).toThrow("ends no repeat");
+  expect(() => loadSong(file([{ notes: "e0:16", repeatTimes: 3 }]))).toThrow("ends no repeat");
 });
 
 test("a one-bar repeat sign plays the bar before it again, and has no notes of its own", () => {

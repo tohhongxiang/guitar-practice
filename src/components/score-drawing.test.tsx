@@ -355,7 +355,7 @@ test("a note that is not in the key is spelt as the chord has it", async () => {
 });
 
 test("a bar has its section letter in a box, its text, and how many times it plays", async () => {
-  const score = await drawBars([{ notes: "e0:16", section: "A", text: "Solo", repeat: "end", times: 3 }]);
+  const score = await drawBars([{ notes: "e0:16", section: "A", text: "Solo", repeat: "end", repeatTimes: 3 }]);
   const over = (text: string) => all(score, `${OVER} > text`).find((el) => el.textContent === text) as Element;
   for (const text of ["A", "Solo", "Play 3 times"]) expect(times(texts(score, `${OVER} > text`), text)).toBe(1);
   const [box] = all(score, `${OVER} > rect[fill=none]`);
@@ -515,7 +515,7 @@ test("chord names longer together than their row are drawn smaller to fit it, do
 
 test("instructions too long for their row are drawn smaller, then cut short with the whole text as their title", async () => {
   const words = Array.from({ length: 60 }, (_, i) => `word${i}`).join(" ");
-  const score = await drawBars([{ text: words, times: 3, repeat: "end", notes: "e0:1*16" }]);
+  const score = await drawBars([{ text: words, repeatTimes: 3, repeat: "end", notes: "e0:1*16" }]);
   const text = all(score, `${OVER} text`).find((t) => t.textContent?.startsWith("word0")) as SVGTextElement;
   const times = all(score, `${OVER} text`).find((t) => t.textContent === "Play 3 times") as SVGTextElement;
   expect(text.style.fontSize).toBe("11px");

@@ -281,7 +281,7 @@ export function drawHeadings(ctx: Context, bar: Bar, x: number, width: number, r
     textX = x + w + 8;
   }
   ctx.setFont("sans-serif", 11, "normal", "italic");
-  const times = bar.times && `Play ${bar.times} times`;
+  const times = bar.repeatTimes && `Play ${bar.repeatTimes} times`;
   const timesX = times ? x + width - ctx.measureText(times).width - 4 : right;
   if (bar.text) {
     ctx.fillText(bar.text, textX, 14);
