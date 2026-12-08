@@ -44,41 +44,13 @@
 
   [data-slot="score"] {
     color: var(--ink);
+    --ledger: color-mix(in srgb, currentColor 72%, transparent);
 
     .vf-stave {
       opacity: 0.72;
     }
-    .vf-stavenote > path[stroke="#444"] {
-      stroke: currentColor;
-      opacity: 0.72;
-    }
-    .vf-tabnote text:not([font-size="30pt"], [font-family*="Bravura"]),
-    text[font-family="Academico"] {
-      font-family: var(--font-score-typed);
-      font-size: 14px;
-      letter-spacing: -0.04em;
-    }
-    svg > g > text {
-      font-family: var(--font-score-typed);
-    }
-    text:is([font-family="sans-serif"], [font-family="serif"]) {
-      font-family: var(--font-pencil);
-      font-size: 13px;
-      font-weight: 400;
-    }
-    text[font-family="serif"] {
-      font-size: 18px;
-    }
-    text[font-family="sans-serif"][font-size="12pt"] {
+    :is(.vf-chord-names, .vf-lyrics) text {
       fill: var(--ink);
-      font-size: 18px;
-      font-weight: 500;
-    }
-    text[font-family="lyric"] {
-      fill: var(--ink);
-      font-family: var(--font-pencil);
-      font-size: 15px;
-      font-weight: 400;
     }
   }
 
@@ -157,6 +129,9 @@
       @starting-style {
         opacity: 0;
         scale: 0.9;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        transition-property: opacity;
       }
     }
     &:active {
@@ -249,6 +224,9 @@
     @starting-style {
       opacity: 0;
       translate: 0 8px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      transition-property: opacity;
     }
   }
 }

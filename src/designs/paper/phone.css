@@ -169,7 +169,7 @@
     [data-slot="song-source"]:not([data-matched]) {
       display: none;
     }
-    [data-slot="score"] text[font-family="sans-serif"][font-size="12pt"] {
+    [data-slot="score"] .vf-chord-names text {
       translate: 0 6px;
     }
     main[data-slot="page"][data-page="song"] {

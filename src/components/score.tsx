@@ -577,9 +577,9 @@ export function Score({
   );
 }
 
-const SKELETON = {
-  notation: { staff: 71, tab: 178, height: 290 },
-  tab: { staff: 0, tab: 67, height: 165 },
+export const SKELETON = {
+  notation: { staff: 70.5, tab: 177.5, height: 276 },
+  tab: { staff: 0, tab: 66.5, height: 165 },
 };
 const SKELETON_ROWS = 6;
 const MIDDLE_LINE_MIDI = 71;

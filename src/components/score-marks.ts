@@ -140,7 +140,7 @@ export function drawName(ctx: Context, name: string, x: number, y: number) {
 
 const LEAST_SIZE = 11;
 const shrink = (ctx: Context, text: SvgNode, scale: number) =>
-  (text.style.fontSize = `${Math.max(LEAST_SIZE, ctx.sizeOf(text) * scale)}px`);
+  text.setAttribute("font-size", `${Math.max(LEAST_SIZE, ctx.sizeOf(text) * scale)}px`);
 
 export function fitNames(ctx: Context, names: SvgNode[], right: number) {
   const room = right - NAME_GAP * (names.length - 1);

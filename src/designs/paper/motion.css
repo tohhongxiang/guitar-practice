@@ -15,10 +15,6 @@
     :is([data-slot="drawer"], [data-slot="sheet"]) {
       transition-property: opacity;
     }
-    [data-slot="score"] [data-slot="section-clear"] svg,
-    [data-slot="scroller"][data-toggled] > :is([data-slot="score"], [data-slot="fretboard"]) {
-      transition-property: opacity;
-    }
     :is([data-slot="drawer"], [data-slot="sheet"]):is([data-starting-style], [data-ending-style]) {
       transform: none;
       opacity: 0;
