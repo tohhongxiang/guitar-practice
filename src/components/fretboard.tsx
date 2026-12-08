@@ -1,6 +1,8 @@
 import { midiName, pretty, TUNING } from "@/lib/music";
 
-const BOX_PAD = 22;
+const NOTE_RADIUS = 12;
+const BOX_GAP = 10;
+const BOX_PAD = NOTE_RADIUS + BOX_GAP;
 const BOX_LINE = 5;
 export const FAINT = 0.5;
 export const PHONE_NAMES = 10;
@@ -9,13 +11,13 @@ const OPEN = PHONE_NAMES + BOX_PAD + BOX_LINE / 2 + 1.5;
 export const FRETS = 15,
   LABEL = 30,
   NUT = LABEL + OPEN + 24,
-  FW = 65,
-  SG = 36;
+  FRET_WIDTH = 65,
+  STRING_GAP = 36;
 const TOP = 26;
 const INLAYS = [3, 5, 7, 9, 15];
-export const y = (s: number) => TOP + (5 - s) * SG;
-export const cx = (f: number) => (f === 0 ? LABEL + OPEN : NUT + (f - 0.5) * FW);
-export const width = (frets = FRETS) => NUT + frets * FW + 12;
+export const y = (s: number) => TOP + (5 - s) * STRING_GAP;
+export const cx = (f: number) => (f === 0 ? LABEL + OPEN : NUT + (f - 0.5) * FRET_WIDTH);
+export const width = (frets = FRETS) => NUT + frets * FRET_WIDTH + 12;
 export const boxSpan = (frets: number[]): [number, number] => [
   cx(Math.min(...frets)) - BOX_PAD - BOX_LINE,
   cx(Math.max(...frets)) + BOX_PAD + BOX_LINE,
@@ -30,12 +32,14 @@ export function Neck({ frets = FRETS, bare = [] }: { frets?: number; bare?: numb
       ))}
       {frets >= 12 &&
         !bare.includes(12) &&
-        [y(1) + SG / 2, y(4) - SG / 2].map((cy) => <circle key={cy} data-slot="inlay" cx={cx(12)} cy={cy} r={6} />)}
+        [y(1) + STRING_GAP / 2, y(4) - STRING_GAP / 2].map((cy) => (
+          <circle key={cy} data-slot="inlay" cx={cx(12)} cy={cy} r={6} />
+        ))}
       {Array.from({ length: frets }, (_, i) => (
         <line
           key={i}
-          x1={NUT + (i + 1) * FW}
-          x2={NUT + (i + 1) * FW}
+          x1={NUT + (i + 1) * FRET_WIDTH}
+          x2={NUT + (i + 1) * FRET_WIDTH}
           y1={y(5)}
           y2={y(0)}
           stroke="var(--string)"
@@ -82,7 +86,7 @@ export function NoteDot({
       <circle
         cx={cx(f)}
         cy={y(s)}
-        r={12}
+        r={NOTE_RADIUS}
         strokeWidth={2}
         className={root ? "fill-ink stroke-ink" : "fill-paper stroke-ink"}
       />

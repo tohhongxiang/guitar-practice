@@ -1,6 +1,8 @@
+type PlayStarted = boolean;
+
 export type VideoClock = {
   time: () => number;
-  play: (seconds: number | null, rate: number) => Promise<boolean>;
+  play: (seconds: number | null, rate: number) => Promise<PlayStarted>;
   pause: () => void;
   show: (seconds: number) => void;
   setVolume: (level: number) => void;
@@ -39,6 +41,9 @@ declare global {
 const PLAYING = 1;
 const PAUSED = 2;
 
+const VIDEO_NOT_FOUND = 100;
+const EMBED_NOT_ALLOWED = [101, 150];
+
 let api: Promise<YT> | undefined;
 function loadApi() {
   api ??= new Promise<YT>((resolve, reject) => {
@@ -61,9 +66,9 @@ function loadApi() {
 }
 
 const problem = (code: number) =>
-  code === 101 || code === 150
+  EMBED_NOT_ALLOWED.includes(code)
     ? "The owner of this video does not let it play on other sites."
-    : code === 100
+    : code === VIDEO_NOT_FOUND
       ? "This video is gone or private."
       : "The video cannot play here.";
 
@@ -74,12 +79,12 @@ export function mountVideo(
 ) {
   let player: Player | undefined;
   let gone = false;
-  let ready = false;
+  let methodsReady = false;
   let rate = 1;
   let last = { video: 0, at: 0, shown: 0 };
-  let waiting: ((ok: boolean) => void) | undefined;
-  const settle = (ok: boolean) => {
-    waiting?.(ok);
+  let waiting: ((started: PlayStarted) => void) | undefined;
+  const settle = (started: PlayStarted) => {
+    waiting?.(started);
     waiting = undefined;
   };
 
@@ -135,7 +140,7 @@ export function mountVideo(
         playerVars: { playsinline: 1, rel: 0, controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3 },
         events: {
           onReady: () => {
-            ready = true;
+            methodsReady = true;
             if (!gone) onReady(clock);
           },
           onStateChange: ({ data }) => {
@@ -156,7 +161,7 @@ export function mountVideo(
   return () => {
     gone = true;
     settle(false);
-    if (ready) last.shown = clock.time();
+    if (methodsReady) last.shown = clock.time();
     player?.destroy();
     player = undefined;
     host.replaceChildren();

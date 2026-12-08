@@ -30,6 +30,8 @@ function sectionTo(boxes: BarBox[], { bar, view }: Press, { x, y }: Point): Sect
 }
 
 const DRAG = { mouse: 6, touch: 12 };
+const isDrag = (pointerType: string, dx: number, dy: number) =>
+  pointerType === "touch" ? Math.abs(dx) >= DRAG.touch : Math.hypot(dx, dy) >= DRAG.mouse;
 const SCROLL_EDGE = 40;
 const SCROLL_STEP = 8;
 
@@ -63,12 +65,12 @@ export function useBarPress(
   const end = (e: React.PointerEvent) => {
     const press = held.current;
     if (press && e.type === "pointerup") {
-      const at = { x: e.clientX, y: e.clientY };
-      if (press.drag) onSection(sectionTo(boxes, press, at));
+      const pointerNow = { x: e.clientX, y: e.clientY };
+      if (press.drag) onSection(sectionTo(boxes, press, pointerNow));
       else {
-        const { row } = boxes[barUnder(boxes, at)];
+        const { row } = boxes[barUnder(boxes, pointerNow)];
         const inRow = notes.current.filter((note) => note.row === row);
-        const x = at.x - row.getBoundingClientRect().left;
+        const x = pointerNow.x - row.getBoundingClientRect().left;
         onSeek(notes.current.indexOf(nearest(inRow, (note) => Math.abs(note.x - x))));
       }
     }
@@ -91,7 +93,7 @@ export function useBarPress(
         press.now = { x: e.clientX, y: e.clientY };
         if (press.drag) return;
         const [dx, dy] = [press.now.x - press.start.x, press.now.y - press.start.y];
-        if (e.pointerType === "touch" ? Math.abs(dx) < DRAG.touch : Math.hypot(dx, dy) < DRAG.mouse) return;
+        if (!isDrag(e.pointerType, dx, dy)) return;
         press.drag = true;
         setDraft({ from: press.bar, to: press.bar });
       },

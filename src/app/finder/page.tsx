@@ -2,16 +2,24 @@
 
 import { EraserIcon } from "lucide-react";
 import { useState } from "react";
-import { cx, FRETS, FW, LABEL, Neck, NoteDot, NUT, SG, y } from "@/components/fretboard";
+import { cx, FRETS, FRET_WIDTH, LABEL, Neck, NoteDot, NUT, STRING_GAP, y } from "@/components/fretboard";
 import { Fretboard } from "@/components/fretboard-frame";
 import { strum } from "@/lib/audio";
 import { detectChords, type Frets, fretsMidi, midiName, pretty, STRING_NAMES, TUNING } from "@/lib/music";
 import { IconButton, PlayButton } from "@/components/ui/button";
 
+const NEXT_STRING = 1;
+const ARROW_KEY_STEP: Partial<Record<string, [string: number, fret: number]>> = {
+  ArrowLeft: [0, -1],
+  ArrowRight: [0, 1],
+  ArrowUp: [NEXT_STRING, 0],
+  ArrowDown: [-NEXT_STRING, 0],
+};
+
 export default function FinderPage() {
   const [frets, setFrets] = useState<Frets>(TUNING.map(() => null));
   const [hover, setHover] = useState<[number, number] | null>(null);
-  const [cursor, setCursor] = useState<[number, number]>([0, 0]);
+  const [focusedCell, setFocusedCell] = useState<[number, number]>([0, 0]);
   const names = detectChords(frets);
   const root = names[0]?.match(/^[A-G]#?/)?.[0];
   const midis = fretsMidi(frets);
@@ -57,15 +65,15 @@ export default function FinderPage() {
             Array.from({ length: FRETS + 1 }, (_, f) => (
               <rect
                 key={`${s}-${f}`}
-                x={f === 0 ? LABEL : NUT + (f - 1) * FW}
-                y={y(s) - SG / 2}
-                width={f === 0 ? NUT - LABEL : FW}
-                height={SG}
+                x={f === 0 ? LABEL : NUT + (f - 1) * FRET_WIDTH}
+                y={y(s) - STRING_GAP / 2}
+                width={f === 0 ? NUT - LABEL : FRET_WIDTH}
+                height={STRING_GAP}
                 fill="transparent"
                 role="button"
                 data-cell={`${s}-${f}`}
-                tabIndex={cursor[0] === s && cursor[1] === f ? 0 : -1}
-                onFocus={() => setCursor([s, f])}
+                tabIndex={focusedCell[0] === s && focusedCell[1] === f ? 0 : -1}
+                onFocus={() => setFocusedCell([s, f])}
                 aria-pressed={frets[s] === f}
                 aria-describedby="board-keys"
                 aria-label={`${name} string, ${f === 0 ? "open" : `fret ${f}`}`}
@@ -74,7 +82,7 @@ export default function FinderPage() {
                 onPointerEnter={(e) => e.pointerType === "mouse" && setHover([s, f])}
                 onPointerLeave={() => setHover(null)}
                 onKeyDown={(e) => {
-                  const step = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [1, 0], ArrowDown: [-1, 0] }[e.key];
+                  const step = ARROW_KEY_STEP[e.key];
                   if (step) {
                     e.preventDefault();
                     e.currentTarget.ownerSVGElement

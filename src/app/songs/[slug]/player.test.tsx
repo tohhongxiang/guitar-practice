@@ -280,10 +280,10 @@ test("a song with one version has no switch", async () => {
   expect(screen.queryByRole("navigation")).toBeNull();
 });
 
-class StubPlayer {
+class NeverReadyYouTubePlayer {
   static made = 0;
   constructor() {
-    StubPlayer.made++;
+    NeverReadyYouTubePlayer.made++;
   }
   playVideo() {}
   pauseVideo() {}
@@ -300,7 +300,7 @@ class StubPlayer {
 }
 
 test("the video shows by default when the song has one, and the lyrics do not", async () => {
-  window.YT = { Player: StubPlayer };
+  window.YT = { Player: NeverReadyYouTubePlayer };
   const { unmount } = await renderSettled(<Player files={withVideo(song.slug)} songs={CARDS} />);
   expect(screen.getByRole("complementary", { name: "Video" })).toBeTruthy();
   await act(async () => void fireEvent.click(screen.getByRole("button", { name: "View" })));
@@ -315,7 +315,7 @@ test("the video shows by default when the song has one, and the lyrics do not", 
 });
 
 test("the video stands over the corner of the score, with room for it under the score, and shrinks and grows again with the same player", async () => {
-  window.YT = { Player: StubPlayer };
+  window.YT = { Player: NeverReadyYouTubePlayer };
   const Observer = globalThis.ResizeObserver;
   globalThis.ResizeObserver = class {
     constructor(private report: ResizeObserverCallback) {}
@@ -333,7 +333,7 @@ test("the video stands over the corner of the score, with room for it under the 
     const room = () => main.querySelector<HTMLElement>("[data-slot=video-room]");
     expect(room()?.style.height).toContain("200px");
     expect(screen.getByRole("link", { name: "Open on YouTube" }).getAttribute("target")).toBe("_blank");
-    const made = StubPlayer.made;
+    const made = NeverReadyYouTubePlayer.made;
     expect(made).toBeGreaterThan(0);
     const host = panel.querySelector("[data-slot=video-frame] > div");
     expect(panel.previousElementSibling?.getAttribute("data-page")).toBe("song");
@@ -351,7 +351,7 @@ test("the video stands over the corner of the score, with room for it under the 
     expect(panel.className).toContain("w-80");
     expect(panel.hasAttribute("data-overlay")).toBe(true);
     expect(panel.querySelector("[data-slot=video-frame] > div")).toBe(host);
-    expect(StubPlayer.made).toBe(made);
+    expect(NeverReadyYouTubePlayer.made).toBe(made);
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Close video" })));
     expect(room()).toBeNull();
   } finally {

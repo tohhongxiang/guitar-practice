@@ -5,10 +5,11 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { EmptyState } from "@/components/empty-state";
 import { Button, IconButton } from "@/components/ui/button";
+import { WRITTEN_OCTAVE_UP } from "@/lib/music";
 import { type Bar, headed, noteMidi, type Section, type Song } from "@/lib/songs";
 import { cn, scroller } from "@/lib/utils";
 import { drawScore, scoreFonts } from "./score-engine";
-import { BAR_NUMBER_ROOM, rowLayout } from "./score-layout";
+import { BAR_NUMBER_ROOM, rowLayout, TEXT_PRESENTATION } from "./score-layout";
 import type { RowDrawing } from "./score-render";
 import { type BarBox, type Drawn, useBarPress } from "./use-bar-press";
 import { type Playhead, usePosition } from "./use-transport";
@@ -22,12 +23,14 @@ function inView(el: HTMLElement) {
 }
 
 const ROW_MARGIN = 12;
-const CATCH = 24;
+const GLIDE_MIN_STEP_PX = 24;
 
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+const rowsAboveMayGrow = (row: HTMLElement) => row.closest("[data-estimated]") !== null;
+
 const reveal = (row: HTMLElement) =>
-  row.scrollIntoView({ block: "start", behavior: reduced() || row.closest("[data-estimated]") ? "auto" : "smooth" });
+  row.scrollIntoView({ block: "start", behavior: reduced() || rowsAboveMayGrow(row) ? "auto" : "smooth" });
 
 const before = (row: HTMLElement) => (row.previousElementSibling as HTMLElement | null) ?? row;
 
@@ -41,11 +44,19 @@ function topIn(box: HTMLElement, el: HTMLElement) {
   return el.getBoundingClientRect().top - view + box.scrollTop;
 }
 
-const LOOK = 256;
+const PASS_SEARCH_SIXTEENTHS = 256;
 
 function fitsAbove(row: HTMLElement, other: HTMLElement) {
   const [a, b] = [row.getBoundingClientRect(), other.getBoundingClientRect()];
   return a.top <= b.top && b.bottom - a.top <= scroller(other).clientHeight;
+}
+
+function holdTopRow(box: HTMLElement, rested: number, top: HTMLElement | undefined, grow: () => void) {
+  const still = box.scrollTop === rested;
+  const was = top?.getBoundingClientRect().top ?? 0;
+  grow();
+  const moved = top ? top.getBoundingClientRect().top - was : 0;
+  if (moved && still) box.scrollBy({ top: moved, behavior: "instant" });
 }
 
 const rows = (host: HTMLElement) => [...host.querySelectorAll<HTMLElement>("[data-row]")];
@@ -70,13 +81,13 @@ const NO_ROWS = { from: 0, to: 0, more: false, view: 0 };
 
 const wanted = (view: number) => Math.max(0, view - 1);
 
-const NEAR = 1.5;
-const SHOW_MS = 5;
+const DRAWN_REACH_VIEW_HEIGHTS = 1.5;
+const OFF_VIEW_FRAME_BUDGET_MS = 5;
 
 function showRows(rows: Row[], shown: { from: number; to: number }, host: HTMLElement) {
   const box = scroller(host);
   const view = box === document.documentElement ? { top: 0, bottom: innerHeight } : box.getBoundingClientRect();
-  const reach = (view.bottom - view.top) * NEAR;
+  const reach = (view.bottom - view.top) * DRAWN_REACH_VIEW_HEIGHTS;
   let [low, high] = [0, rows.length];
   while (low < high) {
     const middle = (low + high) >> 1;
@@ -98,7 +109,7 @@ function showRows(rows: Row[], shown: { from: number; to: number }, host: HTMLEl
       rows[i].el.replaceChildren();
       rows[i].shown = false;
     }
-  const end = performance.now() + SHOW_MS;
+  const end = performance.now() + OFF_VIEW_FRAME_BUDGET_MS;
   let left = waiting.length;
   for (const { row, far } of waiting.sort((a, b) => a.far - b.far)) {
     if (far > 0 && left < waiting.length && performance.now() > end) break;
@@ -344,24 +355,21 @@ export function Score({
       frame = 0;
       flushSync(() => {
         const box = scroller(target);
-        const still = box.scrollTop === rested;
-        const top = alone ? rows.current[shown.current.view]?.el : undefined;
-        const was = top?.getBoundingClientRect().top ?? 0;
-        for (const { bar, svg, height, bars: inRow, notes: ofRow } of pending.splice(0)) {
-          const row = alone ? fresh[bar] : add(bar);
-          row.svg = svg;
-          row.el.removeAttribute("data-blank");
-          row.el.style.height = `${height}px`;
-          ofRow.forEach((note, k) => {
-            const at = inRow.findLastIndex((box) => box.x <= note.x);
-            notes[starts[bar] + k] = { ...note, row: row.el, bar: bar + Math.max(0, at) };
-          });
-          inRow.forEach((box, i) => {
-            drawnBoxes[bar + i] = { ...box, row: row.el };
-          });
-        }
-        const moved = top ? top.getBoundingClientRect().top - was : 0;
-        if (moved && still) box.scrollBy({ top: moved, behavior: "instant" });
+        holdTopRow(box, rested, alone ? rows.current[shown.current.view]?.el : undefined, () => {
+          for (const { bar, svg, height, bars: inRow, notes: ofRow } of pending.splice(0)) {
+            const row = alone ? fresh[bar] : add(bar);
+            row.svg = svg;
+            row.el.removeAttribute("data-blank");
+            row.el.style.height = `${height}px`;
+            ofRow.forEach((note, k) => {
+              const at = inRow.findLastIndex((box) => box.x <= note.x);
+              notes[starts[bar] + k] = { ...note, row: row.el, bar: bar + Math.max(0, at) };
+            });
+            inRow.forEach((box, i) => {
+              drawnBoxes[bar + i] = { ...box, row: row.el };
+            });
+          }
+        });
         rested = box.scrollTop;
         if (first) {
           target.append(...fresh.slice(onPage).map((row) => row.el));
@@ -445,15 +453,16 @@ export function Score({
     }
     if (pass?.row !== row || pass.section !== section || pos < pass.from || pos >= pass.end) {
       let [from, end] = [Math.floor(pos), Math.floor(pos) + 1];
-      while (from > 0 && pos - from < LOOK && rowAt(from - 1) === row) from--;
-      while (end - pos < LOOK && rowAt(end) === row) end++;
+      while (from > 0 && pos - from < PASS_SEARCH_SIXTEENTHS && rowAt(from - 1) === row) from--;
+      while (end - pos < PASS_SEARCH_SIXTEENTHS && rowAt(end) === row) end++;
       const next = rowAt(end) === row.nextElementSibling && !(section && boxes[section.to]?.row === row);
       pass = { row, section, from, end, next };
     }
     const along = pass.next ? (pos - pass.from) / (pass.end - pass.from) : 0;
     const [a, b] = [topIn(box, before(row)), topIn(box, row)];
     const off = a + along * (b - a) - ROW_MARGIN - box.scrollTop;
-    box.scrollTop += Math.abs(off) <= CATCH ? off : Math.sign(off) * Math.max(CATCH, Math.abs(off) / 5);
+    box.scrollTop +=
+      Math.abs(off) <= GLIDE_MIN_STEP_PX ? off : Math.sign(off) * Math.max(GLIDE_MIN_STEP_PX, Math.abs(off) / 5);
     glided.current = { top: box.scrollTop, pass };
   });
   useEffect(() => {
@@ -504,7 +513,7 @@ export function Score({
     <div ref={wrap} data-slot="score" tabIndex={-1} className="relative outline-none data-narrower:overflow-x-clip">
       {tempo && (
         <p data-slot="score-tempo" data-headed={headed(bars[0]) ? "" : undefined} className="ml-10">
-          ♩︎ = {song.bpm}
+          ♩{TEXT_PRESENTATION} = {song.bpm}
           {song.style && <i className="ml-2">{song.style}</i>}
           {song.swing && <SwingMark />}
         </p>
@@ -573,6 +582,15 @@ const SKELETON = {
   tab: { staff: 0, tab: 67, height: 165 },
 };
 const SKELETON_ROWS = 6;
+const MIDDLE_LINE_MIDI = 71;
+const MIDDLE_LINE_Y = 20;
+const PX_PER_SEMITONE = 2.9;
+const [HEAD_Y_MIN, HEAD_Y_MAX] = [-30, 70];
+const staffY = (staff: number, pitch: number) =>
+  Math.min(
+    staff + HEAD_Y_MAX,
+    Math.max(staff + HEAD_Y_MIN, staff + MIDDLE_LINE_Y - (pitch - MIDDLE_LINE_MIDI) * PX_PER_SEMITONE),
+  );
 
 function ScoreSkeleton({
   bars,
@@ -634,8 +652,7 @@ function ScoreSkeleton({
                   return e.notes
                     .filter((n) => n.fret !== null)
                     .map((n, k) => {
-                      const pitch = noteMidi(n, e.notes, bar.capo) + 12;
-                      const y = Math.min(at.staff + 70, Math.max(at.staff - 30, at.staff + 20 - (pitch - 71) * 2.9));
+                      const y = staffY(at.staff, noteMidi(n, e.notes, bar.capo) + WRITTEN_OCTAVE_UP);
                       return (
                         <g key={`${j}-${k}`} stroke="none">
                           {notation && <ellipse cx={x} cy={y} rx={5} ry={4} />}

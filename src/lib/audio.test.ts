@@ -317,7 +317,7 @@ test("muted notes scratch and scrapes rasp instead of ringing the sample", async
 });
 
 test("a stroke partway into a note picks up its pitch curve where it has got to", async () => {
-  await playHits([{ midi: 64, at: 1, length: 0.5, bend: 2, into: 0.1, vibratoFrom: 0 }]);
+  await playHits([{ midi: 64, at: 1, length: 0.5, bend: 2, sinceNoteStart: 0.1, vibratoFrom: 0 }]);
   const [note] = sampled();
   expect(note.startedAt).toBeCloseTo(11.03);
   expect(note.playbackRate.events.map(([kind, , t]) => [kind, t])).toEqual(
@@ -332,10 +332,10 @@ test("a stroke partway into a note picks up its pitch curve where it has got to"
 });
 
 test("the last stroke of a tremolo slides off within itself, and a note that started before the clock's 0 plays", async () => {
-  await playHits([{ midi: 64, at: 0, length: 0.1, into: 0.5, slideOff: "down" }]);
+  await playHits([{ midi: 64, at: 0, length: 0.1, sinceNoteStart: 0.5, slideOff: "down" }]);
   const [last] = sampled();
   expect(last.playbackRate.events.at(-2)?.[2]).toBeCloseTo(10.03);
-  await playHits([{ midi: 64, at: 0, length: 0.5, bend: 2, into: 20 }]);
+  await playHits([{ midi: 64, at: 0, length: 0.5, bend: 2, sinceNoteStart: 20 }]);
   expect(
     sampled()
       .at(-1)

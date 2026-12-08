@@ -33,6 +33,7 @@ import { replaceQuery } from "@/lib/query";
 
 const PER_BAR = 4;
 const BPM = 120;
+const ONE_POSITION_FAINT = 0.1;
 const SCALE_OPTIONS = SCALE_GROUPS.flatMap((g) =>
   g.scales.map((s) => ({ value: s.name, label: s.name, group: g.name })),
 );
@@ -74,6 +75,17 @@ function scaleSong(root: Root, scale: ScaleShape, position: string, loop = false
   });
 }
 
+function WidestKeySpacer() {
+  return ROOT_OPTIONS.map((k) => (
+    <span
+      key={k.value}
+      aria-hidden
+      data-label={k.label}
+      className="invisible col-start-1 row-start-1 before:content-[attr(data-label)] max-md:hidden"
+    />
+  ));
+}
+
 export default function ScalesPage() {
   const params = useSearchParams();
   const [root, setRoot] = useState(() => ROOTS.find((r) => r.key === params.get("key")) ?? ROOTS[0]);
@@ -96,7 +108,7 @@ export default function ScalesPage() {
   const [tab, setTab] = useState(true);
   const [showScore, setShowScore] = useState(false);
   const [showBoard, setShowBoard] = useState(true);
-  const [toggled, setToggled] = useState(false);
+  const [viewToggled, setViewToggled] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const written = useMemo(() => scaleSong(root, scale, position), [root, scale, position]);
   const looped = useMemo(() => scaleSong(root, scale, position, true), [root, scale, position]);
@@ -109,7 +121,7 @@ export default function ScalesPage() {
     () => positionsOf(root, scale, position).map((n) => ({ n, notes: scalePosition(root.key, scale, n) })),
     [root, scale, position],
   );
-  const box = useMemo(
+  const neckNotes = useMemo(
     () =>
       positionsOf(root, scale, "all")
         .flatMap((n) => scalePosition(root.key, scale, n))
@@ -126,7 +138,7 @@ export default function ScalesPage() {
   const rootLabel = pretty(root.label);
   const positionLabel = POSITION_ITEMS.find((p) => p.value === position)!.label;
 
-  const show = (change: () => void) => {
+  const restartWith = (change: () => void) => {
     pause();
     setPos(0);
     change();
@@ -145,18 +157,11 @@ export default function ScalesPage() {
                   data-field="key"
                   options={ROOT_OPTIONS}
                   value={root.key}
-                  onChange={(k) => show(() => setRoot(ROOTS.find((r) => r.key === k)!))}
+                  onChange={(k) => restartWith(() => setRoot(ROOTS.find((r) => r.key === k)!))}
                   inTitle
                 >
                   <span className="grid">
-                    {ROOT_OPTIONS.map((k) => (
-                      <span
-                        key={k.value}
-                        aria-hidden
-                        data-label={k.label}
-                        className="invisible col-start-1 row-start-1 before:content-[attr(data-label)] max-md:hidden"
-                      />
-                    ))}
+                    <WidestKeySpacer />
                     <SelectValue className="col-start-1 row-start-1" />
                   </span>
                 </Select>{" "}
@@ -165,7 +170,7 @@ export default function ScalesPage() {
                   data-field="scale"
                   options={SCALE_OPTIONS}
                   value={scale.name}
-                  onChange={(n) => show(() => setScale(SCALES.find((x) => x.name === n)!))}
+                  onChange={(n) => restartWith(() => setScale(SCALES.find((x) => x.name === n)!))}
                   inTitle
                 />{" "}
                 <Select
@@ -173,7 +178,7 @@ export default function ScalesPage() {
                   data-field="position"
                   options={POSITION_ITEMS}
                   value={position}
-                  onChange={(p) => show(() => setPosition(p))}
+                  onChange={(p) => restartWith(() => setPosition(p))}
                   inTitle
                 />
               </span>
@@ -198,7 +203,7 @@ export default function ScalesPage() {
                     aria-pressed={on}
                     className="border"
                     onClick={() => {
-                      setToggled(true);
+                      setViewToggled(true);
                       set((shown) => !shown);
                     }}
                   >
@@ -212,7 +217,7 @@ export default function ScalesPage() {
         <div
           ref={scroller}
           data-slot="scroller"
-          data-toggled={toggled || undefined}
+          data-toggled={viewToggled || undefined}
           className="flex min-h-0 flex-1 flex-col overflow-y-auto px-(--margin) pb-2"
         >
           {showScore && (
@@ -241,7 +246,7 @@ export default function ScalesPage() {
               focus={focus}
               label={`The ${rootLabel} ${scale.name} scale, ${positionLabel.toLowerCase()}, on the fretboard. The roots are solid.`}
             >
-              <Neck bare={box.map((n) => n.fret)} />
+              <Neck bare={neckNotes.map((n) => n.fret)} />
               {runs
                 .filter((r, i) => runs.findIndex((o) => o.n === r.n) === i)
                 .map((r) => ({ ...r, on: r.n === runs[playingRun]?.n }))
@@ -249,12 +254,12 @@ export default function ScalesPage() {
                 .map((r) => (
                   <PositionBox key={r.n} notes={r.notes} label={`${r.n + 1}`} active={r.on} />
                 ))}
-              {box.map((n) => {
+              {neckNotes.map((n) => {
                 const dim = !runs[playingRun]?.notes.some((o) => o.string === n.string && o.fret === n.fret);
                 return (
                   <g key={`${n.string},${n.fret}`} data-slot="scale-note" data-dim={dim || undefined}>
                     {dim && <circle cx={cx(n.fret)} cy={y(n.string)} r={13} className="fill-paper" />}
-                    <g opacity={dim ? (position === "all" ? FAINT : 0.1) : undefined}>
+                    <g opacity={dim ? (position === "all" ? FAINT : ONE_POSITION_FAINT) : undefined}>
                       <NoteDot
                         s={n.string}
                         f={n.fret}

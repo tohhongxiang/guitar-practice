@@ -387,14 +387,14 @@ test("the samples of the song's notes load when the page opens, not at Play", as
   await waitFor(() => expect(audio.preload).toHaveBeenCalledWith([64, 65, 66, 67]));
 });
 
-function fakeVideo(late = 0) {
+function fakeVideo(startsLateBy = 0) {
   let now = 0;
   let gate: Promise<void> | undefined;
   const calls: { play: (number | null)[][]; pause: number } = { play: [], pause: 0 };
   return {
     calls,
     at: (seconds: number) => (now = seconds),
-    hold: () => {
+    holdNextPlay: () => {
       let open = () => {};
       gate = new Promise((done) => (open = done));
       return open;
@@ -405,7 +405,7 @@ function fakeVideo(late = 0) {
         calls.play.push([seconds, rate]);
         await gate;
         gate = undefined;
-        if (seconds !== null) now = seconds + late;
+        if (seconds !== null) now = seconds + startsLateBy;
         return true;
       },
       pause: () => calls.pause++,
@@ -496,7 +496,7 @@ test("with a video, a new speed while it waits to load clicks nothing until it p
   await act(async () => result.current.play());
   along(video, 1.5);
   await frames();
-  const open = video.hold();
+  const open = video.holdNextPlay();
   const [stops, plays] = [audio.stopClicks.mock.calls.length, audio.playClicks.mock.calls.length];
   act(() => result.current.changeSpeed(0.5));
   expect(audio.stopClicks.mock.calls.length).toBeGreaterThan(stops);
@@ -616,7 +616,7 @@ test("a video that closes before it plays from the guitar's place leaves the gui
   await frames();
   audio.playHits.mockResolvedValue(1.5);
   const stops = audio.stopAll.mock.calls.length;
-  const open = video.hold();
+  const open = video.holdNextPlay();
   await act(async () => rerender({ v: video.clock }));
   expect(audio.stopAll.mock.calls.length).toBe(stops);
   await act(async () => rerender({ v: null }));
@@ -659,7 +659,7 @@ test("a pause, or the end of the song, while a video loads to take over from the
     await act(async () => result.current.play());
     audio.audioTime.mockReturnValue(1.5);
     await frames();
-    const open = video.hold();
+    const open = video.holdNextPlay();
     await act(async () => rerender({ v: video.clock }));
     if (stop === "pause") act(() => result.current.pause());
     else audio.audioTime.mockReturnValue(3);

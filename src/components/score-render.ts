@@ -29,7 +29,7 @@ import {
   rowMarks,
   wave,
 } from "./score-marks";
-import { BAR_NUMBER_ROOM, rowLayout } from "./score-layout";
+import { BAR_NUMBER_ROOM, rowLayout, TEXT_PRESENTATION } from "./score-layout";
 import { type Fonts, type Measure, rowContext, type SvgNode } from "./score-svg";
 import type { VF } from "./score-vexflow";
 
@@ -434,10 +434,11 @@ export function* render(
       }
 
       const triplets: VexFlow.Tuplet[] = [];
+      const timeAsTriplet = (notes: VexFlow.Note[]) => void new VF.Tuplet(notes);
       for (let k = 0; k < bar.events.length && !bar.simile; k++) {
         if (!TRIPLETS.includes(bar.events[k].length)) continue;
         triplets.push(new VF.Tuplet(staveNotes.slice(k, k + 3)));
-        new VF.Tuplet(tabNotes.slice(k, k + 3));
+        timeAsTriplet(tabNotes.slice(k, k + 3));
         k += 2;
       }
 
@@ -486,7 +487,7 @@ export function* render(
       const tempo = tempos.get(b);
       const capo = bar.capo ?? 0;
       const changes = [
-        tempo && `♩︎ = ${tempo}`,
+        tempo && `♩${TEXT_PRESENTATION} = ${tempo}`,
         capo !== (bars[b - 1]?.capo ?? 0) && (capo ? `Capo ${capo}` : "No capo"),
       ].filter((t): t is string => !!t);
       tabs.push({

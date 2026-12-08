@@ -1,9 +1,5 @@
-import { ViewTransition } from "react";
+import { PageTransition } from "@/components/page-transition";
 
 export default function Template({ children }: { children: React.ReactNode }) {
-  return (
-    <ViewTransition enter="page" exit="page" default="none">
-      {children}
-    </ViewTransition>
-  );
+  return <PageTransition>{children}</PageTransition>;
 }

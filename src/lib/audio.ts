@@ -10,6 +10,9 @@ const VIBRATO_CENTS = 30;
 const LOOP_FROM = 2.25;
 const LOOP_TO = 3.75;
 const XFADE_SECONDS = 0.1;
+const PHASE_SEARCH_SECONDS = 0.02;
+const MIN_LOOP_DECAY = 0.5;
+const AMP_INPUT_GAIN = 0.3;
 
 type Bus = number | "metronome";
 
@@ -23,7 +26,7 @@ export type Hit = {
   bend?: number;
   slideOff?: "down" | "up";
   vibratoFrom?: number;
-  into?: number;
+  sinceNoteStart?: number;
   harmonic?: boolean;
   muted?: boolean;
   palmMute?: boolean;
@@ -55,7 +58,7 @@ function getEngine(): Engine {
     const out = new DynamicsCompressorNode(ctx, { threshold: -10, knee: 6, ratio: 12, attack: 0.003, release: 0.25 });
     out.connect(ctx.destination);
     const curve = Float32Array.from({ length: 1024 }, (_, i) => Math.tanh(DRIVE * (i / 511.5 - 1)) / Math.tanh(DRIVE));
-    const amp = new GainNode(ctx, { gain: 0.3 });
+    const amp = new GainNode(ctx, { gain: AMP_INPUT_GAIN });
     amp
       .connect(new WaveShaperNode(ctx, { curve, oversample: "4x" }))
       .connect(new BiquadFilterNode(ctx, { type: "lowpass", frequency: 5000, Q: 0.7 }))
@@ -87,7 +90,9 @@ function trimmed(ctx: AudioContext, buffer: AudioBuffer) {
 
 function loopable(buffer: AudioBuffer) {
   const sr = buffer.sampleRate;
-  const [from, latest, fade, search] = [LOOP_FROM, LOOP_TO, XFADE_SECONDS, 0.02].map((t) => Math.round(t * sr));
+  const [from, latest, fade, search] = [LOOP_FROM, LOOP_TO, XFADE_SECONDS, PHASE_SEARCH_SECONDS].map((t) =>
+    Math.round(t * sr),
+  );
   const x0 = buffer.getChannelData(0);
   let [end, best] = [latest, -Infinity];
   for (let e = latest - search; e <= latest; e++) {
@@ -100,7 +105,7 @@ function loopable(buffer: AudioBuffer) {
   }
   const rms = (i: number) => Math.sqrt(x0.subarray(i, i + fade).reduce((sum, v) => sum + v * v, 0) / fade) || 1e-9;
   const decay = Math.log(rms(from) / rms(end - fade)) / ((end - fade - from) / sr);
-  loops.set(buffer, { end: end / sr, decay: Math.max(0.5, decay) });
+  loops.set(buffer, { end: end / sr, decay: Math.max(MIN_LOOP_DECAY, decay) });
   for (let c = 0; c < buffer.numberOfChannels; c++) {
     const x = buffer.getChannelData(c);
     for (let i = from; i < end; i++) x[i] *= Math.exp((decay * (i - from)) / sr);
@@ -218,8 +223,8 @@ function loopEntry(steps: [number, number][], start: number, sample: number) {
 
 function ringNote(ctx: AudioContext, buffer: AudioBuffer, hit: Hit, start: number, dest: AudioNode) {
   const { midi, length, gain: level = 1, from, glides = [], bend, slideOff, vibratoFrom, harmonic, palmMute } = hit;
-  const origin = start - (hit.into ?? 0);
-  const since = (offset: number) => Math.max(0, origin + offset);
+  const noteStart = start - (hit.sinceNoteStart ?? 0);
+  const since = (offset: number) => Math.max(0, noteStart + offset);
   const sample = sampleMidi(midi);
   const src = new AudioBufferSourceNode(ctx, { buffer });
   const gain = new GainNode(ctx, { gain: SAMPLE_GAIN * level });
@@ -353,8 +358,8 @@ export function heardTime() {
   return Math.min(ctx.currentTime, contextTime + (performance.now() - performanceTime) / 1000);
 }
 
-const AHEAD = 6;
-const BATCH = 1;
+const AHEAD_SECONDS = 6;
+const BATCH_SECONDS = 1;
 
 export async function playHits(hits: Hit[]): Promise<number | null> {
   const run = ++generation;
@@ -376,7 +381,7 @@ export async function playHits(hits: Hit[]): Promise<number | null> {
   let n = 0;
   const batch = () => {
     if (run !== generation) return;
-    const until = ctx.currentTime - t0 + AHEAD;
+    const until = ctx.currentTime - t0 + AHEAD_SECONDS;
     for (; n < notes.length && notes[n].hit.at < until; n++) {
       const { hit, buffer } = notes[n];
       const start = t0 + hit.at;
@@ -386,7 +391,7 @@ export async function playHits(hits: Hit[]): Promise<number | null> {
       else if (hit.scrape) pickScrape(ctx, start, hit.length ?? 1, hit.gain ?? 1, dest);
       else ringNote(ctx, buffer, hit, start, dest);
     }
-    if (n < notes.length) setTimeout(batch, BATCH * 1000);
+    if (n < notes.length) setTimeout(batch, BATCH_SECONDS * 1000);
   };
   batch();
   return t0;
@@ -397,7 +402,7 @@ export function resumeAudio() {
   if (ctx.state !== "running") void ctx.resume();
 }
 
-const LATE = 0.1;
+const MAX_LATE_SECONDS = 0.1;
 
 export function playClicks(clicks: Click[], t0: number) {
   stopClicks();
@@ -410,12 +415,12 @@ export function playClicks(clicks: Click[], t0: number) {
     if (run !== clickRun) return;
     const now = ctx.currentTime;
     clicking = clicking.filter((k) => k.start > now - 1);
-    for (; c < beats.length && t0 + beats[c].at < now + AHEAD; c++) {
+    for (; c < beats.length && t0 + beats[c].at < now + AHEAD_SECONDS; c++) {
       const { at, accent, bus: id } = beats[c];
-      if (t0 + at < now - LATE) continue;
+      if (t0 + at < now - MAX_LATE_SECONDS) continue;
       click(ctx, Math.max(t0 + at, now), accent, id === undefined ? out : bus(current, id));
     }
-    if (c < beats.length) setTimeout(batch, BATCH * 1000);
+    if (c < beats.length) setTimeout(batch, BATCH_SECONDS * 1000);
   };
   batch();
 }

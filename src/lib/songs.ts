@@ -147,11 +147,11 @@ const slideOff = (n: SongNote) => (n.slideUp ? "up" : n.slideOut ? "down" : unde
 
 export const bendAmount = (n: SongNote) => (n.halfBend ? 1 : n.quarterBend ? 0.5 : n.bend || n.preBend ? 2 : 0);
 
-const chords = new Map<string, SongNote[]>();
+const notesByText = new Map<string, SongNote[]>();
 function parseNotes(notes: string, src: string): SongNote[] {
-  let found = chords.get(notes);
-  if (!found) chords.set(notes, (found = readNotes(notes, src)));
-  return found.map((n) => ({ ...n }));
+  let shared = notesByText.get(notes);
+  if (!shared) notesByText.set(notes, (shared = readNotes(notes, src)));
+  return shared.map((n) => ({ ...n }));
 }
 
 function readNotes(notes: string, src: string): SongNote[] {
@@ -356,14 +356,14 @@ export function songHits(bars: Bar[], from: number, sixteenth: number, feel = st
     (bar.dynamics ?? []).map((d) => ({ start: starts[b] + d.at, level: DYNAMICS[d.name] })),
   );
   const last: Hit[] = [];
-  const ringing: Hit[] = [];
+  const ringingByString: Hit[] = [];
   for (const { event, start, bar } of timeline(bars)) {
     const capo = bars[bar].capo ?? 0;
     const at = (feel(start) - from) * sixteenth;
     const length = (feel(start + event.length) - feel(start)) * sixteenth;
     const level = dynamics.findLast((d) => d.start <= start + 1e-6)?.level;
     const loud = (hit: Hit) => (level === undefined ? hit : { ...hit, gain: (hit.gain ?? 1) * level });
-    if (!event.notes.some((n) => n.letRing)) ringing.length = 0;
+    if (!event.notes.some((n) => n.letRing)) ringingByString.length = 0;
     for (const n of event.notes) {
       const prev = last[n.string];
       const sounding = prev && !prev.muted && prev.at + (prev.length ?? 0) >= at - 1e-6;
@@ -372,7 +372,7 @@ export function songHits(bars: Bar[], from: number, sixteenth: number, feel = st
       if (prev && (n.tie || n.release || glide)) {
         prev.length = at + length - prev.at;
         const midi = noteMidi(n, event.notes, capo);
-        const since = at - prev.at + (prev.into ?? 0);
+        const since = at - prev.at + (prev.sinceNoteStart ?? 0);
         if (!n.tie || stepBend(n))
           (prev.glides ??= []).push({ at: since, midi, ...(legato && !n.slide && { step: true }) });
         if (n.vibrato) prev.vibratoFrom ??= since;
@@ -425,7 +425,7 @@ export function songHits(bars: Bar[], from: number, sixteenth: number, feel = st
         const stop = start + (h.length ?? 0);
         const { slideOff: off, ...picked } = h;
         for (let t = start + stroke; t < stop - 1e-6; t += stroke)
-          hits.push((end = { ...picked, at: t, length: Math.min(stroke, stop - t), into: t - start }));
+          hits.push((end = { ...picked, at: t, length: Math.min(stroke, stop - t), sinceNoteStart: t - start }));
         h.length = Math.min(stroke, stop - start);
         if (off && end !== h) {
           end.slideOff = off;
@@ -433,10 +433,10 @@ export function songHits(bars: Bar[], from: number, sixteenth: number, feel = st
         }
       }
       last[n.string] = end;
-      delete ringing[n.string];
-      if (n.letRing) ringing[n.string] = end;
+      delete ringingByString[n.string];
+      if (n.letRing) ringingByString[n.string] = end;
     }
-    ringing.forEach((h) => (h.length = at + length - h.at));
+    ringingByString.forEach((h) => (h.length = at + length - h.at));
   }
   return hits.filter((h) => h.at >= 0);
 }
@@ -547,17 +547,17 @@ export function schedule(song: Song, from: number, sixteenth: number, count: Cou
   const countSixteenth = tempoScale(song, from) * sixteenth;
   const lead = count ? (from - count.from) * countSixteenth : 0;
   const after = (pos: number) => (warp(song, pos) - warp(song, from)) * sixteenth;
-  const timed = ({ at, length = 0, glides, vibratoFrom, into, ...hit }: Hit): Hit => {
+  const timed = ({ at, length = 0, glides, vibratoFrom, sinceNoteStart, ...hit }: Hit): Hit => {
     const start = after(from + at);
-    const origin = after(from + at - (into ?? 0));
-    const since = (offset: number) => after(from + at - (into ?? 0) + offset) - origin;
+    const noteStart = after(from + at - (sinceNoteStart ?? 0));
+    const since = (offset: number) => after(from + at - (sinceNoteStart ?? 0) + offset) - noteStart;
     return {
       ...hit,
       at: lead + start,
       length: after(from + at + length) - start,
       ...(glides && { glides: glides.map((g) => ({ ...g, at: since(g.at) })) }),
       ...(vibratoFrom !== undefined && { vibratoFrom: since(vibratoFrom) }),
-      ...(into !== undefined && { into: start - origin }),
+      ...(sinceNoteStart !== undefined && { sinceNoteStart: start - noteStart }),
     };
   };
   const hits = song.parts.flatMap((p, part) =>
@@ -698,8 +698,9 @@ export function playOrder(bars: Bar[]): number[] {
     order.push(i);
     if (jump?.endsWith("Fine") && bar.fine) break;
     if (jump?.endsWith("Coda") && bar.toCoda) {
-      i = bars.findIndex((b, j) => j > i && b.coda) - 1;
-      if (i < -1) break;
+      const coda = bars.findIndex((b, j) => j > i && b.coda);
+      if (coda < 0) break;
+      i = coda - 1;
       continue;
     }
     if (closes(bar) && !jump) {
@@ -713,8 +714,9 @@ export function playOrder(bars: Bar[]): number[] {
     if (bar.jump && !jump) {
       jump = bar.jump;
       [from, pass] = [0, 1];
-      i = (jump.startsWith("D.S.") ? bars.findIndex((b) => b.segno) : 0) - 1;
-      if (i < -1) break;
+      const jumpTarget = jump.startsWith("D.S.") ? bars.findIndex((b) => b.segno) : 0;
+      if (jumpTarget < 0) break;
+      i = jumpTarget - 1;
     }
   }
   return order;
@@ -761,7 +763,7 @@ export const loadSong = (json: unknown): Song =>
     const parts = file.parts.map(({ name, bars }, p) => {
       let capo = file.capo ?? 0;
       let time = file.time ?? "4/4";
-      let written: string | undefined;
+      let lastWrittenNotes: string | undefined;
       return {
         name,
         bars: expand(bars, ["parts", p, "bars"]).map((source, b): Bar => {
@@ -769,8 +771,8 @@ export const loadSong = (json: unknown): Song =>
           capo = source.capo ?? capo;
           time = source.time ?? time;
           const { notes, chords, key, dynamics, capo: _, time: __, comment: ___, ...marks } = source;
-          written = notes ?? written;
-          const played = source.simile ? written : notes;
+          lastWrittenNotes = notes ?? lastWrittenNotes;
+          const played = source.simile ? lastWrittenNotes : notes;
           try {
             if (source.simile && (notes !== undefined || b === 0))
               throw new Error('a "simile" bar has no notes of its own and comes after another bar');
@@ -821,7 +823,8 @@ export const loadSong = (json: unknown): Song =>
         fail(["tempos", i, "bar"], `tempo changes need rising bar numbers inside the song, not ${bar}`);
     });
     const lines = file.words?.split("\n").filter((line) => line.trim()) ?? [];
-    if (file.words !== undefined && file.lyrics) {
+    const hasLyricsFile = file.words !== undefined;
+    if (hasLyricsFile && file.lyrics) {
       if (lines.length !== file.lyrics.length)
         fail(["lyrics"], `lyrics.txt has ${lines.length} lines, and "lyrics" places ${file.lyrics.length}`);
       file.lyrics.slice(0, lines.length).forEach((src, i) => {

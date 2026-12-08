@@ -51,7 +51,7 @@ const jobs = new Map<number, number>();
 const channel = new MessageChannel();
 const paused: (() => void)[] = [];
 channel.port1.onmessage = () => paused.shift()?.();
-const pause = () =>
+const yieldWithoutTimerClamp = () =>
   new Promise<void>((resume) => {
     paused.push(resume);
     channel.port2.postMessage(0);
@@ -93,7 +93,7 @@ self.onmessage = async ({ data: { job, warm, look, draw } }: MessageEvent<Reques
   try {
     const { VF, measure } = await load(draw.sheets);
     const rows = render(VF, measure, draw.fonts, draw.input, () => jobs.get(job) ?? 0);
-    await drawInSlices(rows, SLICE, pause, post, () => !jobs.has(job));
+    await drawInSlices(rows, SLICE, yieldWithoutTimerClamp, post, () => !jobs.has(job));
   } catch (error) {
     console.error(error);
     self.postMessage({ job, rows: [], done: true, failed: true });

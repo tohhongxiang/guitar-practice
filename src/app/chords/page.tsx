@@ -14,7 +14,8 @@ import { cn, counted } from "@/lib/utils";
 
 const ANY = { value: "any", label: "Any" };
 const ANY_ROOT = { ...ANY, wide: true };
-const BATCH = 24;
+const ROWS_PER_BATCH = 24;
+const ROWS_BEFORE_END = 8;
 
 function FilterSelect({ label, className, ...props }: { label: string } & React.ComponentProps<typeof Select>) {
   return (
@@ -23,6 +24,24 @@ function FilterSelect({ label, className, ...props }: { label: string } & React.
       <Select className="w-full" {...props} />
     </label>
   );
+}
+
+function useRowsInBatches(filter: string, total: number) {
+  const [batch, setBatch] = useState({ filter, count: ROWS_PER_BATCH });
+  const count = batch.filter === filter ? batch.count : ROWS_PER_BATCH;
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (count >= total) return;
+    const rows = list.current?.querySelectorAll("[data-slot=chord-row]");
+    const rowNearEnd = rows?.[count - ROWS_BEFORE_END];
+    const end = list.current?.lastElementChild;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) setBatch({ filter, count: count + ROWS_PER_BATCH });
+    });
+    for (const el of [rowNearEnd, end]) if (el) io.observe(el);
+    return () => io.disconnect();
+  }, [count, filter, total]);
+  return { list, count };
 }
 
 export default function ChordsPage() {
@@ -41,19 +60,7 @@ export default function ChordsPage() {
   );
   const filtered = root !== "any" || quality !== "any" || extension !== "any";
 
-  const filter = `${root}|${quality}|${extension}`;
-  const [batch, setBatch] = useState({ filter, count: BATCH });
-  const count = batch.filter === filter ? batch.count : BATCH;
-  const list = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (count >= chords.length) return;
-    const rows = list.current?.querySelectorAll("[data-slot=chord-row]");
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) setBatch({ filter, count: count + BATCH });
-    });
-    for (const el of [rows?.[count - 8], list.current?.lastElementChild]) if (el) io.observe(el);
-    return () => io.disconnect();
-  }, [count, filter, chords.length]);
+  const { list, count } = useRowsInBatches(`${root}|${quality}|${extension}`, chords.length);
   const clearFilters = () => {
     setRoot("any");
     setQuality("any");

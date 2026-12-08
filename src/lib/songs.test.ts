@@ -561,14 +561,14 @@ test("tremolo picking strikes every 32nd note, and a tie holds the last stroke",
 
 test("a bend or a slide off goes on across the strokes of a tremolo", () => {
   const hits = (notes: string) => songHits([{ chords: [], events: parseBar(notes) }], 0, 1);
-  expect(hits("G5zb:2").map(({ at, bend, into }) => [at, bend, into])).toEqual([
+  expect(hits("G5zb:2").map(({ at, bend, sinceNoteStart }) => [at, bend, sinceNoteStart])).toEqual([
     [0, 2, undefined],
     [0.5, 2, 0.5],
     [1, 2, 1],
     [1.5, 2, 1.5],
   ]);
   expect(hits("G5z>:1").map((h) => h.slideOff)).toEqual([undefined, "down"]);
-  expect(hits("G5/z:1").map(({ from, into }) => [from, into])).toEqual([
+  expect(hits("G5/z:1").map(({ from, sinceNoteStart }) => [from, sinceNoteStart])).toEqual([
     [56, undefined],
     [56, 0.5],
   ]);
@@ -577,7 +577,7 @@ test("a bend or a slide off goes on across the strokes of a tremolo", () => {
 
 test("schedule times the strokes of a tremolo from the start of the note", () => {
   const song = loadSong(file(["G5zb:2 r:2 r:4 r:8"]));
-  expect(schedule(song, 0, 0.25, null).hits.map((h) => [h.at, h.into])).toEqual([
+  expect(schedule(song, 0, 0.25, null).hits.map((h) => [h.at, h.sinceNoteStart])).toEqual([
     [0, undefined],
     [0.125, 0.125],
     [0.25, 0.25],

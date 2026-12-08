@@ -105,11 +105,11 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
   ];
   const events = useMemo(() => timeline(played, feelOf(song)), [played, song]);
   const written = useMemo(() => timeline(bars), [bars]);
-  const printed = useMemo(() => {
+  const writtenIndexOfPlayed = useMemo(() => {
     const index = new Map(written.map((w, i) => [w.event, i]));
     return events.map((e) => index.get(e.event) ?? -1);
   }, [events, written]);
-  const writtenOf = (k: number) => printed[k] ?? -1;
+  const writtenOf = (k: number) => writtenIndexOfPlayed[k] ?? -1;
   const playingAt = (pos: number) => eventAt(events, pos);
 
   return (
@@ -142,7 +142,7 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
           </p>
           <VersionSwitch versions={versions} current={song} />
           <div data-slot="score-gap" className="h-8" />
-          <Suspense>
+          <HydrateSeparately>
             <Score
               song={song}
               bars={bars}
@@ -165,7 +165,7 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
                 transport.setPos(times.reduce((a, b) => (Math.abs(b - pos) < Math.abs(a - pos) ? b : a)));
               }}
             />
-          </Suspense>
+          </HydrateSeparately>
           {videoHeight > 0 && (
             <div
               data-slot="video-room"
@@ -186,7 +186,7 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
         )}
       </div>
 
-      <Suspense>
+      <HydrateSeparately>
         <Transport
           transport={transport}
           label="Song position"
@@ -197,7 +197,11 @@ export function Player({ files, version, songs }: { files: SongFiles; version?: 
           speedMenu
           videoLoading={!!song.video && showVideo && !video && !playing}
         />
-      </Suspense>
+      </HydrateSeparately>
     </div>
   );
+}
+
+function HydrateSeparately({ children }: { children: React.ReactNode }) {
+  return <Suspense>{children}</Suspense>;
 }

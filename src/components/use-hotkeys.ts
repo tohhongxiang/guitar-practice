@@ -1,6 +1,9 @@
 import { useEffect, useEffectEvent } from "react";
 
-const TAKEN = "input:not([type=range]), [role=listbox], [role=dialog]";
+const KEEPS_OWN_KEYS = "input:not([type=range]), [role=listbox], [role=dialog]";
+
+const dropClickFocus = (target: HTMLElement | null) => target?.blur();
+const closesOpenTip = (e: KeyboardEvent) => e.key === "Escape";
 
 let tabbed = false;
 if (typeof window !== "undefined") {
@@ -13,16 +16,13 @@ export function useHotkeys(keys: Record<string, (() => void) | false | null | un
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const act = keys[e.key === " " ? "Space" : e.key.length === 1 ? e.key.toUpperCase() : e.key];
     const target = e.target instanceof HTMLElement ? e.target : null;
-    if (!act || target?.closest(TAKEN)) return;
+    if (!act || target?.closest(KEEPS_OWN_KEYS)) return;
     if (tabbed) {
       const own = e.key === " " ? "button" : /^\w$/.test(e.key) ? "[role=combobox]" : null;
       if (own && target?.matches(own)) return;
-    }
-    // A click left the focus on a control, and the key is not for that control. The control gives the focus up: with
-    // it, the control would take the key as its own, and show the ring of a focus from the keys.
-    else target?.blur();
+    } else dropClickFocus(target);
     e.preventDefault();
-    if (e.key !== "Escape") e.stopImmediatePropagation();
+    if (!closesOpenTip(e)) e.stopImmediatePropagation();
     if (!e.repeat) act();
   });
   useEffect(() => {

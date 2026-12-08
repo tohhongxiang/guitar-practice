@@ -25,6 +25,8 @@ const SORTS = [
   { value: "slow", label: "Slowest first", compare: (a: SongCard, b: SongCard) => a.tempo[0] - b.tempo[0] },
   { value: "fast", label: "Fastest first", compare: (a: SongCard, b: SongCard) => b.tempo[1] - a.tempo[1] },
 ];
+const URL_UPDATE_DELAY_MS = 300;
+
 function readFilters(params: URLSearchParams, [MIN_BPM, MAX_BPM]: readonly number[]) {
   const clampBpm = (n: number) => Math.min(Math.max(n, MIN_BPM), MAX_BPM);
   const q = params.get("q") ?? "";
@@ -58,14 +60,14 @@ export function SongList({ songs: all }: { songs: SongCard[] }) {
   const clearTempo = () => set("bpm", ANY_BPM, ANY_BPM);
 
   useEffect(() => {
-    const t = setTimeout(() => replaceQuery(params), 300);
+    const t = setTimeout(() => replaceQuery(params), URL_UPDATE_DELAY_MS);
     return () => clearTimeout(t);
   }, [params]);
 
-  const above = useRef<HTMLDivElement>(null);
+  const stickySentinel = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
-    const el = above.current;
+    const el = stickySentinel.current;
     if (!el) return;
     const io = new IntersectionObserver(
       ([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0)),
@@ -77,7 +79,7 @@ export function SongList({ songs: all }: { songs: SongCard[] }) {
 
   return (
     <>
-      <div ref={above} aria-hidden className="h-px -mb-px" />
+      <div ref={stickySentinel} aria-hidden className="h-px -mb-px" />
       <div data-slot="toolbar" data-stuck={stuck || undefined} className="sticky top-0 z-10 pt-5 pb-3">
         <div data-slot="toolbar-row" className="px-(--margin)">
           <SearchInput label="Search by title or artist" value={q} onChange={(v) => set("q", v, "")} />

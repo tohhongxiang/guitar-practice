@@ -26,7 +26,7 @@ test("draws the part in rows, marks the playing note and seeks to the note click
     },
     { timeout: 10_000 },
   );
-  expect(container.textContent).toContain("♩︎ = 120Soul");
+  expect(container.textContent).toContain("♩\uFE0E = 120Soul");
   expect(container.querySelector(".vf-active")).toBeNull();
 
   const notes = timeline(bars);

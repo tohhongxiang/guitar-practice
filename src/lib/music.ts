@@ -72,9 +72,11 @@ export const positionMidi = ({ frets, baseFret }: Position) =>
 
 export const midiName = (midi: number) => Midi.midiToNoteName(midi, { sharps: true, pitchClass: true });
 
+const TONAL_MAJOR_M = /^([A-G][#b]?)M(\/|$)/;
+
 export function detectChords(frets: Frets) {
   const notes = [...new Set(fretsMidi(frets).map(midiName))];
-  return TonalChord.detect(notes).map((n) => n.replace(/^([A-G][#b]?)M(\/|$)/, "$1$2"));
+  return TonalChord.detect(notes).map((n) => n.replace(TONAL_MAJOR_M, "$1$2"));
 }
 
 export type ScaleShape = { name: string; tonal: string; steps: number[] };
@@ -140,6 +142,9 @@ export const POSITIONS = 5;
 export const positionFret = (root: string, { steps }: ScaleShape, n: number) =>
   (Note.chroma(root) - Note.chroma("E") + POSITION_FRETS[isMinor(steps) ? "minor" : "major"][n] + 24) % 12;
 
+const withoutStringOverlap = <T extends { fret: number; pitch: number }>(notes: T[]) =>
+  notes.filter((note) => !notes.some((other) => other.pitch === note.pitch && other.fret < note.fret));
+
 export function scalePosition(root: string, scale: ScaleShape, n: number): TabNote[] {
   const rootFret = (Note.chroma(root) - Note.chroma("E") + 12) % 12;
   const low = positionFret(root, scale, n);
@@ -149,9 +154,7 @@ export function scalePosition(root: string, scale: ScaleShape, n: number): TabNo
       scale.steps.includes(degree(note.pitch)),
     ),
   );
-  return notes
-    .filter((note) => !notes.some((other) => other.pitch === note.pitch && other.fret < note.fret))
-    .map(({ string, fret, pitch }) => ({ string, fret, root: degree(pitch) === 0 }));
+  return withoutStringOverlap(notes).map(({ string, fret, pitch }) => ({ string, fret, root: degree(pitch) === 0 }));
 }
 
 export const keyScale = (key: string) =>
@@ -159,8 +162,10 @@ export const keyScale = (key: string) =>
 
 export const chordTones = (name: string | undefined) => (name ? TonalChord.get(name).notes : []);
 
+export const WRITTEN_OCTAVE_UP = 12;
+
 export function written(midi: number, scale: readonly string[], muted = false, tones: readonly string[] = []) {
-  const m = midi + 12;
+  const m = midi + WRITTEN_OCTAVE_UP;
   const pc =
     scale.find((n) => Note.chroma(n) === m % 12) ??
     tones.find((n) => Note.chroma(n) === m % 12) ??

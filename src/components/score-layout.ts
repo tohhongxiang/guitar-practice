@@ -1,4 +1,5 @@
 export const BAR_NUMBER_ROOM = 8;
+export const TEXT_PRESENTATION = "\uFE0E";
 const LEAD = { notation: 100, tab: 40 };
 
 export function rowLayout(width: number, notation: boolean, barMin: number, barCount: number) {

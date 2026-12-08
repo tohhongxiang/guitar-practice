@@ -2,6 +2,7 @@ import type * as VexFlow from "vexflow/core";
 
 export type VF = typeof VexFlow;
 
+const X_NOTEHEAD = "\uE0A9";
 const SHORTHAND = /^\s*(?:(italic|oblique)\s+)?(?:(bold|normal|\d{3})\s+)?([\d.]+[a-z%]+)\s+(.+?)\s*$/;
 
 let vexflow: Promise<VF> | undefined;
@@ -28,10 +29,10 @@ export const loadVexFlow = () =>
     };
     VF.Metrics.getFontInfo = copied(VF.Metrics.getFontInfo.bind(VF.Metrics));
     VF.Metrics.getStyle = copied(VF.Metrics.getStyle.bind(VF.Metrics));
-    const parse = VF.Font.fromCSSString;
+    const parseWithDom = VF.Font.fromCSSString;
     VF.Font.fromCSSString = (shorthand: string) => {
       const [, style = "normal", weight = "normal", size, family] = shorthand.match(SHORTHAND) ?? [];
-      return family ? { family: family.split(/\s*,\s*/).join(", "), size, weight, style } : parse(shorthand);
+      return family ? { family: family.split(/\s*,\s*/).join(", "), size, weight, style } : parseWithDom(shorthand);
     };
     const place = VF.TabNote.prototype.getModifierStartXY;
     VF.TabNote.prototype.getModifierStartXY = function (this: VexFlow.TabNote, position: number, index: number) {
@@ -42,7 +43,7 @@ export const loadVexFlow = () =>
     const toElement = VF.TabNote.tabToElement;
     VF.TabNote.tabToElement = (fret: string) => {
       const el = toElement(fret);
-      if (fret === "X") el.setText("\uE0A9");
+      if (fret === "X") el.setText(X_NOTEHEAD);
       return el;
     };
     return VF;

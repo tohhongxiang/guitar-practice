@@ -32,21 +32,21 @@ import { songPos, videoTime } from "@/lib/video-sync";
 import type { VideoClock } from "./youtube";
 
 type Clock = {
-  t0: number | null;
+  startsAt: number | null;
   from: number;
   sixteenth: number;
   count: CountIn | null;
-  video?: VideoClock;
+  videoClock?: VideoClock;
   clicks?: { beats: Click[]; rate: number };
 };
-type Anchor = { a: number; v: number; rate: number; seen: number };
-const reached = (k: Anchor | null) => (k ? k.v + (audioTime() - k.a) * k.rate : -Infinity);
+type Anchor = { audioAt: number; videoAt: number; rate: number; lastVideoTime: number };
+const reached = (k: Anchor | null) => (k ? k.videoAt + (audioTime() - k.audioAt) * k.rate : -Infinity);
 type Channel = number | "metronome";
 
 const positionAt = (song: Song, c: Clock, time = audioTime) => {
-  if (c.t0 === null) return c.from;
-  if (c.video) return songPos(song, c.video.time());
-  const passed = (time() - c.t0) / c.sixteenth;
+  if (c.startsAt === null) return c.from;
+  if (c.videoClock) return songPos(song, c.videoClock.time());
+  const passed = (time() - c.startsAt) / c.sixteenth;
   return passed < 0 ? c.from + passed / tempoScale(song, c.from) : unwarp(song, warp(song, c.from) + passed);
 };
 
@@ -124,23 +124,23 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
   const videoStarts = useRef(0);
   const anchor = useRef<Anchor | null>(null);
   const syncClicks = (video: VideoClock, { beats, rate }: { beats: Click[]; rate: number }, fresh: boolean) => {
-    const [a, v] = [audioTime(), video.time()];
+    const [audioAt, videoAt] = [audioTime(), video.time()];
     const done = reached(anchor.current);
-    anchor.current = { a, v, rate, seen: v };
-    const left = beats.filter((k) => k.at > done + 1e-6 && (fresh || k.at > v));
+    anchor.current = { audioAt, videoAt, rate, lastVideoTime: videoAt };
+    const left = beats.filter((k) => k.at > done + 1e-6 && (fresh || k.at > videoAt));
     playClicks(
-      left.map((k) => ({ ...k, at: (k.at - v) / rate })),
-      a,
+      left.map((k) => ({ ...k, at: (k.at - videoAt) / rate })),
+      audioAt,
     );
   };
   const holdClicks = () => {
     stopClicks();
     const k = anchor.current;
-    if (k) anchor.current = { a: audioTime(), v: reached(k), rate: 0, seen: k.seen };
+    if (k) anchor.current = { audioAt: audioTime(), videoAt: reached(k), rate: 0, lastVideoTime: k.lastVideoTime };
   };
   const stopSound = () => {
     stopAll();
-    (clock.current?.video ?? video)?.pause();
+    (clock.current?.videoClock ?? video)?.pause();
     videoStarts.current++;
   };
 
@@ -157,17 +157,17 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
     const from = at >= (as.span?.end ?? lengthOf(as.song)) ? (as.span?.start ?? 0) : at;
     const sixteenth = secondsPerSixteenth(as.song.bpm, atSpeed);
     const c = clock.current;
-    const counted = countIn || (!!c?.count && (c.t0 === null || positionAt(song, c) < c.from));
+    const counted = countIn || (!!c?.count && (c.startsAt === null || positionAt(song, c) < c.from));
     const count = counted
       ? countInBefore(as.song, from, as.span?.end)
       : c?.count && from < c.count.until
         ? carryOn(c.count, from, as.span?.end)
         : null;
-    const closed = !!c?.video && c.video !== video;
+    const closed = !!c?.videoClock && c.videoClock !== video;
     if (counted || closed) {
       if (closed) stopSound();
       else stopAll();
-      clock.current = { t0: null, from, sixteenth, count };
+      clock.current = { startsAt: null, from, sixteenth, count };
       setCount(null);
     }
     if (!playing) setState("loading");
@@ -175,19 +175,19 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
     const start = ++videoStarts.current;
     if (video) {
       resumeAudio();
-      const going = !counted && c?.video === video && Math.abs(positionAt(as.song, c) - from) < 1;
+      const going = !counted && c?.videoClock === video && Math.abs(positionAt(as.song, c) - from) < 1;
       if (going) holdClicks();
       else anchor.current = null;
-      const takeover = !!c && !c.video && !counted;
-      if (!takeover) clock.current = { t0: null, from, sixteenth, count, video };
+      const takeover = !!c && !c.videoClock && !counted;
+      if (!takeover) clock.current = { startsAt: null, from, sixteenth, count, videoClock: video };
       const at = going
         ? null
         : count
           ? videoTime(as.song, count.from) - VIDEO_LEAD * atSpeed
           : videoTime(as.song, from);
-      const ok = await video.play(at, atSpeed);
-      if (start !== videoStarts.current || (!ok && takeover)) return;
-      if (!ok) {
+      const started = await video.play(at, atSpeed);
+      if (start !== videoStarts.current || (!started && takeover)) return;
+      if (!started) {
         pause();
         setPos(from);
         return;
@@ -195,23 +195,23 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
       if (takeover) stopAll();
       const beats = clicksFrom(as.song, from, count, as.span?.end).map((k) => ({ ...k, at: videoTime(as.song, k.at) }));
       const clicks = { beats, rate: atSpeed };
-      clock.current = { t0: 0, from, sixteenth, count, video, clicks };
+      clock.current = { startsAt: 0, from, sixteenth, count, videoClock: video, clicks };
       syncClicks(video, clicks, true);
       setState("playing");
       return;
     }
     const { hits, clicks, lead } = schedule(as.song, from, sixteenth, count, as.span?.end);
-    let t0: number | null;
+    let hitsStart: number | null;
     try {
-      t0 = await playHits(hits);
+      hitsStart = await playHits(hits);
     } catch {
       pause();
       setPos(from);
       return;
     }
-    if (t0 === null) return;
-    playClicks(clicks, t0);
-    clock.current = { t0: t0 + lead, from, sixteenth, count };
+    if (hitsStart === null) return;
+    playClicks(clicks, hitsStart);
+    clock.current = { startsAt: hitsStart + lead, from, sixteenth, count };
     setState("playing");
   };
 
@@ -276,14 +276,14 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
 
   const onFrame = useEffectEvent(() => {
     const c = clock.current;
-    if (!c || c.t0 === null) return;
+    if (!c || c.startsAt === null) return;
     const a = anchor.current;
-    if (c.video && c.clicks && a) {
-      const t = c.video.time();
-      if (t === a.seen) {
+    if (c.videoClock && c.clicks && a) {
+      const t = c.videoClock.time();
+      if (t === a.lastVideoTime) {
         if (a.rate && reached(a) - t > DRIFT) holdClicks();
-      } else if (!a.rate || Math.abs(t - reached(a)) > DRIFT) syncClicks(c.video, c.clicks, false);
-      else a.seen = t;
+      } else if (!a.rate || Math.abs(t - reached(a)) > DRIFT) syncClicks(c.videoClock, c.clicks, false);
+      else a.lastVideoTime = t;
     }
     const p = positionAt(song, c);
     if (p < (span?.end ?? total)) {
@@ -300,7 +300,7 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
     if (loop) start(origin, { countIn: !!span });
     else {
       videoStarts.current++;
-      (c.video ?? video)?.pause();
+      (c.videoClock ?? video)?.pause();
       setState("paused");
       setPos(span ? span.start : total);
     }
