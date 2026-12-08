@@ -3,14 +3,14 @@
 import { Drawer } from "@base-ui/react/drawer";
 import { ChevronLeftIcon, SearchIcon, SearchXIcon, XIcon } from "lucide-react";
 import Link from "next/link";
-import { memo, useState } from "react";
+import { useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { Highlight, SearchInput } from "@/components/search-input";
 import { Button } from "@/components/ui/button";
 import { byTitle, findSongs, type SongCard, sourceMatches } from "@/lib/song-cards";
 import { cn } from "@/lib/utils";
 
-export const SongSearch = memo(function SongSearch({ slug, songs: all }: { slug: string; songs: SongCard[] }) {
+export function SongSearch({ slug, songs: all }: { slug: string; songs: SongCard[] }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const songs = open ? findSongs(all, query).sort(byTitle) : [];
@@ -89,4 +89,4 @@ export const SongSearch = memo(function SongSearch({ slug, songs: all }: { slug:
       </Drawer.Root>
     </div>
   );
-});
+}
