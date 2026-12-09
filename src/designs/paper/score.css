@@ -232,7 +232,7 @@
 }
 
 @variant short {
-  :root main[data-slot="page"][data-page="scales"] {
+  :root main[data-slot="page"]:is([data-page="scales"], [data-page="improvise"]) {
     overflow-y: auto;
   }
   :root [data-slot="scale-head"] + [data-slot="scroller"] {
@@ -245,7 +245,7 @@
 
 @container scale-head (width < 75rem) {
   :root {
-    [data-slot="title-picker"] {
+    [data-slot="title-picker"]:has([data-field="position"]) {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr);
       grid-template-areas:

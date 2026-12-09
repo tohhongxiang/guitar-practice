@@ -3,8 +3,7 @@
 import { FileMusicIcon, GuitarIcon, ListMusicIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { boxSpan, cx, FAINT, Neck, NoteDot, PositionBox, y } from "@/components/fretboard";
-import { Fretboard } from "@/components/fretboard-frame";
+import { ScaleBoard } from "@/components/scale-board";
 import { Score } from "@/components/score";
 import { Transport, type View } from "@/components/transport";
 import { IconButton } from "@/components/ui/button";
@@ -12,10 +11,9 @@ import { Select, SelectValue } from "@/components/ui/select";
 import { Tip } from "@/components/ui/tooltip";
 import { usePosition, useTransport } from "@/components/use-transport";
 import {
-  nameIn,
   noteNames,
   POSITIONS,
-  positionFret,
+  positionsOf,
   pretty,
   type Root,
   ROOT_OPTIONS,
@@ -26,10 +24,10 @@ import {
   STRING_NAMES,
   scaleKey,
   scalePosition,
-  TUNING,
 } from "@/lib/music";
 import { along, eventAt, loadSong, timeline } from "@/lib/songs";
 import { replaceQuery } from "@/lib/query";
+import { slug } from "@/lib/utils";
 
 const PER_BAR = 4;
 const BPM = 120;
@@ -41,19 +39,6 @@ const POSITION_ITEMS = [
   { value: "all", label: "All positions" },
   ...Array.from({ length: POSITIONS }, (_, n) => ({ value: `${n + 1}`, label: `Position ${n + 1}` })),
 ];
-const slug = (name: string) =>
-  name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-
-function positionsOf(root: Root, scale: ScaleShape, position: string) {
-  if (position !== "all") return [Number(position) - 1];
-  const up = Array.from({ length: POSITIONS }, (_, n) => n).sort(
-    (a, b) => positionFret(root.key, scale, a) - positionFret(root.key, scale, b),
-  );
-  return [...up, ...up.slice(0, -1).reverse()];
-}
 
 function scaleSong(root: Root, scale: ScaleShape, position: string, loop = false) {
   const notes = positionsOf(root, scale, position).flatMap((n) => {
@@ -121,20 +106,12 @@ export default function ScalesPage() {
     () => positionsOf(root, scale, position).map((n) => ({ n, notes: scalePosition(root.key, scale, n) })),
     [root, scale, position],
   );
-  const neckNotes = useMemo(
-    () =>
-      positionsOf(root, scale, "all")
-        .flatMap((n) => scalePosition(root.key, scale, n))
-        .filter((note, i, all) => all.findIndex((o) => o.string === note.string && o.fret === note.fret) === i),
-    [root, scale],
-  );
   const tonic = song.key.replace(/m$/, "");
   const noteAt = (pos: number) => eventAt(events, pos);
   const active = usePosition(transport, noteAt);
   const playing = events[active]?.event.notes[0];
   const runEnds = runs.map((_, i) => runs.slice(0, i + 1).reduce((sum, r) => sum + 2 * r.notes.length - 1, 0));
   const playingRun = runEnds.findIndex((end) => active < end);
-  const focus = boxSpan((runs[playingRun] ?? runs[0]).notes.map((n) => n.fret));
   const rootLabel = pretty(root.label);
   const positionLabel = POSITION_ITEMS.find((p) => p.value === position)!.label;
 
@@ -242,36 +219,15 @@ export default function ScalesPage() {
             />
           )}
           {showBoard && (
-            <Fretboard
-              focus={focus}
+            <ScaleBoard
+              root={root}
+              scale={scale}
+              runs={runs.map((r) => r.n)}
+              current={playingRun}
+              playing={playing}
+              faint={position === "all" ? undefined : ONE_POSITION_FAINT}
               label={`The ${rootLabel} ${scale.name} scale, ${positionLabel.toLowerCase()}, on the fretboard. The roots are solid.`}
-            >
-              <Neck bare={neckNotes.map((n) => n.fret)} />
-              {runs
-                .filter((r, i) => runs.findIndex((o) => o.n === r.n) === i)
-                .map((r) => ({ ...r, on: r.n === runs[playingRun]?.n }))
-                .sort((a, b) => Number(a.on) - Number(b.on))
-                .map((r) => (
-                  <PositionBox key={r.n} notes={r.notes} label={`${r.n + 1}`} active={r.on} />
-                ))}
-              {neckNotes.map((n) => {
-                const dim = !runs[playingRun]?.notes.some((o) => o.string === n.string && o.fret === n.fret);
-                return (
-                  <g key={`${n.string},${n.fret}`} data-slot="scale-note" data-dim={dim || undefined}>
-                    {dim && <circle cx={cx(n.fret)} cy={y(n.string)} r={13} className="fill-paper" />}
-                    <g opacity={dim ? (position === "all" ? FAINT : ONE_POSITION_FAINT) : undefined}>
-                      <NoteDot
-                        s={n.string}
-                        f={n.fret}
-                        root={n.root}
-                        name={nameIn(tonic, scale, TUNING[n.string] + n.fret)}
-                        active={playing?.string === n.string && playing?.fret === n.fret}
-                      />
-                    </g>
-                  </g>
-                );
-              })}
-            </Fretboard>
+            />
           )}
         </div>
       </main>

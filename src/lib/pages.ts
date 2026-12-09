@@ -10,6 +10,11 @@ export const PAGES = [
     blurb: "Major, minor, pentatonic, blues and the modes, in all 12 keys.",
   },
   {
+    href: "/improvise",
+    label: "Improvise",
+    blurb: "Solo over a backing track, one pentatonic box at a time.",
+  },
+  {
     href: "/finder",
     label: "Chord finder",
     short: "Finder",

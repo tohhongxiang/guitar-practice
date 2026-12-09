@@ -7,13 +7,6 @@
     [data-slot="nav"] > nav {
       gap: 0;
     }
-    [data-slot="nav-link"] {
-      display: flex;
-      align-items: center;
-      min-height: 2.75rem;
-      padding-inline: var(--space-2);
-      font-size: var(--type-phone);
-    }
     [data-slot="nav-brand"] {
       justify-content: center;
       min-width: var(--target);
@@ -253,16 +246,6 @@
   :root [data-slot="transport"] .icon-button:not([data-slot="play-button"], [data-slot="fold-button"]) {
     width: 2.5rem;
     height: 2.5rem;
-  }
-  :root [data-slot="nav-link"] {
-    padding-inline: var(--space-1);
-    font-size: var(--type-xs);
-  }
-}
-
-@variant tiny {
-  :root [data-slot="nav-links"] {
-    gap: 0;
   }
 }
 

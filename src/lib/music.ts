@@ -142,6 +142,14 @@ export const POSITIONS = 5;
 export const positionFret = (root: string, { steps }: ScaleShape, n: number) =>
   (Note.chroma(root) - Note.chroma("E") + POSITION_FRETS[isMinor(steps) ? "minor" : "major"][n] + 24) % 12;
 
+export function positionsOf(root: Root, scale: ScaleShape, position: string) {
+  if (position !== "all") return [Number(position) - 1];
+  const up = Array.from({ length: POSITIONS }, (_, n) => n).sort(
+    (a, b) => positionFret(root.key, scale, a) - positionFret(root.key, scale, b),
+  );
+  return [...up, ...up.slice(0, -1).reverse()];
+}
+
 const withoutStringOverlap = <T extends { fret: number; pitch: number }>(notes: T[]) =>
   notes.filter((note) => !notes.some((other) => other.pitch === note.pitch && other.fret < note.fret));
 

@@ -4,6 +4,12 @@ export const counted = (n: number, noun: string, space = " ") => `${n}${space}${
 
 export const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 
+export const slug = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
 export const queryWords = (query: string) => query.toLowerCase().split(/\s+/).filter(Boolean);
 
 export function whenIdle(task: () => void) {

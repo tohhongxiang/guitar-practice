@@ -42,7 +42,7 @@
 
   [data-slot="home-links"] {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-6);
     width: min(100%, var(--plate));
     margin: var(--space-10) auto 0;
@@ -111,7 +111,6 @@
 @variant lg {
   :root {
     [data-slot="home-links"] {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: var(--space-6) var(--space-10);
       width: calc(min(100%, var(--plate)) * 810 / 840);
       margin-inline: calc((100% - min(100%, var(--plate))) / 2 + min(100%, var(--plate)) * 18 / 840) auto;

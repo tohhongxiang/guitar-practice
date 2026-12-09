@@ -415,6 +415,9 @@
     [data-slot="play-button"] {
       grid-area: 1 / 1;
     }
+    &[data-endless] [data-slot="play-button"] {
+      grid-column: 1 / -1;
+    }
     [data-slot="seek-row"] {
       grid-column: 2;
     }

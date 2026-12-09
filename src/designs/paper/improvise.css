@@ -1,0 +1,133 @@
+:root {
+  [data-slot="improvise-settings"] {
+    flex: 1 1 22rem;
+    max-width: 30rem;
+
+    [data-slot="field"] {
+      white-space: nowrap;
+    }
+  }
+  [data-page="improvise"] [data-slot="title-picker"] {
+    [data-slot="select-trigger"] {
+      min-width: 0;
+    }
+    [data-slot="select-value"] {
+      overflow: hidden;
+    }
+  }
+
+  [data-slot="jam"] {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "chord steps"
+      "chord position";
+    margin-top: var(--space-4);
+  }
+
+  [data-slot="jam-chord"] {
+    grid-area: chord;
+    align-self: center;
+    width: 2.6em;
+    color: var(--ink);
+    font-family: var(--font-hand);
+    font-size: var(--text-5xl);
+    line-height: 1;
+  }
+
+  [data-slot="jam-chords"] {
+    grid-area: steps;
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    justify-content: start;
+    gap: var(--space-1) var(--space-1);
+    color: var(--ink-soft);
+    font-family: var(--font-hand);
+    font-size: var(--text-lg);
+    line-height: 1.3;
+  }
+  [data-slot="jam-step"] {
+    padding-inline: var(--space-2);
+
+    &[aria-current] {
+      background: var(--mark-box);
+      color: var(--ink);
+    }
+  }
+
+  [data-slot="jam-position"] {
+    grid-area: position;
+    justify-self: start;
+    margin-left: calc(-1 * var(--space-2));
+    color: var(--ink-soft);
+    font-size: var(--type-sm);
+
+    p {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--space-4);
+    }
+    p > * {
+      white-space: nowrap;
+    }
+    strong {
+      color: var(--ink);
+    }
+  }
+  [data-slot="jam-next"][data-soon] {
+    color: var(--ink);
+    font-weight: 700;
+  }
+}
+
+@variant max-md {
+  :root {
+    [data-page="improvise"] [data-slot="page-title"],
+    [data-page="improvise"] [data-slot="title-picker"] {
+      width: 100%;
+    }
+    [data-page="improvise"] [data-slot="select-trigger"][data-field="scale"] {
+      flex: 1;
+    }
+    [data-slot="jam"] {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    [data-slot="jam-chord"] {
+      width: 2.2em;
+      font-size: var(--text-2xl);
+    }
+    [data-slot="jam-position"] {
+      flex-basis: calc(100% + 2 * var(--space-2));
+      margin-inline: calc(-1 * var(--space-2));
+
+      p {
+        flex: 1;
+      }
+    }
+  }
+}
+
+@variant tiny {
+  :root [data-slot="improvise-settings"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    > :first-child {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+@container scale-head (width < 26rem) {
+  :root [data-page="improvise"] [data-slot="title-picker"] {
+    display: grid;
+
+    [data-slot="select-trigger"] {
+      width: 100%;
+    }
+    [data-slot="select-trigger"][data-field="scale"] {
+      border-top: var(--hairline) solid var(--rule-strong);
+      border-left: 0;
+    }
+  }
+}

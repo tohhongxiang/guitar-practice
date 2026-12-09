@@ -4,6 +4,7 @@ const NOTE_RADIUS = 12;
 const BOX_GAP = 10;
 const BOX_PAD = NOTE_RADIUS + BOX_GAP;
 const BOX_LINE = 5;
+const NEXT_LINE = 3;
 export const FAINT = 0.5;
 export const PHONE_NAMES = 10;
 const OPEN = PHONE_NAMES + BOX_PAD + BOX_LINE / 2 + 1.5;
@@ -129,10 +130,12 @@ export function PositionBox({
   notes,
   label,
   active = false,
+  next = false,
 }: {
   notes: { string: number; fret: number }[];
   label: string;
   active?: boolean;
+  next?: boolean;
 }) {
   const strings = [0, 1, 2, 3, 4, 5].filter((s) => notes.some((n) => n.string === s));
   const right: Point[] = [];
@@ -147,8 +150,17 @@ export function PositionBox({
   });
   const [top] = left;
   return (
-    <g data-slot="position-box" data-active={active || undefined} opacity={active ? undefined : FAINT}>
-      <path d={roundedPath([...right, ...left], 8)} strokeWidth={active ? BOX_LINE : 1.5} className="fill-none" />
+    <g
+      data-slot="position-box"
+      data-active={active || undefined}
+      data-next={next || undefined}
+      opacity={active || next ? undefined : FAINT}
+    >
+      <path
+        d={roundedPath([...right, ...left], 8)}
+        strokeWidth={active ? BOX_LINE : next ? NEXT_LINE : 1.5}
+        className="fill-none"
+      />
       <text
         x={(top[0] + right.at(-1)![0]) / 2}
         y={Math.max(top[1] + 4.5, 10)}

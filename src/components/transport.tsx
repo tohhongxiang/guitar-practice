@@ -18,11 +18,11 @@ import {
   VolumeXIcon,
   XIcon,
 } from "lucide-react";
-import { Drawer } from "@base-ui/react/drawer";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState } from "react";
 import { type Bar, barName, barNumber, barStarts, type Section } from "@/lib/songs";
 import { Button, IconButton, PlayButton } from "@/components/ui/button";
 import { POPOVER_GAP, Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Sheet, useSheet } from "@/components/sheet";
 import { Slider } from "@/components/ui/slider";
 import { Tip } from "@/components/ui/tooltip";
 import { capital, cn } from "@/lib/utils";
@@ -111,55 +111,6 @@ function SeekBar({
       />
       <span>−{clock(seconds(total) - seconds(pos))}</span>
     </div>
-  );
-}
-
-const phoneWidth = () => getComputedStyle(document.documentElement).getPropertyValue("--breakpoint-md");
-let sheetQuery: string | undefined;
-const sheetMedia = () => window.matchMedia((sheetQuery ??= `(hover: none), (width < ${phoneWidth()})`));
-const subscribeSheet = (onChange: () => void) => {
-  const mq = sheetMedia();
-  mq.addEventListener("change", onChange);
-  return () => mq.removeEventListener("change", onChange);
-};
-const useSheet = () =>
-  useSyncExternalStore(
-    subscribeSheet,
-    () => sheetMedia().matches,
-    () => false,
-  );
-
-function Sheet({
-  trigger,
-  title,
-  children,
-  onKeyDown,
-}: {
-  trigger: React.ReactElement;
-  title: string;
-  children: React.ReactNode;
-  onKeyDown?: React.KeyboardEventHandler;
-}) {
-  return (
-    <Drawer.Root>
-      <Drawer.Trigger render={trigger} />
-      <Drawer.Portal>
-        <Drawer.Backdrop data-slot="drawer-backdrop" />
-        <Drawer.Viewport className="fixed inset-0 z-50 flex items-end">
-          <Drawer.Popup
-            data-slot="sheet"
-            onKeyDown={onKeyDown}
-            className="w-full border-t px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] [transform:translateY(var(--drawer-swipe-movement-y))] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] data-ending-style:[transform:translateY(100%)] data-starting-style:[transform:translateY(100%)] data-swiping:select-none"
-          >
-            <Drawer.Content className="mx-auto flex w-full max-w-md flex-col gap-4">
-              <div data-slot="sheet-handle" aria-hidden className="mx-auto h-1 w-10 rounded-full" />
-              <Drawer.Title data-slot="sheet-title">{title}</Drawer.Title>
-              {children}
-            </Drawer.Content>
-          </Drawer.Popup>
-        </Drawer.Viewport>
-      </Drawer.Portal>
-    </Drawer.Root>
   );
 }
 
@@ -479,27 +430,26 @@ function CountingPlayButton({
   return <PlayButton {...props} count={count} />;
 }
 
+type Seek = { endless?: false; label: string; valueText: (pos: number) => string } | { endless: true };
+
 export function Transport({
   transport,
   part = 0,
-  label,
-  valueText,
   views,
   noScore = false,
   onPart,
   speedMenu = false,
   videoLoading = false,
+  ...seek
 }: {
   transport: TransportControls;
   part?: number;
-  label: string;
-  valueText: (pos: number) => string;
-  views: View[];
+  views?: View[];
   noScore?: boolean;
   onPart?: (part: number) => void;
   speedMenu?: boolean | { bpm: number };
   videoLoading?: boolean;
-}) {
+} & Seek) {
   const { state, playing, loop, setLoop, section, play, pause, restart, volumes, metronome, setPlayButton } = transport;
   const { bars } = transport.song.parts[0];
   const [folded, setFolded] = useState(false);
@@ -508,25 +458,34 @@ export function Transport({
     if (playing) return pause();
     if (videoLoading) return;
     play();
-    setFolded(true);
+    if (!seek.endless) setFolded(true);
   };
   useHotkeys({
     Space: toggle,
     R: restart,
     M: () => transport.toggleMute(part),
     C: () => transport.toggleMute("metronome"),
-    L: () => setLoop(!loop),
-
-    "[": () => transport.markSection("from"),
-    "]": () => transport.markSection("to"),
+    L: !seek.endless && (() => setLoop(!loop)),
+    "[": !seek.endless && (() => transport.markSection("from")),
+    "]": !seek.endless && (() => transport.markSection("to")),
     Escape: section && transport.clearSection,
   });
 
   return (
-    <footer data-slot="transport" data-folded={folded || undefined} className="@container shrink-0 pt-4">
+    <footer
+      data-slot="transport"
+      data-folded={folded || undefined}
+      data-endless={seek.endless || undefined}
+      className="@container shrink-0 pt-4"
+    >
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 @5xl:items-end">
         {onPart && <PartsMenu transport={transport} part={part} onPart={onPart} />}
-        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-3">
+        <div
+          className={cn(
+            "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2",
+            seek.endless ? "tiny:gap-y-3" : "gap-y-3",
+          )}
+        >
           <CountingPlayButton
             transport={transport}
             ref={setPlayButton}
@@ -538,20 +497,22 @@ export function Transport({
             disabled={videoLoading}
             onClick={toggle}
           />
-          <div data-slot="seek-row" className="col-span-full row-start-1 flex items-center gap-2">
-            <div className="min-w-0 flex-1">
-              <SeekBar transport={transport} label={label} valueText={valueText} />
+          {!seek.endless && (
+            <div data-slot="seek-row" className="col-span-full row-start-1 flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <SeekBar transport={transport} label={seek.label} valueText={seek.valueText} />
+              </div>
+              <IconButton
+                label={folded ? "Show tools" : "Hide tools"}
+                aria-expanded={!folded}
+                data-slot="fold-button"
+                className="hidden folds:inline-flex"
+                onClick={() => setFolded((on) => !on)}
+              >
+                {folded ? <ChevronUpIcon /> : <ChevronDownIcon />}
+              </IconButton>
             </div>
-            <IconButton
-              label={folded ? "Show tools" : "Hide tools"}
-              aria-expanded={!folded}
-              data-slot="fold-button"
-              className="hidden folds:inline-flex"
-              onClick={() => setFolded((on) => !on)}
-            >
-              {folded ? <ChevronUpIcon /> : <ChevronDownIcon />}
-            </IconButton>
-          </div>
+          )}
 
           <div
             data-slot="transport-tools"
@@ -585,30 +546,32 @@ export function Transport({
             <span aria-hidden className="size-12" />
 
             <div data-slot="tools-end" className="flex items-center justify-end">
-              <Tip
-                label={
-                  section
-                    ? `${loop ? "Play" : "Loop"} ${barsOf(bars, section)}${loop ? " once" : ""}`
-                    : `${loop ? "Stop at the end" : "Loop the song"}. To loop some bars, drag across them in the score, or press [ and ] at their two ends.`
-                }
-              >
-                <IconButton
-                  label={section ? `Loop ${barsOf(bars, section)}` : "Loop"}
-                  caption={section ? barsCaption(bars, section) : "Loop"}
-                  aria-pressed={loop}
-                  aria-keyshortcuts="L"
-                  onClick={() => setLoop(!loop)}
+              {!seek.endless && (
+                <Tip
+                  label={
+                    section
+                      ? `${loop ? "Play" : "Loop"} ${barsOf(bars, section)}${loop ? " once" : ""}`
+                      : `${loop ? "Stop at the end" : "Loop the song"}. To loop some bars, drag across them in the score, or press [ and ] at their two ends.`
+                  }
                 >
-                  <RepeatIcon />
-                </IconButton>
-              </Tip>
+                  <IconButton
+                    label={section ? `Loop ${barsOf(bars, section)}` : "Loop"}
+                    caption={section ? barsCaption(bars, section) : "Loop"}
+                    aria-pressed={loop}
+                    aria-keyshortcuts="L"
+                    onClick={() => setLoop(!loop)}
+                  >
+                    <RepeatIcon />
+                  </IconButton>
+                </Tip>
+              )}
               {speedMenu && <SpeedMenu transport={transport} bpm={speedMenu === true ? undefined : speedMenu.bpm} />}
-              <ViewMenu views={views} />
+              {views && <ViewMenu views={views} />}
             </div>
           </div>
         </div>
       </div>
-      {loop && !section && !noScore && <p data-slot="loop-hint">Drag across bars to loop them</p>}
+      {loop && !section && !noScore && !seek.endless && <p data-slot="loop-hint">Drag across bars to loop them</p>}
       {section && (
         <button
           data-slot="section-tag"

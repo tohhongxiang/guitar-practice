@@ -33,6 +33,10 @@
     [data-slot="position-box"][data-active] path {
       stroke: var(--mark);
     }
+    [data-slot="position-box"][data-next] path {
+      stroke: var(--mark);
+      stroke-dasharray: 6 6;
+    }
     [data-slot="ghost-note"] {
       opacity: 0.4;
     }

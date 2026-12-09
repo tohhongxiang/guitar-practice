@@ -119,8 +119,13 @@ export const usePosition = (
 export const useCount = ({ getCount, subscribeCount }: Pick<TransportControls, "getCount" | "subscribeCount">) =>
   useStore(subscribeCount, getCount);
 
-export function useTransport(written: Song, looped?: Song, video?: VideoClock | null) {
-  const [songLoop, setSongLoop] = useState(false);
+export function useTransport(
+  written: Song,
+  looped?: Song,
+  video?: VideoClock | null,
+  initial: { loop?: boolean; metronome?: number } = {},
+) {
+  const [songLoop, setSongLoop] = useState(initial.loop ?? false);
   const [marked, setMarked] = useState<{ song: Song; section: Section; loop: boolean } | null>(null);
   const mine = marked?.song === written ? marked : null;
   const section = mine?.section ?? null;
@@ -132,7 +137,7 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
   const { song, span } = arranged(section, songLoop);
   const [speed, setSpeed] = useState(1);
   const [volumes, setVolumes] = useState(() => song.parts.map(() => 1));
-  const [metronome, setMetronome] = useState(0);
+  const [metronome, setMetronome] = useState(initial.metronome ?? 0);
   const audible = useRef(new Map<Channel, number>());
   const [{ getPos, getLead, getCount, setPos, setCount, subscribe, subscribeCount }] = useState(playhead);
   const [state, setState] = useState<"paused" | "loading" | "playing">("paused");
@@ -183,7 +188,7 @@ export function useTransport(written: Song, looped?: Song, video?: VideoClock | 
     const counted = countIn || (!!c?.count && (c.startsAt === null || positionAt(song, c) < c.from));
     const count = counted
       ? countInBefore(as.song, from, as.span?.end)
-      : c?.count && from < c.count.until
+      : c?.count && from < c.count.until && now() < c.count.until
         ? carryOn(c.count, from, as.span?.end)
         : null;
     const closed = !!c?.videoClock && c.videoClock !== video;
