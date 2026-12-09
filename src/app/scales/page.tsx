@@ -225,6 +225,7 @@ export default function ScalesPage() {
               runs={runs.map((r) => r.n)}
               current={playingRun}
               playing={playing}
+              follow={state === "playing"}
               faint={position === "all" ? undefined : ONE_POSITION_FAINT}
               label={`The ${rootLabel} ${scale.name} scale, ${positionLabel.toLowerCase()}, on the fretboard. The roots are solid.`}
             />

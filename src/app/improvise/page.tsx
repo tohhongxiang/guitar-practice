@@ -199,6 +199,7 @@ export default function ImprovisePage() {
             runs={runs}
             current={run}
             next={last ? runs[next] : undefined}
+            follow={transport.playing}
             label={`The ${pretty(root.label)} ${scale.name} scale, ${position(run).toLowerCase()}, on the fretboard. The roots are solid.`}
           />
         </div>

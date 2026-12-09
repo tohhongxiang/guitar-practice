@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import { HEIGHT, LABEL, PHONE_NAMES, width, y } from "@/components/fretboard";
 import { STRING_NAMES } from "@/lib/music";
 
@@ -9,10 +9,12 @@ const WIDTH = width();
 export function Fretboard({
   label,
   focus,
+  follow,
   children,
 }: {
   label: string;
   focus?: [number, number];
+  follow?: boolean;
   children: ReactNode;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -28,7 +30,7 @@ export function Fretboard({
   }, []);
   const placed = useRef(false);
   const [from, to] = focus ?? [];
-  useEffect(() => {
+  const center = useEffectEvent(() => {
     const el = scroller.current;
     const svg = el?.firstElementChild;
     if (from === undefined || to === undefined || !el || !svg) return;
@@ -39,7 +41,11 @@ export function Fretboard({
       behavior: !placed.current || matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
     });
     placed.current = true;
-  }, [from, to]);
+  });
+  useEffect(() => center(), [from, to]);
+  useEffect(() => {
+    if (follow) center();
+  }, [follow]);
 
   return (
     <div

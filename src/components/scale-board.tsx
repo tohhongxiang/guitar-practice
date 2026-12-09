@@ -11,6 +11,7 @@ export function ScaleBoard({
   next,
   playing,
   faint = FAINT,
+  follow,
   label,
 }: {
   root: Root;
@@ -20,6 +21,7 @@ export function ScaleBoard({
   next?: number;
   playing?: { string: number; fret: number | null };
   faint?: number;
+  follow?: boolean;
   label: string;
 }) {
   const neckNotes = useMemo(
@@ -36,7 +38,7 @@ export function ScaleBoard({
   const rank = (n: number) => (n === on ? 2 : n === next ? 1 : 0);
 
   return (
-    <Fretboard focus={boxSpan(notesOf(on ?? runs[0]).map((n) => n.fret))} label={label}>
+    <Fretboard focus={boxSpan(notesOf(on ?? runs[0]).map((n) => n.fret))} follow={follow} label={label}>
       <Neck bare={neckNotes.map((n) => n.fret)} />
       {[...new Set(runs)]
         .sort((a, b) => rank(a) - rank(b))
